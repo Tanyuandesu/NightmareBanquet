@@ -43,7 +43,7 @@ namespace TaninSokuJigoku
 
             Color before = GUI.color;
             GUI.color = new Color(0.025f, .027f, .03f, .9f);
-            GUI.Box(new Rect(11, 11, 330, 142), GUIContent.none);
+            GUI.Box(new Rect(11, 11, 330, 161), GUIContent.none);
             GUI.color = before;
             GUI.Label(new Rect(20, 17, 310, 22), "EASY    HP " +
                       Mathf.CeilToInt(health.CurrentHp) + " / " + Mathf.CeilToInt(health.MaxHp), text);
@@ -67,6 +67,12 @@ namespace TaninSokuJigoku
                               "WALL " + weapon.LastShot.WallDistance.ToString("F1") +
                               "m  SPREAD " + weapon.LastShot.SpreadDegrees.ToString("+0.00;-0.00;0.00") + "°",
                               small);
+                if (weapon.ShotCount > 0)
+                    GUI.Label(new Rect(20, 134, 310, 16),
+                              "LAST HIT " + (weapon.LastShot.HitTarget
+                                  ? weapon.LastShot.Damage.ToString("F1") +
+                                    (weapon.LastShot.Headshot ? "  HEAD" : "  BODY")
+                                  : "MISS"), small);
             }
             if (weapon != null)
             {
