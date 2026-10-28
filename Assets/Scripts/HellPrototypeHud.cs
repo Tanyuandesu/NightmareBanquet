@@ -15,10 +15,12 @@ namespace TaninSokuJigoku
         private Func<bool> isDead;
         private HellWeaponController weapon;
         private HellPracticeRange practice;
+        private HellRusherTrial rushers;
 
         public void Bind(HellPlayerHealth playerHealth, Func<uint> seedGetter,
                          Func<int> sizeGetter, Func<bool> deathGetter,
-                         HellWeaponController revolver, HellPracticeRange debugRange)
+                         HellWeaponController revolver, HellPracticeRange debugRange,
+                         HellRusherTrial rusherTrial)
         {
             health = playerHealth;
             currentSeed = seedGetter;
@@ -26,6 +28,7 @@ namespace TaninSokuJigoku
             isDead = deathGetter;
             weapon = revolver;
             practice = debugRange;
+            rushers = rusherTrial;
         }
 
         private void OnGUI()
@@ -43,7 +46,7 @@ namespace TaninSokuJigoku
 
             Color before = GUI.color;
             GUI.color = new Color(0.025f, .027f, .03f, .9f);
-            GUI.Box(new Rect(11, 11, 330, 161), GUIContent.none);
+            GUI.Box(new Rect(11, 11, 330, 188), GUIContent.none);
             GUI.color = before;
             GUI.Label(new Rect(20, 17, 310, 22), "EASY    HP " +
                       Mathf.CeilToInt(health.CurrentHp) + " / " + Mathf.CeilToInt(health.MaxHp), text);
@@ -57,7 +60,7 @@ namespace TaninSokuJigoku
 
             GUI.Label(new Rect(20, 61, 313, 18), "SEED " + currentSeed() +
                       "    MAP " + mapSize() + " x " + mapSize(), small);
-            GUI.Label(new Rect(20, 80, 310, 18), "PHASE 3  /  REVOLVER", small);
+            GUI.Label(new Rect(20, 80, 310, 18), "PHASE 4  /  RUSHER TRIAL", small);
             if (weapon != null)
             {
                 GUI.Label(new Rect(20, 100, 310, 16),
@@ -74,6 +77,10 @@ namespace TaninSokuJigoku
                                     (weapon.LastShot.Headshot ? "  HEAD" : "  BODY")
                                   : "MISS"), small);
             }
+            if (rushers != null)
+                GUI.Label(new Rect(20, 153, 310, 23),
+                          "F5 RUSHERS: " + rushers.AliveCount + "  KILLS: " + rushers.Kills,
+                          small);
             if (weapon != null)
             {
                 GUIStyle right = new GUIStyle(text)
@@ -94,7 +101,7 @@ namespace TaninSokuJigoku
                 }
             }
 
-            const string help = "CLICK Lock Mouse  ·  LMB Fire  ·  F4 Test Targets  ·  ESC Unlock  ·  WASD Move  ·  R New  ·  T Same";
+            const string help = "CLICK Lock Mouse  ·  LMB Fire  ·  F4 Targets  ·  F5 Rushers  ·  ESC Unlock  ·  WASD Move  ·  R New  ·  T Same";
             GUI.Label(new Rect(16, Screen.height - 30, Screen.width - 32, 24), help, small);
 
             if (!isDead())
