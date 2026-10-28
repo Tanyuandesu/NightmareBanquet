@@ -68,6 +68,17 @@ namespace TaninSokuJigoku
 
         public void SetAlive(bool value) { alive = value; }
 
+        /// <summary>
+        /// HTML fire(): player.pitch += .022 before tracing the revolver.
+        /// Positive HTML pitch means aiming upward.
+        /// </summary>
+        public void ApplyRevolverKick()
+        {
+            if (!alive || view == null) return;
+            pitch = Mathf.Clamp(pitch + .022f * Mathf.Rad2Deg, -PitchLimit, PitchLimit);
+            view.transform.localRotation = Quaternion.Euler(-pitch, 0, 0);
+        }
+
         private void Update()
         {
             Keyboard keyboard = Keyboard.current;
