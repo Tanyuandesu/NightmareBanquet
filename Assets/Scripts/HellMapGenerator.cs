@@ -15,6 +15,7 @@ namespace TaninSokuJigoku
         private readonly int[,] cells; // [y,x]: 0 = open, 1 = wall
         private readonly List<Vector2Int> hubs = new List<Vector2Int>();
         private Mulberry32 random;
+        private readonly List<Material> ownedMaterials = new List<Material>();
 
         public uint Seed { get; }
         public int Size => size;
@@ -35,6 +36,19 @@ namespace TaninSokuJigoku
         public static HellMapGenerator Build(int requestedSize, uint seed)
         {
             return new HellMapGenerator(requestedSize, seed);
+        }
+
+        public void Release()
+        {
+            if (Root != null)
+            {
+                Root.SetActive(false);
+                UnityEngine.Object.Destroy(Root);
+                Root = null;
+            }
+            foreach (Material material in ownedMaterials)
+                if (material != null) UnityEngine.Object.Destroy(material);
+            ownedMaterials.Clear();
         }
 
         public bool IsWall(int x, int y)
@@ -254,9 +268,11 @@ namespace TaninSokuJigoku
                 }
             }
 
-            // Materials are owned by this runtime map and destroyed with it.
-            var disposal = Root.AddComponent<SchoolMaterialCleanup>();
-            disposal.Materials = new List<Material>(walls) { floor, ceiling };
+            // Explicitly release these on restart. No second MonoBehaviour class
+            // hidden inside this script (Unity expects one component per file).
+            ownedMaterials.AddRange(walls);
+            ownedMaterials.Add(floor);
+            ownedMaterials.Add(ceiling);
         }
 
         private void Box(string name, Vector3 position, Vector3 scale, Material material, bool collision)
@@ -310,15 +326,4 @@ namespace TaninSokuJigoku
         }
     }
 
-    internal sealed class SchoolMaterialCleanup : MonoBehaviour
-    {
-        public List<Material> Materials;
-
-        private void OnDestroy()
-        {
-            if (Materials == null) return;
-            foreach (Material material in Materials)
-                if (material != null) Destroy(material);
-        }
-    }
 }
