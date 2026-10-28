@@ -83,6 +83,27 @@ namespace TaninSokuJigoku
                     candidates.Add(onMesh);
             }
 
+            // Make at least one Rusher immediately visible if the current
+            // room/corridor permits it. Other candidates remain randomized.
+            // This changes only F5 diagnostics, never real enemy spawn rules.
+            Vector3 bestVisible = Vector3.zero;
+            float bestScore = float.NegativeInfinity;
+            Vector3 facing = Vector3.ProjectOnPlane(player.transform.forward, Vector3.up).normalized;
+            foreach (Vector3 position in candidates)
+            {
+                Vector3 delta = position - origin;
+                float distance = delta.magnitude;
+                if (distance < 3f || distance > 9f) continue;
+                Vector3 direction = delta / distance;
+                float alignment = Vector3.Dot(facing, direction);
+                if (alignment < .5f) continue;
+                if (map.WallRayDistance(origin, direction, distance + .1f) < distance - .1f)
+                    continue;
+                float score = alignment * 10f - Mathf.Abs(distance - 5f);
+                if (score > bestScore) { bestScore = score; bestVisible = position; }
+            }
+            if (bestScore > float.NegativeInfinity) CreateRusher(bestVisible);
+
             // Test positions use a separate local PRNG. They do not consume the
             // seed generation stream or alter any layout cell.
             for (int i = candidates.Count - 1; i > 0; i--)
@@ -102,25 +123,45 @@ namespace TaninSokuJigoku
                     { tooClose = true; break; }
                 if (tooClose) continue;
 
-                var root = new GameObject("F5 Rusher (test-only)");
-                root.transform.position = position;
-                // Agent is added after initial placement: avoids Unity's
-                // 'agent not close enough to NavMesh' initialization failure.
-                root.AddComponent<UnityEngine.AI.NavMeshAgent>();
-                root.AddComponent<HellEnemyHealth>();
-                root.AddComponent<HellEnemyPerception>();
-                root.AddComponent<HellEnemyMovement>();
-                root.AddComponent<HellRusherCombat>();
-                var brain = root.AddComponent<HellRusherBrain>();
-                int seed = random.Next(1, int.MaxValue);
-                brain.Initialize(map, nav, player, playerHealth, seed);
-                brain.FirstDamaged += OnFirstHit;
-                brain.Died += OnRusherDied;
-                spawned.Add(brain);
+                CreateRusher(position);
             }
 
             Debug.Log("HELL F5 Rusher test wave: " + spawned.Count +
                       " / " + TargetCount + " agents; seed " + map.Seed);
+        }
+
+        private void CreateRusher(Vector3 position)
+        {
+            var root = new GameObject("F5 Rusher (test-only)");
+            root.transform.position = position;
+            // Agent is added after placement. All agents use the same
+            // .23-radius geometry contract as the navigation bake.
+            var agent = root.AddComponent<UnityEngine.AI.NavMeshAgent>();
+            agent.radius = HellEnemyTuning.RusherRadius;
+            agent.height = .72f;
+            if (!agent.isOnNavMesh)
+            {
+                // Unity can reject an agent created in a narrow passage using
+                // its initial default dimensions; sample and warp after resize.
+                if (!nav.TryProject(position, out Vector3 projected) ||
+                    !agent.Warp(projected))
+                {
+                    Debug.LogWarning("HELL F5: could not place Rusher on NavMesh.");
+                    root.SetActive(false);
+                    Destroy(root);
+                    return;
+                }
+            }
+            root.AddComponent<HellEnemyHealth>();
+            root.AddComponent<HellEnemyPerception>();
+            root.AddComponent<HellEnemyMovement>();
+            root.AddComponent<HellRusherCombat>();
+            var brain = root.AddComponent<HellRusherBrain>();
+            int seed = random.Next(1, int.MaxValue);
+            brain.Initialize(map, nav, player, playerHealth, seed);
+            brain.FirstDamaged += OnFirstHit;
+            brain.Died += OnRusherDied;
+            spawned.Add(brain);
         }
 
         private void OnFirstHit(HellRusherBrain source)
