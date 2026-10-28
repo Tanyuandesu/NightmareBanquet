@@ -1,0 +1,149 @@
+using System;
+using UnityEngine;
+
+namespace TaninSokuJigoku
+{
+    /// <summary>
+    /// First reusable enemy orchestration layer. It doesn't read keyboard
+    /// input, manage game state, draw HUD or instantiate the world.
+    /// </summary>
+    [RequireComponent(typeof(HellEnemyHealth))]
+    [RequireComponent(typeof(HellEnemyPerception))]
+    [RequireComponent(typeof(HellEnemyMovement))]
+    [RequireComponent(typeof(HellRusherCombat))]
+    public sealed class HellRusherBrain : MonoBehaviour
+    {
+        public event Action<HellRusherBrain> FirstDamaged;
+        public event Action<HellRusherBrain> Died;
+
+        private HellEnemyHealth health;
+        private HellEnemyPerception perception;
+        private HellEnemyMovement movement;
+        private HellRusherCombat combat;
+        private HellRusherVisual visual;
+        private HellPlayerHealth playerHealth;
+        private Transform player;
+        private System.Random random;
+        private bool firstHit;
+        private int side;
+        private float strafeRemaining;
+
+        public bool Alive => health != null && health.Alive;
+        public bool Awake => perception != null && perception.AwakeToPlayer;
+        public float Hp => health == null ? 0 : health.Hp;
+        public float MaxHp => health == null ? 1 : health.MaxHp;
+        public bool WindingUp => combat != null && combat.WindingUp;
+
+        public void Initialize(HellMapGenerator map, HellRuntimeNavigation navigation,
+                               HellPlayerMotor motor, HellPlayerHealth hp, int seed)
+        {
+            player = motor.transform;
+            playerHealth = hp;
+            random = new System.Random(seed);
+            side = random.Next(2) == 0 ? -1 : 1;
+            firstHit = false;
+            strafeRemaining = 0;
+
+            health = GetComponent<HellEnemyHealth>();
+            health.Initialize(HellEnemyTuning.RusherHp);
+            perception = GetComponent<HellEnemyPerception>();
+            perception.Initialize(map, player);
+            movement = GetComponent<HellEnemyMovement>();
+            movement.Initialize(map, navigation, seed);
+            combat = GetComponent<HellRusherCombat>();
+            combat.Initialize(perception, movement, hp, player, seed ^ 0x6A9E31F);
+            visual = gameObject.AddComponent<HellRusherVisual>();
+            visual.Initialize(health, combat, player);
+
+            health.Damaged += OnDamaged;
+            health.Died += OnDied;
+        }
+
+        public void Alert(Vector3 lastKnown)
+        {
+            if (Alive) perception.Alert(lastKnown);
+        }
+
+        private void OnDamaged(float amount, bool headshot)
+        {
+            if (!firstHit)
+            {
+                firstHit = true;
+                FirstDamaged?.Invoke(this);
+            }
+            if (player != null) perception.Alert(player.position);
+            side *= -1;
+            strafeRemaining = .8f + (float)random.NextDouble() * .4f;
+        }
+
+        private void OnDied()
+        {
+            combat.Cancel();
+            movement.Disable();
+            if (visual != null) visual.DisableHitboxes();
+            Died?.Invoke(this);
+            Destroy(gameObject, .62f); // HTML deathT fade window.
+        }
+
+        private void Update()
+        {
+            if (!Alive || player == null || playerHealth == null) return;
+            if (playerHealth.IsDead)
+            {
+                movement.Stop();
+                combat.Cancel();
+                return;
+            }
+
+            float dt = Time.deltaTime;
+            perception.Observe();
+            float distance = perception.DistanceToPlayer;
+            bool wasWinding = combat.WindingUp;
+            combat.Tick(dt, distance);
+            if (wasWinding || combat.WindingUp)
+            {
+                movement.Stop();
+                return;
+            }
+
+            float speed = HellEnemyTuning.RusherSpeed;
+            bool rage = false; // Easy profile: rage only enabled for Normal/Hard.
+            if (perception.Pursuing)
+            {
+                if (strafeRemaining > 0 && distance > 1.1f)
+                {
+                    strafeRemaining -= dt;
+                    movement.Strafe(player.position, speed * 1.2f, side);
+                    return;
+                }
+
+                if (distance < 1f && perception.PlayerVisible)
+                {
+                    movement.Stop();
+                    return;
+                }
+
+                Vector3 target = perception.PlayerVisible
+                    ? player.position : perception.LastKnownPosition;
+                float chaseSpeed = speed *
+                    (perception.PlayerVisible &&
+                     distance < HellEnemyTuning.RusherVisibleBurstDistance
+                        ? HellEnemyTuning.RusherVisibleBurstMultiplier : 1f) *
+                    (rage ? 1.18f : 1f);
+                movement.Pursue(target, chaseSpeed);
+            }
+            else
+            {
+                strafeRemaining = 0;
+                movement.Wander(speed * .28f);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (health == null) return;
+            health.Damaged -= OnDamaged;
+            health.Died -= OnDied;
+        }
+    }
+}
