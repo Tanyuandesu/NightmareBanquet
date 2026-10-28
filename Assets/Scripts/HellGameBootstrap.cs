@@ -69,11 +69,7 @@ namespace TaninSokuJigoku
             uint nextSeed = sameSeed ? seed : NewSeed();
             // Deactivate before deferred destruction: old wall colliders must not
             // interfere with the new run or the CharacterController teleport.
-            if (school?.Root != null)
-            {
-                school.Root.SetActive(false);
-                Destroy(school.Root);
-            }
+            if (school != null) school.Release();
 
             seed = nextSeed;
             school = HellMapGenerator.Build(DefaultMapSize, seed);
@@ -155,6 +151,7 @@ namespace TaninSokuJigoku
         private void OnDestroy()
         {
             if (health != null) health.Died -= OnPlayerDied;
+            if (school != null) school.Release();
         }
     }
 }
