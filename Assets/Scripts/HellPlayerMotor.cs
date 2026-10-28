@@ -11,7 +11,7 @@ namespace TaninSokuJigoku
     [RequireComponent(typeof(CharacterController))]
     public sealed class HellPlayerMotor : MonoBehaviour
     {
-        private const float MoveSpeed = 3.8f;
+        private const float MoveSpeed = HellWorldScale.MoveSpeed;
         private const float MouseYawDegreesPerPixel = .0026f * Mathf.Rad2Deg;
         private const float MousePitchDegreesPerPixel = .00225f * Mathf.Rad2Deg;
         private const float PitchLimit = .78f * Mathf.Rad2Deg;
@@ -28,23 +28,25 @@ namespace TaninSokuJigoku
         public void Initialize(Vector3 position, float yaw)
         {
             controller = GetComponent<CharacterController>();
-            controller.height = 1.65f;
-            controller.radius = .2f;
-            controller.center = new Vector3(0, .825f, 0);
+            // HTML player occupies radius .2 in a 1x1 passage. The old 1.65m
+            // controller and 1.52m eye made the 1-cell corridor look 3x taller.
+            controller.height = HellWorldScale.PlayerColliderHeight;
+            controller.radius = HellWorldScale.PlayerColliderRadius;
+            controller.center = new Vector3(0, HellWorldScale.PlayerColliderHeight * .5f, 0);
             controller.skinWidth = .025f;
-            controller.stepOffset = .22f;
+            controller.stepOffset = .08f;
             controller.slopeLimit = 45f;
             controller.minMoveDistance = 0;
 
             var cameraObject = new GameObject("FPS Camera");
             cameraObject.tag = "MainCamera";
             cameraObject.transform.SetParent(transform, false);
-            cameraObject.transform.localPosition = new Vector3(0, 1.52f, 0);
+            cameraObject.transform.localPosition = new Vector3(0, HellWorldScale.CameraEyeHeight, 0);
             view = cameraObject.AddComponent<Camera>();
             view.clearFlags = CameraClearFlags.SolidColor;
             view.backgroundColor = new Color32(5, 6, 7, 255);
             // HTML fov=72 is HORIZONTAL. Unity Camera.fieldOfView is VERTICAL.
-            view.fieldOfView = Camera.HorizontalToVerticalFieldOfView(72f, view.aspect);
+            view.fieldOfView = Camera.HorizontalToVerticalFieldOfView(HellWorldScale.HorizontalFovDegrees, view.aspect);
             view.nearClipPlane = .03f;
             view.farClipPlane = 70f;
             cameraObject.AddComponent<AudioListener>();
@@ -112,7 +114,7 @@ namespace TaninSokuJigoku
         private void LateUpdate()
         {
             if (view != null)
-                view.fieldOfView = Camera.HorizontalToVerticalFieldOfView(72f, view.aspect);
+                view.fieldOfView = Camera.HorizontalToVerticalFieldOfView(HellWorldScale.HorizontalFovDegrees, view.aspect);
         }
 
         private void OnApplicationFocus(bool focused)
