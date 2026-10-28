@@ -13,14 +13,19 @@ namespace TaninSokuJigoku
         private Func<uint> currentSeed;
         private Func<int> mapSize;
         private Func<bool> isDead;
+        private HellWeaponController weapon;
+        private HellPracticeRange practice;
 
         public void Bind(HellPlayerHealth playerHealth, Func<uint> seedGetter,
-                         Func<int> sizeGetter, Func<bool> deathGetter)
+                         Func<int> sizeGetter, Func<bool> deathGetter,
+                         HellWeaponController revolver, HellPracticeRange debugRange)
         {
             health = playerHealth;
             currentSeed = seedGetter;
             mapSize = sizeGetter;
             isDead = deathGetter;
+            weapon = revolver;
+            practice = debugRange;
         }
 
         private void OnGUI()
@@ -52,9 +57,28 @@ namespace TaninSokuJigoku
 
             GUI.Label(new Rect(20, 61, 313, 18), "SEED " + currentSeed() +
                       "    MAP " + mapSize() + " x " + mapSize(), small);
-            GUI.Label(new Rect(20, 80, 310, 18), "PHASE 1+2  /  NO ENEMIES OR WEAPONS YET", small);
+            GUI.Label(new Rect(20, 80, 310, 18), "PHASE 3  /  REVOLVER", small);
+            if (weapon != null)
+            {
+                GUIStyle right = new GUIStyle(text)
+                {
+                    alignment = TextAnchor.MiddleRight,
+                    fontSize = 15
+                };
+                right.normal.textColor = new Color32(224, 216, 196, 255);
+                GUI.Label(new Rect(Screen.width - 340, Screen.height - 94, 322, 23),
+                          "01 · REVOLVER", right);
+                right.fontSize = 11;
+                GUI.Label(new Rect(Screen.width - 340, Screen.height - 71, 322, 20),
+                          "INFINITE · 44 DMG · HITS " + weapon.HitCount + "/" + weapon.ShotCount, right);
+                if (practice != null && practice.LiveTargetCount > 0)
+                {
+                    GUI.Label(new Rect(Screen.width - 340, Screen.height - 117, 322, 20),
+                              "F4 DEBUG TARGETS ACTIVE: " + practice.LiveTargetCount, right);
+                }
+            }
 
-            const string help = "CLICK  Lock Mouse    ESC  Unlock    WASD  Move    R  New Layout    T  Same Seed";
+            const string help = "CLICK Lock Mouse  ·  LMB Fire  ·  F4 Test Targets  ·  ESC Unlock  ·  WASD Move  ·  R New  ·  T Same";
             GUI.Label(new Rect(16, Screen.height - 30, Screen.width - 32, 24), help, small);
 
             if (!isDead())
