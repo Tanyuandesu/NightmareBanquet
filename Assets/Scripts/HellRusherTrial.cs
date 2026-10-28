@@ -150,6 +150,12 @@ namespace TaninSokuJigoku
         private void OnRusherDied(HellRusherBrain brain)
         {
             Kills++;
+            // HTML kill(): on an Easy close-range kill (<=2.7 units) grant 6 HP.
+            // This temporary trial handles the reward until the Phase 9
+            // cross-archetype kill/score service takes ownership.
+            if (brain != null && player != null && playerHealth != null &&
+                Vector3.Distance(brain.transform.position, player.transform.position) <= 2.7f)
+                playerHealth.Heal(6f);
         }
 
         public void Clear()
