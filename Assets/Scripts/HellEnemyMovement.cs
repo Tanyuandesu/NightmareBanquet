@@ -69,7 +69,8 @@ namespace TaninSokuJigoku
             if (toPlayer.sqrMagnitude < .001f) return;
             Vector3 tangent = Vector3.Cross(Vector3.up, toPlayer.normalized) *
                               (side * speed * Time.deltaTime);
-            agent.isStopped = true;
+            agent.isStopped = false;
+            agent.ResetPath();
             agent.Move(tangent);
         }
 
@@ -114,7 +115,10 @@ namespace TaninSokuJigoku
             Vector3 planar = towards - transform.position;
             planar.y = 0;
             if (planar.sqrMagnitude < 1e-5f) return;
+            bool wasStopped = agent.isStopped;
+            agent.isStopped = false;
             agent.Move(planar.normalized * distance);
+            agent.isStopped = wasStopped;
         }
 
         public void Disable()
