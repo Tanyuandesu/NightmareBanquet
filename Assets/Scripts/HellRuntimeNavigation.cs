@@ -52,7 +52,9 @@ namespace TaninSokuJigoku
             settings.agentSlope = 40f;
             settings.minRegionArea = 0f;
             settings.overrideVoxelSize = true;
-            settings.voxelSize = .045f;
+            // ~4 voxels per .23-radius agent: good corridor accuracy without
+            // excessively expensive rebuilds on every R/T restart.
+            settings.voxelSize = .055f;
 
             var bounds = new Bounds(
                 new Vector3(map.Size * .5f, 0f, -map.Size * .5f),
