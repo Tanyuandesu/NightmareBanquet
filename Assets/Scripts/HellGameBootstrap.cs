@@ -18,6 +18,9 @@ namespace TaninSokuJigoku
         private HellSchoolGeometry geometry;
         private HellPlayerMotor player;
         private HellPlayerHealth health;
+        private HellWeaponController weapon;
+        private HellPracticeRange practice;
+        private HellRevolverView revolverView;
         private uint seed;
         private bool dead;
 
@@ -56,9 +59,15 @@ namespace TaninSokuJigoku
             health.Died += OnPlayerDied;
             player.Initialize(school.PlayerSpawn, school.PlayerYaw);
             health.ResetHealth(EasyHp);
+            weapon = playerObject.AddComponent<HellWeaponController>();
+            weapon.Initialize(player, school);
+            practice = gameObject.AddComponent<HellPracticeRange>();
+            practice.Initialize(school, player);
+            revolverView = gameObject.AddComponent<HellRevolverView>();
+            revolverView.Bind(weapon);
             gameObject.AddComponent<HellPrototypeHud>().Bind(
                 health, () => seed, () => school != null ? school.Size : DefaultMapSize,
-                () => dead);
+                () => dead, weapon, practice);
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
@@ -76,6 +85,7 @@ namespace TaninSokuJigoku
             uint nextSeed = sameSeed ? seed : NewSeed();
             // Deactivate before deferred destruction: old wall colliders must not
             // interfere with the new run or the CharacterController teleport.
+            if (practice != null) practice.Clear();
             if (geometry != null) geometry.Release();
 
             seed = nextSeed;
@@ -83,6 +93,9 @@ namespace TaninSokuJigoku
             geometry = HellSchoolGeometry.Create(school);
             player.ResetAt(school.PlayerSpawn, school.PlayerYaw);
             health.ResetHealth(EasyHp);
+            if (weapon != null) weapon.ResetForRun(school);
+            if (practice != null) practice.ResetForRun(school);
+            if (revolverView != null) revolverView.ResetView();
             dead = false;
         }
 
@@ -91,6 +104,7 @@ namespace TaninSokuJigoku
             if (dead) return;
             dead = true;
             player.SetAlive(false);
+            if (weapon != null) weapon.SetActive(false);
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
