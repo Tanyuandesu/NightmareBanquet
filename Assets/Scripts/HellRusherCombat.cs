@@ -1,0 +1,83 @@
+using UnityEngine;
+
+namespace TaninSokuJigoku
+{
+    /// <summary>
+    /// Exact easy Rusher melee parameters: d < 1 starts .38s windup,
+    /// snapshots target position, lunges .28 and resolves at range 1.08 LOS.
+    /// The state machine never owns enemy health, navigation or PlayerMotor.
+    /// </summary>
+    public sealed class HellRusherCombat : MonoBehaviour
+    {
+        private HellEnemyPerception perception;
+        private HellEnemyMovement movement;
+        private HellPlayerHealth playerHp;
+        private Transform player;
+        private System.Random random;
+        private float cooldown;
+        private float remaining;
+        private Vector3 lockedPlayerPosition;
+        private float swing;
+
+        public bool WindingUp => remaining > 0;
+        public float WarningProgress =>
+            WindingUp ? 1f - remaining / HellEnemyTuning.EasyRusherWindup : 0f;
+        public bool Swinging => swing > 0f;
+
+        public void Initialize(HellEnemyPerception senses, HellEnemyMovement mover,
+                               HellPlayerHealth targetHp, Transform target, int seed)
+        {
+            perception = senses;
+            movement = mover;
+            playerHp = targetHp;
+            player = target;
+            random = new System.Random(seed);
+            cooldown = (.4f + (float)random.NextDouble() * 1.2f) *
+                HellEnemyTuning.EasyAttackCadence;
+            remaining = swing = 0;
+        }
+
+        public void Tick(float dt, float distance)
+        {
+            cooldown -= dt;
+            swing = Mathf.Max(0, swing - dt);
+            if (remaining > 0)
+            {
+                remaining -= dt;
+                if (remaining <= 0) ResolveMelee();
+                return;
+            }
+
+            if (playerHp == null || playerHp.IsDead || player == null) return;
+            if (perception.PlayerVisible && distance < HellEnemyTuning.MeleeTriggerDistance &&
+                cooldown <= 0)
+                StartMelee();
+        }
+
+        public void Cancel()
+        {
+            remaining = swing = 0;
+        }
+
+        private void StartMelee()
+        {
+            remaining = HellEnemyTuning.EasyRusherWindup;
+            lockedPlayerPosition = player.position;
+            cooldown = (.7f + (float)random.NextDouble() * .25f) *
+                HellEnemyTuning.EasyAttackCadence;
+            movement.Stop();
+        }
+
+        private void ResolveMelee()
+        {
+            if (playerHp == null || playerHp.IsDead) return;
+            movement.Lunge(lockedPlayerPosition, HellEnemyTuning.MeleeLungeDistance);
+            swing = .18f;
+            Vector3 displacement = player.position - transform.position;
+            displacement.y = 0;
+            if (displacement.magnitude <= HellEnemyTuning.MeleeRange &&
+                perception.HasLineOfSight(transform.position, player.position))
+                playerHp.TakeDamage(HellEnemyTuning.RusherDamage);
+        }
+    }
+}
