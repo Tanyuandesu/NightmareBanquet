@@ -93,7 +93,9 @@ namespace TaninSokuJigoku
                 transform.Rotate(0, delta.x * MouseYawDegreesPerPixel, 0, Space.Self);
                 pitch = Mathf.Clamp(pitch - delta.y * MousePitchDegreesPerPixel,
                                     -PitchLimit, PitchLimit);
-                view.transform.localRotation = Quaternion.Euler(pitch, 0, 0);
+                // HTML positive pitch moves the horizon DOWN (looking up).
+                // Unity positive X Euler points the camera down, so invert it.
+                view.transform.localRotation = Quaternion.Euler(-pitch, 0, 0);
             }
 
             if (keyboard == null) return;
