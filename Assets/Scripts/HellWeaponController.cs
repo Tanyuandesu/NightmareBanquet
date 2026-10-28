@@ -100,6 +100,9 @@ namespace TaninSokuJigoku
             ShotCount++;
             if (manual) ManualShots++; else HeldShots++;
 
+            // HTML raises player.pitch before trace(), not merely a viewmodel.
+            motor.ApplyRevolverKick();
+
             // Important: the HTML calculates accuracy from the nearest WALL
             // along the unswayed horizontal facing direction, even if a target
             // is nearer and even if the view is pitched vertically.
