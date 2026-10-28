@@ -2,7 +2,7 @@
 
 This is the Unity migration of the verified HTML prototype **tanin_fps_work_v7_4_revolver_restart_crashfix.html**. The HTML file remains the authoritative behavioral reference. Avoid importing mechanics from the V7.5 pathfinding experiment.
 
-## Current milestone: Phase 3 — Revolver (pending user Unity playtest)
+## Current milestone: Phase 4 — Rusher combat trial (pending Unity playtest)
 
 - Unity **6000.0.61f1**, URP 17.0.4, Input System 1.14.2, AI Navigation 2.0.9.
 - **Open Assets/Scenes/SampleScene.unity and press Play.** The bootstrap creates the whole temporary world at runtime. No scene setup, prefabs, imported art, or Inspector wiring is required.
@@ -14,6 +14,33 @@ This is the Unity migration of the verified HTML prototype **tanin_fps_work_v7_4
 - Temporary gun UI, muzzle flash, hit markers and shot/hit counters. **F4** toggles optional stationary test dummies (head/body hitboxes, 134 HP, no AI or enemy count). No test objects spawn automatically.
 - Original scene/assets are preserved. Map, materials, player, view and all test objects are created at runtime.
 
+## Phase 4: Rusher integration
+
+**Use SampleScene / Play. Press F5 to spawn three temporary Rusher enemies.** F5 again while they are alive removes them; after they all die F5 starts a new trial wave. These are not the production staged 30/36-enemy deck: Phase 7 will own actual spawning, pressure, scoring and victory.
+
+- **NavMesh from the seeded map:** `HellRuntimeNavigation` builds walkable 3D NavMesh geometry from contiguous floor runs at runtime (no Editor bake and no manually assigned NavMeshSurface). Agent bake radius **0.23**, height **0.72**, voxel size **0.055**. Geometry renderer, grid data and navigation remain separate; the ordinary project default agent radius 0.5 is NOT used for this map.
+- **Rusher HTML Easy values:** 105 base HP × 1.28 = 134 HP, speed 1.45 × 1.18 = 1.711 units/s; vision 14, idle patrol 28% speed, last-seen memory 6.25 s; within 5.8 units and visible, chase × 1.68; direct sight wakes independently of test-wave count; first hit wakes 1 or 2 nearby sleeping trial enemies within 11 units when possible.
+- **Melee:** within 1 unit and visible, 0.38s warning → 0.28-unit lunge → damage only when within 1.08 and LOS remains clear; Easy attack deals 18 × 1.35 = **24.3 HP**; subsequent cooldown is 0.7–0.95 seconds times the Easy attack cadence. Movement stops while winding up.
+- **Damage/regen/death:** same Phase 3 hitbox interface, 44 body or 79.2 headshot damage; regenerative healing starts 18s after last damage at 4% max HP/sec; flash tints for damage/regen; hit push, sideways reaction and 0.62s death cleanup; Easy kills within 2.7 units restore 6 player HP. One enemy takes four body hits or two headshots to kill if it cannot regenerate between hits.
+- **Architecture:** `HellEnemyTuning` holds HTML values, `HellEnemyHealth` owns enemy damage and regen, `HellEnemyPerception` owns LOS and memory, `HellEnemyMovement` owns NavMesh motion/wander, `HellRusherCombat` owns telegraphed melee, `HellRusherBrain` coordinates the parts, `HellRusherVisual` is replaceable temporary artwork, and `HellRusherTrial` is only an F5 debug spawner. None of the enemy scripts depend on the HUD or a specific weapon.
+- **Lifecycle:** on R/T, first disable and destroy all trial enemies, then remove previous navigation data, then remove previous geometry, then rebuild the layout/navigation and reset player/weapon/trial state. F4 stationary targets remain usable independently.
+- **Known limitations:** combat trials only use the HTML Easy profile; normal/hard multipliers, formal spawn deck, Pressure, score/combo, final victory, multi-type enemy AI and the full player damage effects are later milestones. Placeholder enemy model intentionally has no completed 8-way pixel sprite or sound. Exact shared RNG-stream parity with HTML remains postponed.
+
+### Phase 4 acceptance checklist
+
+1. Pull GitHub, open `Assets/Scenes/SampleScene.unity`, press Play, and verify no red Console errors. If you see `HELL NavMesh` errors, capture their full text and the map seed.
+2. Press **F5**. HUD should display up to three live trial Rushers. At least one is generated ahead in a visible corridor/room when a reachable unobstructed cell exists; otherwise explore the nearby rooms.
+3. Shoot a Rusher: body **44**, head **79.2**. Four body shots or two headshots kill one. Other nearby Rushers should be alerted by the first hit if they are sleeping within 11 units.
+4. Run around corners: Rusher should navigate narrow halls while it remembers the last sighting for approximately 6.25 seconds. When memory expires, it should return to slow wandering.
+5. Let it get close: after a visible attack warning lasting roughly **0.38s**, it lunges and deals **24.3 HP** only within 1.08 units and without a blocking wall. Hiding behind a wall should prevent the melee hit.
+6. Damage but do not kill a Rusher. Avoid shooting it for 18 seconds, then check the body tint: regeneration should start at **4% of max HP per second**.
+7. Get close-range kills and check whether the player recovers 6 HP (if already hurt). F5 should toggle/delete active trials without leaving ghost enemies.
+8. Repeatedly press **R** (new seed) and **T** (same seed) while Rushers are chasing, attacking, or dying. Check for stuck agents, duplicate enemies and Console exceptions. Esc releases the mouse.
+
+**Next: Phase 5:** Shooter / Prefect / Warden will reuse these health, perception and navigation components; add specialized projectile/LOCK/Warden attacks without replacing the Rusher implementation.
+
+---
+
 ### Testing
 
 | Input | Result |
@@ -23,14 +50,15 @@ This is the Unity migration of the verified HTML prototype **tanin_fps_work_v7_4
 | W / A / S / D | Move (normalized diagonals) |
 | Mouse | FPS yaw / pitch |
 | Left click / hold after locking | Revolver manual / 70%-speed held firing |
-| F4 | Create or remove temporary shootable test targets in visible cells (none by default) |
+| F4 | Create or remove stationary test targets (none by default) |
+| F5 | Toggle a 3-Rusher active combat trial (none by default) |
 | Esc | Release mouse |
 | R | New seed and new school (even on death) |
 | T | Replay the same seed/layout (even on death) |
 
 **Expected:** corridors are solid/blocked by walls, there is a dark roof, movement is flat and works without falling through floors, the displayed seed stays the same on T and changes on R, and no errors appear in the Console. Compare one-cell corridors in HTML and Unity at **the same seed and 16:9 Game view**: horizontal width and collision clearance are intentionally unchanged, while height/eye level now matches the original projection. If it still feels narrow, diagnose viewpoint / viewport / wall projection before widening logical tiles.
 
-**Not implemented in this milestone:** real enemies, shotgun, dash, enemy spawn queue, Boss, Pressure, minimap, scoring, difficulty UI, formal sound and sprites. These are subsequent phases, not missing source features.
+**Not implemented in this milestone:** production waves, Shooter/Prefect/Warden/Boss, shotgun, dash, Pressure, minimap, scoring, difficulty UI, completed sound and sprite assets. The three F5 Rushers are fully interactive but intentionally test-only.
 
 ### Source-to-Unity map
 
