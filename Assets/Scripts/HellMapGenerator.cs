@@ -135,16 +135,17 @@ namespace TaninSokuJigoku
                 left.Remove(to);
             }
 
-            int extraLinks = Ri(4, 7);
-            for (int i = 0; i < extraLinks; i++)
+            // The JS for-loop evaluates ri(4,7) EACH iteration.
+            // Keep the same RNG consumption so the same seed yields the same map.
+            for (int i = 0; i < Ri(4, 7); i++)
             {
                 int a = Ri(0, hubs.Count - 1), b = Ri(0, hubs.Count - 1);
                 if (a == b) b = (b + 1) % hubs.Count;
                 Link(hubs[a], hubs[b], Coin(.2) ? 2 : 1);
             }
 
-            int extraRooms = Ri(17, 27);
-            for (int i = 0; i < extraRooms; i++)
+            // Likewise ri(17,27) runs on each loop condition in the HTML.
+            for (int i = 0; i < Ri(17, 27); i++)
             {
                 Vector2Int hub = hubs[Ri(0, hubs.Count - 1)];
                 int w = Ri(4, 8), h = Ri(4, 7), direction = Ri(0, 3);
