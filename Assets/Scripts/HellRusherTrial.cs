@@ -1,0 +1,170 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace TaninSokuJigoku
+{
+    /// <summary>
+    /// F5-only Phase 4 Rusher test wave. The real staged queue, compositions,
+    /// pressure and victory condition belong to Phase 7. This is intentionally
+    /// not a replacement for the HTML's production enemy spawner.
+    /// </summary>
+    public sealed class HellRusherTrial : MonoBehaviour
+    {
+        private const int TargetCount = 3;
+        private readonly List<HellRusherBrain> spawned = new List<HellRusherBrain>();
+        private HellMapGenerator map;
+        private HellRuntimeNavigation nav;
+        private HellPlayerMotor player;
+        private HellPlayerHealth playerHealth;
+        private System.Random random;
+        private int wave;
+        public int Kills { get; private set; }
+        public int AliveCount
+        {
+            get
+            {
+                int n = 0;
+                foreach (var brain in spawned) if (brain != null && brain.Alive) n++;
+                return n;
+            }
+        }
+
+        public void Initialize(HellMapGenerator school, HellRuntimeNavigation navigation,
+                               HellPlayerMotor motor, HellPlayerHealth health)
+        {
+            map = school;
+            nav = navigation;
+            player = motor;
+            playerHealth = health;
+            random = new System.Random(unchecked((int)(school.Seed ^ 0x298F343Du)));
+            wave = 0;
+            Kills = 0;
+        }
+
+        public void ResetForRun(HellMapGenerator school, HellRuntimeNavigation navigation)
+        {
+            Clear();
+            map = school;
+            nav = navigation;
+            random = new System.Random(unchecked((int)(school.Seed ^ 0x298F343Du)));
+            Kills = 0;
+            wave = 0;
+        }
+
+        private void Update()
+        {
+            if (Keyboard.current == null || !Keyboard.current.f5Key.wasPressedThisFrame)
+                return;
+            if (playerHealth == null || playerHealth.IsDead) return;
+            if (AliveCount > 0) Clear();
+            else SpawnWave();
+        }
+
+        private void SpawnWave()
+        {
+            Clear();
+            if (nav == null || !nav.IsReady || map == null || player == null)
+            {
+                Debug.LogWarning("HELL F5: NavMesh unavailable; no Rusher trial spawned.");
+                return;
+            }
+            wave++;
+            var candidates = new List<Vector3>();
+            var origin = player.transform.position;
+            foreach (Vector2Int cell in map.WalkableCells)
+            {
+                Vector3 candidate = HellMapGenerator.CellCenter(cell.x, cell.y);
+                float distance = Vector3.Distance(origin, candidate);
+                if (distance < 2.6f || distance > 17f) continue;
+                if (nav.TryProject(candidate, out Vector3 onMesh) &&
+                    nav.HasCompletePath(origin, onMesh))
+                    candidates.Add(onMesh);
+            }
+
+            // Test positions use a separate local PRNG. They do not consume the
+            // seed generation stream or alter any layout cell.
+            for (int i = candidates.Count - 1; i > 0; i--)
+            {
+                int j = random.Next(i + 1);
+                Vector3 tmp = candidates[i];
+                candidates[i] = candidates[j];
+                candidates[j] = tmp;
+            }
+
+            foreach (Vector3 position in candidates)
+            {
+                if (spawned.Count >= TargetCount) break;
+                bool tooClose = false;
+                foreach (HellRusherBrain existing in spawned)
+                    if (existing != null && Vector3.Distance(existing.transform.position, position) < 1.6f)
+                    { tooClose = true; break; }
+                if (tooClose) continue;
+
+                var root = new GameObject("F5 Rusher (test-only)");
+                root.transform.position = position;
+                // Agent is added after initial placement: avoids Unity's
+                // 'agent not close enough to NavMesh' initialization failure.
+                root.AddComponent<UnityEngine.AI.NavMeshAgent>();
+                root.AddComponent<HellEnemyHealth>();
+                root.AddComponent<HellEnemyPerception>();
+                root.AddComponent<HellEnemyMovement>();
+                root.AddComponent<HellRusherCombat>();
+                var brain = root.AddComponent<HellRusherBrain>();
+                int seed = random.Next(1, int.MaxValue);
+                brain.Initialize(map, nav, player, playerHealth, seed);
+                brain.FirstDamaged += OnFirstHit;
+                brain.Died += OnRusherDied;
+                spawned.Add(brain);
+            }
+
+            Debug.Log("HELL F5 Rusher test wave: " + spawned.Count +
+                      " / " + TargetCount + " agents; seed " + map.Seed);
+        }
+
+        private void OnFirstHit(HellRusherBrain source)
+        {
+            // HTML wake(): Easy calls 1 or 2 closest sleepers within 11 cells,
+            // subject to a 6-active soft cap. Three test Rushers cannot hit cap.
+            var sleepers = new List<HellRusherBrain>();
+            foreach (var r in spawned)
+                if (r != null && r != source && r.Alive && !r.Awake &&
+                    Vector3.Distance(r.transform.position, source.transform.position) <=
+                        HellEnemyTuning.EasyWakeRadius)
+                    sleepers.Add(r);
+            sleepers.Sort((a, b) => Vector3.Distance(a.transform.position, source.transform.position)
+                .CompareTo(Vector3.Distance(b.transform.position, source.transform.position)));
+
+            int wanted = random.NextDouble() < .58 ? 2 : 1;
+            for (int i = 0; i < Mathf.Min(wanted, sleepers.Count); i++)
+            {
+                // HTML wake() perturbs the remembered player location +/- .75.
+                Vector3 location = player.transform.position +
+                    new Vector3(((float)random.NextDouble() - .5f) * 1.5f, 0,
+                                ((float)random.NextDouble() - .5f) * 1.5f);
+                sleepers[i].Alert(location);
+            }
+        }
+
+        private void OnRusherDied(HellRusherBrain brain)
+        {
+            Kills++;
+        }
+
+        public void Clear()
+        {
+            foreach (HellRusherBrain brain in spawned)
+            {
+                if (brain == null) continue;
+                brain.FirstDamaged -= OnFirstHit;
+                brain.Died -= OnRusherDied;
+                brain.gameObject.SetActive(false);
+                Destroy(brain.gameObject);
+            }
+            spawned.Clear();
+        }
+
+        private void OnDestroy() { Clear(); }
+    }
+}
