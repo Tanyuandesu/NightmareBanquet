@@ -15,6 +15,7 @@ namespace TaninSokuJigoku
         private const int EasyHp = 220;
 
         private HellMapGenerator school;
+        private HellSchoolGeometry geometry;
         private HellPlayerMotor player;
         private HellPlayerHealth health;
         private uint seed;
@@ -45,6 +46,7 @@ namespace TaninSokuJigoku
 
             seed = NewSeed();
             school = HellMapGenerator.Build(DefaultMapSize, seed);
+            geometry = HellSchoolGeometry.Create(school);
 
             GameObject playerObject = new GameObject("Player");
             player = playerObject.AddComponent<HellPlayerMotor>();
@@ -69,7 +71,7 @@ namespace TaninSokuJigoku
             uint nextSeed = sameSeed ? seed : NewSeed();
             // Deactivate before deferred destruction: old wall colliders must not
             // interfere with the new run or the CharacterController teleport.
-            if (school != null) school.Release();
+            if (geometry != null) geometry.Release();
 
             seed = nextSeed;
             school = HellMapGenerator.Build(DefaultMapSize, seed);
@@ -151,7 +153,7 @@ namespace TaninSokuJigoku
         private void OnDestroy()
         {
             if (health != null) health.Died -= OnPlayerDied;
-            if (school != null) school.Release();
+            if (geometry != null) geometry.Release();
         }
     }
 }
