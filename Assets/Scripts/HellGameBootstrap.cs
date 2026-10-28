@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 namespace TaninSokuJigoku
 {
     /// <summary>
-    /// Zero-manual-setup Phase 1-2 entry point. Runs on the existing SampleScene
+    /// Zero-manual-setup Phase 1-4 prototype entry point. Runs on the existing SampleScene
     /// without changing its serialized YAML or the project's RenderPipeline assets.
     /// </summary>
     public sealed class HellGameBootstrap : MonoBehaviour
@@ -16,6 +16,8 @@ namespace TaninSokuJigoku
 
         private HellMapGenerator school;
         private HellSchoolGeometry geometry;
+        private HellRuntimeNavigation navigation;
+        private HellRusherTrial rushers;
         private HellPlayerMotor player;
         private HellPlayerHealth health;
         private HellWeaponController weapon;
@@ -31,7 +33,7 @@ namespace TaninSokuJigoku
             // scoped so other future Unity scenes are not unexpectedly modified.
             if (SceneManager.GetActiveScene().name != "SampleScene") return;
             if (FindFirstObjectByType<HellGameBootstrap>() != null) return;
-            new GameObject("HELL - Phase 1+2 Bootstrap").AddComponent<HellGameBootstrap>();
+            new GameObject("HELL - Prototype Bootstrap").AddComponent<HellGameBootstrap>();
         }
 
         private void Start()
@@ -52,6 +54,7 @@ namespace TaninSokuJigoku
             seed = NewSeed();
             school = HellMapGenerator.Build(DefaultMapSize, seed);
             geometry = HellSchoolGeometry.Create(school);
+            navigation = HellRuntimeNavigation.Build(school);
 
             GameObject playerObject = new GameObject("Player");
             player = playerObject.AddComponent<HellPlayerMotor>();
@@ -63,11 +66,13 @@ namespace TaninSokuJigoku
             weapon.Initialize(player, school);
             practice = gameObject.AddComponent<HellPracticeRange>();
             practice.Initialize(school, player);
+            rushers = gameObject.AddComponent<HellRusherTrial>();
+            rushers.Initialize(school, navigation, player, health);
             revolverView = gameObject.AddComponent<HellRevolverView>();
             revolverView.Bind(weapon);
             gameObject.AddComponent<HellPrototypeHud>().Bind(
                 health, () => seed, () => school != null ? school.Size : DefaultMapSize,
-                () => dead, weapon, practice);
+                () => dead, weapon, practice, rushers);
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
@@ -86,15 +91,19 @@ namespace TaninSokuJigoku
             // Deactivate before deferred destruction: old wall colliders must not
             // interfere with the new run or the CharacterController teleport.
             if (practice != null) practice.Clear();
+            if (rushers != null) rushers.Clear();
+            if (navigation != null) navigation.Release();
             if (geometry != null) geometry.Release();
 
             seed = nextSeed;
             school = HellMapGenerator.Build(DefaultMapSize, seed);
             geometry = HellSchoolGeometry.Create(school);
+            navigation = HellRuntimeNavigation.Build(school);
             player.ResetAt(school.PlayerSpawn, school.PlayerYaw);
             health.ResetHealth(EasyHp);
             if (weapon != null) weapon.ResetForRun(school);
             if (practice != null) practice.ResetForRun(school);
+            if (rushers != null) rushers.ResetForRun(school, navigation);
             if (revolverView != null) revolverView.ResetView();
             dead = false;
         }
@@ -117,6 +126,8 @@ namespace TaninSokuJigoku
         private void OnDestroy()
         {
             if (health != null) health.Died -= OnPlayerDied;
+            if (rushers != null) rushers.Clear();
+            if (navigation != null) navigation.Release();
             if (geometry != null) geometry.Release();
         }
     }
