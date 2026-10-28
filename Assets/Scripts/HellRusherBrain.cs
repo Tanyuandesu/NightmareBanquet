@@ -74,6 +74,14 @@ namespace TaninSokuJigoku
             if (player != null) perception.Alert(player.position);
             side *= -1;
             strafeRemaining = .8f + (float)random.NextDouble() * .4f;
+            // HTML trace() applies a small, distance-scaled hit push.
+            if (player != null && movement != null)
+            {
+                Vector3 delta = transform.position - player.position;
+                delta.y = 0;
+                float kick = .13f * (1f - delta.magnitude / 24f);
+                if (kick > 0) movement.Lunge(transform.position + delta, kick);
+            }
         }
 
         private void OnDied()
