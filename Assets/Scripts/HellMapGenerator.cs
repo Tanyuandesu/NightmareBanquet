@@ -6,7 +6,8 @@ namespace TaninSokuJigoku
 {
     /// <summary>
     /// Port of generate() in tanin_fps_work_v7_4_revolver_restart_crashfix.html.
-    /// Grid coordinates: HTML (x,y) -> Unity (x,0,-y). One cell is one Unity unit.
+    /// Logical grid and seed are independent from scene meshes and colliders.
+    /// HTML (x,y) -> Unity (x,0,-y). One cell remains one horizontal unit.
     /// Do not replace this with a generic maze generator.
     /// </summary>
     public sealed class HellMapGenerator
@@ -15,11 +16,9 @@ namespace TaninSokuJigoku
         private readonly int[,] cells; // [y,x]: 0 = open, 1 = wall
         private readonly List<Vector2Int> hubs = new List<Vector2Int>();
         private Mulberry32 random;
-        private readonly List<Material> ownedMaterials = new List<Material>();
 
         public uint Seed { get; }
         public int Size => size;
-        public GameObject Root { get; private set; }
         public Vector3 PlayerSpawn { get; private set; }
         public float PlayerYaw { get; private set; }
 
@@ -30,7 +29,6 @@ namespace TaninSokuJigoku
             cells = new int[size, size];
             random = new Mulberry32(seed);
             GenerateGrid();
-            CreateGeometry();
         }
 
         public static HellMapGenerator Build(int requestedSize, uint seed)
@@ -38,22 +36,25 @@ namespace TaninSokuJigoku
             return new HellMapGenerator(requestedSize, seed);
         }
 
-        public void Release()
-        {
-            if (Root != null)
-            {
-                Root.SetActive(false);
-                UnityEngine.Object.Destroy(Root);
-                Root = null;
-            }
-            foreach (Material material in ownedMaterials)
-                if (material != null) UnityEngine.Object.Destroy(material);
-            ownedMaterials.Clear();
-        }
-
         public bool IsWall(int x, int y)
         {
             return x < 0 || y < 0 || x >= size || y >= size || cells[y, x] != 0;
+        }
+
+        public IEnumerable<Vector2Int> WalkableCells
+        {
+            get
+            {
+                for (int y = 1; y < size - 1; y++)
+                    for (int x = 1; x < size - 1; x++)
+                        if (!IsWall(x, y)) yield return new Vector2Int(x, y);
+            }
+        }
+
+        public static Vector3 CellCenter(int x, int y)
+        {
+            return new Vector3((x + .5f) * HellWorldScale.Cell,
+                               0f, -(y + .5f) * HellWorldScale.Cell);
         }
 
         private double Next() => random.NextDouble();
@@ -219,92 +220,9 @@ namespace TaninSokuJigoku
             double px = spawn.x + .5, py = spawn.y + .5;
             double angle = Math.Atan2(size / 2.0 - py, size / 2.0 - px);
             // Invert the HTML Y axis on Unity Z, preserving W/A/S/D and mouse turn.
-            PlayerSpawn = new Vector3((float)px, .04f, -(float)py);
+            PlayerSpawn = new Vector3((float)px, 0f, -(float)py);
             PlayerYaw = 90f + (float)(angle * (180.0 / Math.PI));
             Rect((int)Math.Floor(px) - 1, (int)Math.Floor(py) - 1, 3, 3);
-        }
-
-        private void CreateGeometry()
-        {
-            Root = new GameObject("GeneratedSchool_Seed_" + Seed);
-            Material floor = MakeMaterial("Floor", new Color32(37, 31, 29, 255));
-            Material ceiling = MakeMaterial("Ceiling", new Color32(20, 24, 28, 255));
-            Color32[] wallColors =
-            {
-                new Color32(91, 91, 85, 255), new Color32(72, 82, 80, 255),
-                new Color32(91, 75, 69, 255), new Color32(65, 73, 83, 255),
-                new Color32(82, 68, 71, 255), new Color32(79, 76, 64, 255)
-            };
-            Material[] walls = new Material[wallColors.Length];
-            for (int i = 0; i < walls.Length; i++)
-                walls[i] = MakeMaterial("Wall_" + i, wallColors[i]);
-
-            // Merge horizontal runs into boxes. Grid topology is unchanged, but
-            // GameObject and collider counts are far below 50*50 individual cubes.
-            for (int y = 0; y < size; y++)
-            {
-                int x = 0;
-                while (x < size)
-                {
-                    bool isWall = cells[y, x] != 0;
-                    int start = x;
-                    while (x < size && (cells[y, x] != 0) == isWall) x++;
-                    int length = x - start;
-                    Vector3 center = new Vector3(start + length * .5f, 0, -y - .5f);
-
-                    if (isWall)
-                    {
-                        int palette = (int)(Hash(start, y, Seed) % (uint)walls.Length);
-                        Box("Wall", center + Vector3.up * 1.55f,
-                            new Vector3(length, 3.1f, 1), walls[palette], true);
-                    }
-                    else
-                    {
-                        Box("Floor", center + Vector3.down * .10f,
-                            new Vector3(length, .20f, 1), floor, true);
-                        Box("Ceiling", center + Vector3.up * 3.14f,
-                            new Vector3(length, .16f, 1), ceiling, false);
-                    }
-                }
-            }
-
-            // Explicitly release these on restart. No second MonoBehaviour class
-            // hidden inside this script (Unity expects one component per file).
-            ownedMaterials.AddRange(walls);
-            ownedMaterials.Add(floor);
-            ownedMaterials.Add(ceiling);
-        }
-
-        private void Box(string name, Vector3 position, Vector3 scale, Material material, bool collision)
-        {
-            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            go.name = name;
-            go.transform.SetParent(Root.transform, false);
-            go.transform.position = position;
-            go.transform.localScale = scale;
-            go.GetComponent<MeshRenderer>().sharedMaterial = material;
-            if (!collision) UnityEngine.Object.Destroy(go.GetComponent<BoxCollider>());
-        }
-
-        private static Material MakeMaterial(string name, Color color)
-        {
-            Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
-            if (shader == null) shader = Shader.Find("Unlit/Color");
-            if (shader == null) shader = Shader.Find("Standard");
-            Material m = new Material(shader) { name = "Runtime_" + name };
-            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", color);
-            if (m.HasProperty("_Color")) m.SetColor("_Color", color);
-            return m;
-        }
-
-        private static uint Hash(int x, int y, uint seed)
-        {
-            unchecked
-            {
-                uint h = ((uint)(x * 73856093) ^ (uint)(y * 19349663) ^ seed);
-                h ^= h >> 13;
-                return h;
-            }
         }
 
         private struct Mulberry32
