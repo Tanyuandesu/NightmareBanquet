@@ -43,7 +43,7 @@ namespace TaninSokuJigoku
 
             Color before = GUI.color;
             GUI.color = new Color(0.025f, .027f, .03f, .9f);
-            GUI.Box(new Rect(11, 11, 330, 92), GUIContent.none);
+            GUI.Box(new Rect(11, 11, 330, 142), GUIContent.none);
             GUI.color = before;
             GUI.Label(new Rect(20, 17, 310, 22), "EASY    HP " +
                       Mathf.CeilToInt(health.CurrentHp) + " / " + Mathf.CeilToInt(health.MaxHp), text);
@@ -58,6 +58,16 @@ namespace TaninSokuJigoku
             GUI.Label(new Rect(20, 61, 313, 18), "SEED " + currentSeed() +
                       "    MAP " + mapSize() + " x " + mapSize(), small);
             GUI.Label(new Rect(20, 80, 310, 18), "PHASE 3  /  REVOLVER", small);
+            if (weapon != null)
+            {
+                GUI.Label(new Rect(20, 100, 310, 16),
+                          "TAP " + weapon.ManualShots + "  HOLD " + weapon.HeldShots, small);
+                if (weapon.ShotCount > 0)
+                    GUI.Label(new Rect(20, 117, 310, 18),
+                              "WALL " + weapon.LastShot.WallDistance.ToString("F1") +
+                              "m  SPREAD " + weapon.LastShot.SpreadDegrees.ToString("+0.00;-0.00;0.00") + "°",
+                              small);
+            }
             if (weapon != null)
             {
                 GUIStyle right = new GUIStyle(text)
