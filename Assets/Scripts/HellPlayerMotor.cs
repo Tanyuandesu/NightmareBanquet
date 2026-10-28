@@ -102,7 +102,10 @@ namespace TaninSokuJigoku
             {
                 Vector2 delta = mouse.delta.ReadValue();
                 transform.Rotate(0, delta.x * MouseYawDegreesPerPixel, 0, Space.Self);
-                pitch = Mathf.Clamp(pitch - delta.y * MousePitchDegreesPerPixel,
+                // Unity Input System mouse delta Y is positive upward; HTML
+                // movementY is positive downward. Translate the sign here,
+                // then preserve HTML positive-pitch = look-up convention.
+                pitch = Mathf.Clamp(pitch + delta.y * MousePitchDegreesPerPixel,
                                     -PitchLimit, PitchLimit);
                 // HTML positive pitch moves the horizon DOWN (looking up).
                 // Unity positive X Euler points the camera down, so invert it.
