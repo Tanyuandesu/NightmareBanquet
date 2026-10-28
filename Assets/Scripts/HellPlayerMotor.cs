@@ -43,7 +43,8 @@ namespace TaninSokuJigoku
             view = cameraObject.AddComponent<Camera>();
             view.clearFlags = CameraClearFlags.SolidColor;
             view.backgroundColor = new Color32(5, 6, 7, 255);
-            view.fieldOfView = 72f; // HTML canvas has 16:9 aspect; see project notes.
+            // HTML fov=72 is HORIZONTAL. Unity Camera.fieldOfView is VERTICAL.
+            view.fieldOfView = Camera.HorizontalToVerticalFieldOfView(72f, view.aspect);
             view.nearClipPlane = .03f;
             view.farClipPlane = 70f;
             cameraObject.AddComponent<AudioListener>();
@@ -106,6 +107,12 @@ namespace TaninSokuJigoku
 
             movement = movement * MoveSpeed + Vector3.up * verticalVelocity;
             controller.Move(movement * Time.deltaTime);
+        }
+
+        private void LateUpdate()
+        {
+            if (view != null)
+                view.fieldOfView = Camera.HorizontalToVerticalFieldOfView(72f, view.aspect);
         }
 
         private void OnApplicationFocus(bool focused)
