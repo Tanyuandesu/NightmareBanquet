@@ -75,6 +75,7 @@ namespace TaninSokuJigoku
 
             seed = nextSeed;
             school = HellMapGenerator.Build(DefaultMapSize, seed);
+            geometry = HellSchoolGeometry.Create(school);
             player.ResetAt(school.PlayerSpawn, school.PlayerYaw);
             health.ResetHealth(EasyHp);
             dead = false;
