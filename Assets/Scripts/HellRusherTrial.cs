@@ -78,9 +78,9 @@ namespace TaninSokuJigoku
                 Vector3 candidate = HellMapGenerator.CellCenter(cell.x, cell.y);
                 float distance = Vector3.Distance(origin, candidate);
                 if (distance < 2.6f || distance > 17f) continue;
-                if (nav.TryProject(candidate, out Vector3 onMesh) &&
-                    nav.HasCompletePath(origin, onMesh))
-                    candidates.Add(onMesh);
+                // Path checks run only on shortlisted candidates. Checking
+                // every floor cell would cause avoidable F5 hitches.
+                candidates.Add(candidate);
             }
 
             // Make at least one Rusher immediately visible if the current
@@ -102,7 +102,10 @@ namespace TaninSokuJigoku
                 float score = alignment * 10f - Mathf.Abs(distance - 5f);
                 if (score > bestScore) { bestScore = score; bestVisible = position; }
             }
-            if (bestScore > float.NegativeInfinity) CreateRusher(bestVisible);
+            if (bestScore > float.NegativeInfinity &&
+                nav.TryProject(bestVisible, out Vector3 firstOnMesh) &&
+                nav.HasCompletePath(origin, firstOnMesh))
+                CreateRusher(firstOnMesh);
 
             // Test positions use a separate local PRNG. They do not consume the
             // seed generation stream or alter any layout cell.
@@ -122,8 +125,10 @@ namespace TaninSokuJigoku
                     if (existing != null && Vector3.Distance(existing.transform.position, position) < 1.6f)
                     { tooClose = true; break; }
                 if (tooClose) continue;
+                if (!nav.TryProject(position, out Vector3 onMesh) ||
+                    !nav.HasCompletePath(origin, onMesh)) continue;
 
-                CreateRusher(position);
+                CreateRusher(onMesh);
             }
 
             Debug.Log("HELL F5 Rusher test wave: " + spawned.Count +
