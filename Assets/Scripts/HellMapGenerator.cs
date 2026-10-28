@@ -41,6 +41,50 @@ namespace TaninSokuJigoku
             return x < 0 || y < 0 || x >= size || y >= size || cells[y, x] != 0;
         }
 
+        /// <summary>
+        /// HTML ray() DDA, translated into the Unity X/-Z coordinate system.
+        /// Important: the revolver's spread uses the distance to the wall
+        /// straight ahead (not the current target's distance).
+        /// </summary>
+        public float WallRayDistance(Vector3 origin, Vector3 flatForward, float maxDistance = 48f)
+        {
+            Vector2 direction = new Vector2(flatForward.x, -flatForward.z).normalized;
+            if (direction.sqrMagnitude < .5f) return maxDistance;
+
+            double px = origin.x / HellWorldScale.Cell;
+            double py = -origin.z / HellWorldScale.Cell;
+            double dx = direction.x;
+            double dy = direction.y;
+            int mx = (int)Math.Floor(px);
+            int my = (int)Math.Floor(py);
+            double deltaX = Math.Abs(dx) < 1e-10 ? 1e30 : Math.Abs(1d / dx);
+            double deltaY = Math.Abs(dy) < 1e-10 ? 1e30 : Math.Abs(1d / dy);
+            int stepX = dx < 0 ? -1 : 1;
+            int stepY = dy < 0 ? -1 : 1;
+            double sideX = (dx < 0 ? px - mx : mx + 1 - px) * deltaX;
+            double sideY = (dy < 0 ? py - my : my + 1 - py) * deltaY;
+
+            for (int step = 0; step < 180; step++)
+            {
+                bool xSide = sideX < sideY;
+                if (xSide) { sideX += deltaX; mx += stepX; }
+                else { sideY += deltaY; my += stepY; }
+
+                if (mx < 0 || my < 0 || mx >= size || my >= size) break;
+                if (IsWall(mx, my))
+                {
+                    double hit = xSide
+                        ? (mx - px + (1 - stepX) / 2d) / (Math.Abs(dx) < 1e-10 ? 1e-9 : dx)
+                        : (my - py + (1 - stepY) / 2d) / (Math.Abs(dy) < 1e-10 ? 1e-9 : dy);
+                    return (float)Math.Max(0, Math.Min(maxDistance, hit * HellWorldScale.Cell));
+                }
+
+                if (Math.Min(sideX, sideY) > maxDistance / HellWorldScale.Cell) break;
+            }
+
+            return maxDistance;
+        }
+
         public IEnumerable<Vector2Int> WalkableCells
         {
             get
