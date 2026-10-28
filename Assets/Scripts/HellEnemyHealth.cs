@@ -1,0 +1,50 @@
+using System;
+using UnityEngine;
+
+namespace TaninSokuJigoku
+{
+    /// <summary>
+    /// Shared enemy damage and regeneration. Implements Phase 3's hitbox
+    /// interface without any dependency on the revolver or prototype HUD.
+    /// </summary>
+    public sealed class HellEnemyHealth : MonoBehaviour, IHellDamageReceiver
+    {
+        public event Action<float, bool> Damaged;
+        public event Action Died;
+        public float MaxHp { get; private set; }
+        public float Hp { get; private set; }
+        public bool Alive => Hp > 0;
+        public float LastHitTime { get; private set; }
+        public float RegenFlash { get; private set; }
+        public float HitFlash { get; private set; }
+
+        public void Initialize(float maximum)
+        {
+            MaxHp = Mathf.Max(1, maximum);
+            Hp = MaxHp;
+            LastHitTime = float.NegativeInfinity;
+            RegenFlash = HitFlash = 0;
+        }
+
+        public void ReceiveDamage(float amount, bool headshot, Vector3 point)
+        {
+            if (!Alive || amount <= 0) return;
+            Hp = Mathf.Max(0, Hp - amount);
+            LastHitTime = Time.time;
+            HitFlash = .15f;
+            RegenFlash = 0;
+            Damaged?.Invoke(amount, headshot);
+            if (!Alive) Died?.Invoke();
+        }
+
+        private void Update()
+        {
+            HitFlash = Mathf.Max(0, HitFlash - Time.deltaTime);
+            RegenFlash = Mathf.Max(0, RegenFlash - Time.deltaTime);
+            if (!Alive || Hp >= MaxHp) return;
+            if (Time.time - LastHitTime < HellEnemyTuning.EasyRegenDelay) return;
+            Hp = Mathf.Min(MaxHp, Hp + MaxHp * HellEnemyTuning.EasyRegenPerSecond * Time.deltaTime);
+            RegenFlash = .2f;
+        }
+    }
+}
