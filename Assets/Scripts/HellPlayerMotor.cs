@@ -105,7 +105,9 @@ namespace TaninSokuJigoku
                 Cursor.visible = true;
             }
 
-            if (mouse != null && mouse.leftButton.wasPressedThisFrame &&
+            if (mouse != null &&
+                (mouse.leftButton.wasPressedThisFrame ||
+                 mouse.rightButton.wasPressedThisFrame) &&
                 Cursor.lockState != CursorLockMode.Locked && alive)
             {
                 Cursor.lockState = CursorLockMode.Locked;
