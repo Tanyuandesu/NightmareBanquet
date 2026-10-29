@@ -7,16 +7,16 @@ using UnityEngine.InputSystem;
 namespace TaninSokuJigoku
 {
     /// <summary>
-    /// Phase 7 production run director. The 30/36-enemy deck, deferred spawn,
+    /// Phase 8 production run director. The 30/36-enemy deck, deferred spawn,
     /// wake soft cap, Normal Pressure and win condition come from v7.4 HTML.
     /// F5/F6 debug trial waves remain separate. Does not own attack mechanics,
     /// visual meshes, player movement, or individual projectile lifetimes.
     ///
-    /// Hard's two unique Bosses are intentionally postponed to Phase 8.
+    /// Hard now includes two Bosses and live blink decoys.
     /// </summary>
     public sealed class HellRunDirector : MonoBehaviour
     {
-        private enum EnemyType { Rusher, Shooter, Prefect, Warden }
+        private enum EnemyType { Rusher, Shooter, Prefect, Warden, Boss }
 
         private struct SpawnRequest
         {
@@ -31,6 +31,7 @@ namespace TaninSokuJigoku
             public HellEnemyPerception Perception;
             public HellRusherBrain Rusher;
             public HellRangedEnemyBrain Ranged;
+            public HellBossBrain Boss;
             public EnemyType Kind;
             public bool FirstHit;
             public bool LastHeadshot;
@@ -103,6 +104,16 @@ namespace TaninSokuJigoku
             }
         }
         public int Remaining => AliveCount + pending.Count;
+        public int BossesAlive
+        {
+            get
+            {
+                int n=0;
+                foreach(Combatant e in enemies)
+                    if(e.Kind==EnemyType.Boss&&e.Alive)n++;
+                return n;
+            }
+        }
         public int ActiveHunters
         {
             get
@@ -127,6 +138,7 @@ namespace TaninSokuJigoku
                 float value = score + headshots * 80f + closeKills * 100f -
                               damageTaken * 4f - Mathf.Max(1f, elapsed) * 2f;
                 if (Profile.Difficulty == HellRunDifficulty.Normal) value *= 1.35f;
+                if (Profile.Difficulty == HellRunDifficulty.Hard) value *= 1.55f;
                 if (value >= 5200f && maxCombo >= 6) return "S";
                 if (value >= 3600f) return "A";
                 if (value >= 2200f) return "B";
@@ -170,8 +182,9 @@ namespace TaninSokuJigoku
             if (rangedTrial != null) rangedTrial.Clear();
             if (projectileField != null) projectileField.Clear();
 
-            Profile = difficulty == HellRunDifficulty.Normal
-                ? HellRunProfile.Normal : HellRunProfile.Easy;
+            Profile = difficulty == HellRunDifficulty.Hard ? HellRunProfile.Hard :
+                difficulty == HellRunDifficulty.Normal ? HellRunProfile.Normal :
+                HellRunProfile.Easy;
             if (player != null)
                 player.ResetAt(school.PlayerSpawn, school.PlayerYaw);
             if (health != null) health.ResetHealth(Profile.PlayerHp);
@@ -228,21 +241,27 @@ namespace TaninSokuJigoku
         {
             pending.Clear();
             int count = Profile.Count;
-            int wardens = Profile.Difficulty == HellRunDifficulty.Normal
+            int bosses = Profile.HasBosses ? 2 : 0;
+            int regular = count - bosses;
+            int wardens = Profile.HasBosses ? 4 :
+                Profile.Difficulty == HellRunDifficulty.Normal
                 ? Mathf.Max(3, Mathf.RoundToInt(count * .0833f))
                 : Mathf.Max(2, Mathf.RoundToInt(count * .075f));
-            int prefects = Profile.Difficulty == HellRunDifficulty.Normal
+            int prefects = Profile.HasBosses ? 7 :
+                Profile.Difficulty == HellRunDifficulty.Normal
                 ? Mathf.Max(4, Mathf.RoundToInt(count * .1944f))
                 : Mathf.Max(3, Mathf.RoundToInt(count * .20f));
-            int shooters = Profile.Difficulty == HellRunDifficulty.Normal
+            int shooters = Profile.HasBosses ? 10 :
+                Profile.Difficulty == HellRunDifficulty.Normal
                 ? Mathf.Max(5, Mathf.RoundToInt(count * .2778f))
                 : Mathf.Max(4, Mathf.RoundToInt(count * .27f));
-            int rushers = Mathf.Max(1, count - wardens - prefects - shooters);
+            int rushers = Mathf.Max(1, regular - wardens - prefects - shooters);
             var deck = new List<EnemyType>(count);
             for (int i = 0; i < rushers; i++) deck.Add(EnemyType.Rusher);
             for (int i = 0; i < shooters; i++) deck.Add(EnemyType.Shooter);
             for (int i = 0; i < prefects; i++) deck.Add(EnemyType.Prefect);
             for (int i = 0; i < wardens; i++) deck.Add(EnemyType.Warden);
+            for (int i = 0; i < bosses; i++) deck.Add(EnemyType.Boss);
             Shuffle(deck);
 
             var floor = new List<Vector3>();
@@ -332,7 +351,8 @@ namespace TaninSokuJigoku
             var root = new GameObject("RUN " + q.Kind);
             root.transform.position = projected;
             var agent = root.AddComponent<NavMeshAgent>();
-            agent.radius = q.Kind == EnemyType.Warden ? .31f : .23f;
+            agent.radius = q.Kind == EnemyType.Boss ? .207f :
+                           q.Kind == EnemyType.Warden ? .31f : .23f;
             agent.height = .72f;
             if (!agent.isOnNavMesh && !agent.Warp(projected))
             {
@@ -351,7 +371,15 @@ namespace TaninSokuJigoku
                 Health = root.GetComponent<HellEnemyHealth>(),
                 Perception = root.GetComponent<HellEnemyPerception>()
             };
-            if (q.Kind == EnemyType.Rusher)
+            if (q.Kind == EnemyType.Boss)
+            {
+                actor.Boss = root.AddComponent<HellBossBrain>();
+                actor.Boss.Initialize(school, navigation, player, health,
+                                      projectileField, SpawnDecoy,
+                                      random.Next(1, int.MaxValue));
+                actor.Boss.Configure(Profile, () => pressure);
+            }
+            else if (q.Kind == EnemyType.Rusher)
             {
                 root.AddComponent<HellRusherCombat>();
                 actor.Rusher = root.AddComponent<HellRusherBrain>();
@@ -376,6 +404,33 @@ namespace TaninSokuJigoku
             actor.Health.Damaged += actor.OnDamage;
             actor.Health.Died += actor.OnDeath;
             enemies.Add(actor);
+        }
+
+
+        /// <summary>
+        /// HTML spawnBossDecoy(): Blink adds a REAL enemy to the alive list.
+        /// The replacement is not part of the original 36-person spawn queue,
+        /// but must be killed before ALL QUIET. Do not alter Spawned/Total.
+        /// </summary>
+        private void SpawnDecoy(Vector3 origin)
+        {
+            if(!active||!Profile.HasBosses)return;
+            EnemyType[] pool={EnemyType.Rusher,EnemyType.Shooter,
+                              EnemyType.Prefect,EnemyType.Warden};
+            EnemyType kind=pool[random.Next(pool.Length)];
+            int prior=enemies.Count;
+            Spawn(new SpawnRequest {Position=origin,Kind=kind});
+            if(enemies.Count>prior)
+            {
+                Combatant decoy=enemies[enemies.Count-1];
+                decoy.FirstHit=true;
+                Vector3 lastKnown=player.transform.position+
+                    new Vector3(((float)random.NextDouble()-.5f)*1.2f,0,
+                                ((float)random.NextDouble()-.5f)*1.2f);
+                if(decoy.Rusher!=null)decoy.Rusher.Alert(lastKnown);
+                else if(decoy.Ranged!=null)decoy.Ranged.Alert(lastKnown);
+                Debug.Log("HELL Boss: live "+kind+" decoy spawned at blink origin.");
+            }
         }
 
         private void OnEnemyDamaged(Combatant actor, float amount, bool headshot)
@@ -411,7 +466,8 @@ namespace TaninSokuJigoku
             maxCombo = Mathf.Max(maxCombo, combo);
             int baseScore = actor.Kind == EnemyType.Rusher ? 100 :
                             actor.Kind == EnemyType.Shooter ? 140 :
-                            actor.Kind == EnemyType.Prefect ? 190 : 320;
+                            actor.Kind == EnemyType.Prefect ? 190 :
+                            actor.Kind == EnemyType.Boss ? 900 : 320;
             score += Mathf.RoundToInt(baseScore *
                          (1f + Mathf.Min(combo - 1, 7) * .22f) +
                          (actor.LastHeadshot ? 45 : 0) + (close ? 55 : 0));
@@ -420,7 +476,7 @@ namespace TaninSokuJigoku
         private void OnPlayerShot(HellShotResult shot)
         {
             if (!active || !Profile.PressureEnabled) return;
-            pressure = Mathf.Clamp(pressure + 2f, 0f, 100f);
+            pressure = Mathf.Clamp(pressure + (Profile.HasBosses ? 2.5f : 2f), 0f, 100f);
         }
 
         private void OnPlayerDamaged(float amount, bool guarded)
@@ -457,6 +513,7 @@ namespace TaninSokuJigoku
                             0f, ((float)random.NextDouble() - .5f) * scatter);
             if (actor.Rusher != null) actor.Rusher.Alert(position);
             else if (actor.Ranged != null) actor.Ranged.Alert(position);
+            else if (actor.Boss != null) actor.Boss.Alert(position);
         }
 
         private int WakeHunters(int count)
@@ -486,7 +543,8 @@ namespace TaninSokuJigoku
             int hunters = ActiveHunters;
             if (hunters > 0)
                 pressure = Mathf.Clamp(pressure +
-                     dt * (1.5f + Mathf.Min(8, hunters) * .22f), 0f, 100f);
+                     dt * ((Profile.HasBosses ? 2f : 1.5f) +
+                     Mathf.Min(8, hunters) * (Profile.HasBosses ? .28f : .22f)), 0f, 100f);
             else
                 pressure = Mathf.Clamp(pressure - dt * 7f, 0f, 100f);
 
@@ -539,8 +597,10 @@ namespace TaninSokuJigoku
                 {
                     HellRusherCombat rusher = actor.Root.GetComponent<HellRusherCombat>();
                     HellRangedEnemyCombat ranged = actor.Root.GetComponent<HellRangedEnemyCombat>();
+                    HellBossBrain boss = actor.Root.GetComponent<HellBossBrain>();
                     if (rusher != null) rusher.Cancel();
                     if (ranged != null) ranged.Cancel();
+                    if (boss != null) boss.Cancel();
                     HellEnemyMovement mover = actor.Root.GetComponent<HellEnemyMovement>();
                     if (mover != null) mover.Stop();
                     actor.Root.SetActive(false);
