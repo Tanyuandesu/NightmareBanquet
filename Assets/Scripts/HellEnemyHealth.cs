@@ -45,8 +45,13 @@ namespace TaninSokuJigoku
             LastHitTime = Time.time;
             HitFlash = .15f;
             RegenFlash = 0;
+            HellCombatAudio.Play(HellSfx.Hit);
             Damaged?.Invoke(amount, headshot);
-            if (!Alive) Died?.Invoke();
+            if (!Alive)
+            {
+                HellCombatAudio.Play(HellSfx.Kill);
+                Died?.Invoke();
+            }
         }
 
         private void Update()
