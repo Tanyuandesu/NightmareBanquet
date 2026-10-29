@@ -121,9 +121,16 @@ namespace TaninSokuJigoku
                 Resume();
             else if (HellGameFlow.IsResults)
             {
-                if (k.rKey.wasPressedThisFrame) bootstrap.StartMenuRun(run.Profile.Difficulty);
+                if (k.rKey.wasPressedThisFrame)
+                {
+                    if (debugSession) bootstrap.StartTestRange();
+                    else bootstrap.StartMenuRun(run.Profile.Difficulty);
+                }
                 if (k.tKey.wasPressedThisFrame)
-                    bootstrap.StartMenuRun(run.Profile.Difficulty, true);
+                {
+                    if (debugSession) bootstrap.StartTestRange(true);
+                    else bootstrap.StartMenuRun(run.Profile.Difficulty, true);
+                }
             }
         }
 
@@ -246,17 +253,23 @@ namespace TaninSokuJigoku
             Fill(new Rect(165,32,310,3),new Color(.72f,.15f,.22f));
             GUI.color=Color.white;
             bool win=run!=null && run.Won;
-            GUI.Label(new Rect(186,48,277,49),win?"ALL QUIET":"CONSUMED",heading);
+            GUI.Label(new Rect(186,48,277,49),
+                      debugSession?"TEST CONSUMED":(win?"ALL QUIET":"CONSUMED"),heading);
             GUI.Label(new Rect(186,102,268,24),
+                debugSession ? "DIAGNOSTIC RANGE" :
                 run!=null ? (run.Profile.Name+"  ·  GRADE "+run.Grade) : "",subtitle);
             GUI.Label(new Rect(186,137,280,73),
+                debugSession ? "F4 / F5 / F6 TEST SESSION\nNO FORMAL SCORE IS RECORDED." :
                 run!=null
                     ? "KILLS   "+run.Kills+" / "+run.Total+
                       "\nSCORE   "+run.Score+
                       "\nHEADSHOTS   "+run.Headshots
                     : "",body);
             if (MenuButton(new Rect(186,225,268,35),"RETRY / NEW SEED",true))
-                bootstrap.StartMenuRun(run.Profile.Difficulty);
+            {
+                if(debugSession) bootstrap.StartTestRange();
+                else bootstrap.StartMenuRun(run.Profile.Difficulty);
+            }
             if (MenuButton(new Rect(186,270,268,34),"RETURN TO TITLE",false))
                 bootstrap.ReturnToTitle();
             GUI.Label(new Rect(186,314,270,18),"R NEW SEED  ·  T SAME SEED",footer);
