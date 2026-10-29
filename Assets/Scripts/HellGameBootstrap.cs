@@ -113,6 +113,8 @@ namespace TaninSokuJigoku
         private void StartFullRun(HellRunDifficulty mode)
         {
             if (run == null) return;
+            if (killFx != null) killFx.Clear();
+            if (cameraShake != null) cameraShake.ResetForRun();
             dead = false;
             run.StartRun(mode);
         }
