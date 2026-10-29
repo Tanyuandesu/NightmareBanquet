@@ -342,8 +342,11 @@ namespace TaninSokuJigoku
         private void Rail()
         {
             // HTML bossRail uses 1.08x Prefect rail speed and .78 base damage.
-            Fire(aimDirection,profile.RailSpeed*1.08f,Damage(.78f),
-                 HellEnemyProjectileField.HellShotKind.BossRail);
+            // Unlike fan/orb velocity, the v7.4 rail uses the absolute
+            // profile rail speed and must NOT be multiplied by projectileScale.
+            projectiles.Fire(transform.position,aimDirection,
+                profile.RailSpeed*1.08f,Damage(.78f),
+                HellEnemyProjectileField.HellShotKind.BossRail);
             shotFlash=.16f;
         }
 
