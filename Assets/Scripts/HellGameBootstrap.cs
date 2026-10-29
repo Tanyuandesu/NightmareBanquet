@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 namespace TaninSokuJigoku
 {
     /// <summary>
-    /// Zero-manual-setup Phase 1-6 prototype entry point. Runs on the existing SampleScene
+    /// Zero-manual-setup Phase 1-7 prototype entry point. Runs on the existing SampleScene
     /// without changing its serialized YAML or the project's RenderPipeline assets.
     /// </summary>
     public sealed class HellGameBootstrap : MonoBehaviour
@@ -20,6 +20,7 @@ namespace TaninSokuJigoku
         private HellRusherTrial rushers;
         private HellRangedEnemyTrial rangedTrial;
         private HellEnemyProjectileField enemyProjectiles;
+        private HellRunDirector run;
         private HellPlayerMotor player;
         private HellPlayerDash dash;
         private HellPlayerHealth health;
@@ -76,11 +77,14 @@ namespace TaninSokuJigoku
             enemyProjectiles.Initialize(school, health);
             rangedTrial = gameObject.AddComponent<HellRangedEnemyTrial>();
             rangedTrial.Initialize(school, navigation, player, health, enemyProjectiles);
+            run = gameObject.AddComponent<HellRunDirector>();
+            run.Initialize(school, navigation, player, health, weapon, dash,
+                           enemyProjectiles, practice, rushers, rangedTrial);
             revolverView = gameObject.AddComponent<HellRevolverView>();
             revolverView.Bind(weapon);
             gameObject.AddComponent<HellPrototypeHud>().Bind(
                 health, () => seed, () => school != null ? school.Size : DefaultMapSize,
-                () => dead, weapon, practice, rushers, rangedTrial, enemyProjectiles, dash);
+                () => dead, weapon, practice, rushers, rangedTrial, enemyProjectiles, dash, run);
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
@@ -90,17 +94,30 @@ namespace TaninSokuJigoku
             Keyboard keyboard = Keyboard.current;
             if (keyboard == null || school == null) return;
             if (keyboard.rKey.wasPressedThisFrame) Restart(false);
-            if (keyboard.tKey.wasPressedThisFrame) Restart(true);
+            else if (keyboard.tKey.wasPressedThisFrame) Restart(true);
+            else if (keyboard.f7Key.wasPressedThisFrame) StartFullRun(HellRunDifficulty.Easy);
+            else if (keyboard.f8Key.wasPressedThisFrame) StartFullRun(HellRunDifficulty.Normal);
+        }
+
+        private void StartFullRun(HellRunDifficulty mode)
+        {
+            if (run == null) return;
+            dead = false;
+            run.StartRun(mode);
         }
 
         private void Restart(bool sameSeed)
         {
             uint nextSeed = sameSeed ? seed : NewSeed();
+            bool wasFormalRun = run != null && run.HasStarted;
+            HellRunDifficulty formalDifficulty = wasFormalRun
+                ? run.Profile.Difficulty : HellRunDifficulty.Easy;
             // Deactivate before deferred destruction: old wall colliders must not
             // interfere with the new run or the CharacterController teleport.
             if (practice != null) practice.Clear();
             if (rushers != null) rushers.Clear();
             if (rangedTrial != null) rangedTrial.Clear();
+            if (run != null) run.Clear();
             if (enemyProjectiles != null) enemyProjectiles.Clear();
             if (navigation != null) navigation.Release();
             if (geometry != null) geometry.Release();
@@ -117,6 +134,7 @@ namespace TaninSokuJigoku
             if (rushers != null) rushers.ResetForRun(school, navigation);
             if (enemyProjectiles != null) enemyProjectiles.ResetForRun(school);
             if (rangedTrial != null) rangedTrial.ResetForRun(school, navigation);
+            if (run != null && wasFormalRun) run.StartRun(formalDifficulty);
             if (revolverView != null) revolverView.ResetView();
             dead = false;
         }
@@ -128,6 +146,7 @@ namespace TaninSokuJigoku
             player.SetAlive(false);
             if (weapon != null) weapon.SetActive(false);
             if (dash != null) dash.Stop();
+            if (run != null && run.IsRunning) run.Finish(false);
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
@@ -140,6 +159,9 @@ namespace TaninSokuJigoku
         private void OnDestroy()
         {
             if (health != null) health.Died -= OnPlayerDied;
+            if (run != null) run.Clear();
+            if (rangedTrial != null) rangedTrial.Clear();
+            if (enemyProjectiles != null) enemyProjectiles.Clear();
             if (rushers != null) rushers.Clear();
             if (navigation != null) navigation.Release();
             if (geometry != null) geometry.Release();
