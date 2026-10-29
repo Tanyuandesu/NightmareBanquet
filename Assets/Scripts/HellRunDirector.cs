@@ -104,6 +104,17 @@ namespace TaninSokuJigoku
             }
         }
         public int Remaining => AliveCount + pending.Count;
+        public int DecoysCreated { get; private set; }
+        public int BossesRemaining
+        {
+            get
+            {
+                int count=BossesAlive;
+                foreach(SpawnRequest request in pending)
+                    if(request.Kind==EnemyType.Boss)count++;
+                return count;
+            }
+        }
         public int BossesAlive
         {
             get
@@ -208,6 +219,7 @@ namespace TaninSokuJigoku
             lastKill = -99f;
             comboEnds = 0f;
             damageTaken = 0f;
+            DecoysCreated = 0;
             spawnTimer = 1.5f;
             spawnStarted = false;
             spawned = 0;
@@ -424,6 +436,12 @@ namespace TaninSokuJigoku
             {
                 Combatant decoy=enemies[enemies.Count-1];
                 decoy.FirstHit=true;
+                DecoysCreated++;
+                float decoyDelay=.25f+(float)random.NextDouble()*.35f;
+                HellRusherCombat melee=decoy.Root.GetComponent<HellRusherCombat>();
+                HellRangedEnemyCombat ranged=decoy.Root.GetComponent<HellRangedEnemyCombat>();
+                if(melee!=null)melee.SetDecoyCooldown(decoyDelay);
+                if(ranged!=null)ranged.SetDecoyCooldown(decoyDelay);
                 Vector3 lastKnown=player.transform.position+
                     new Vector3(((float)random.NextDouble()-.5f)*1.2f,0,
                                 ((float)random.NextDouble()-.5f)*1.2f);
