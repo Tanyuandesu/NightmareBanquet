@@ -330,7 +330,8 @@ namespace TaninSokuJigoku
                 projectiles.Fire(transform.position,direction,speed,Damage(.34f),
                                  HellEnemyProjectileField.HellShotKind.Orb);
                 shotFlash=.12f;
-                cooldown=(1.05f+Next()*.28f)*Cadence;
+                cooldown=(1.05f+Next()*.28f)*Cadence*
+                         HellEnemyArchetypes.BlueOrbCooldownMultiplier;
             }
         }
 
