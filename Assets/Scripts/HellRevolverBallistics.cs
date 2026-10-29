@@ -27,8 +27,9 @@ namespace TaninSokuJigoku
         /// </summary>
         public static float SpreadOffsetDegrees(float wallDistance, float uniformA, float uniformB)
         {
-            float excess = Mathf.Max(0f, wallDistance - AccurateUntil);
-            float maxAngle = Mathf.Min(MaxSpreadDegrees, excess * SpreadPerUnitDegrees);
+            float excess = Mathf.Max(0f, wallDistance - HellTuning.Current.RevolverSpreadStart);
+            float maxAngle = Mathf.Min(HellTuning.Current.RevolverMaxSpreadDeg,
+                                       excess * HellTuning.Current.RevolverSpreadPerUnit);
             return (uniformA + uniformB - 1f) * maxAngle;
         }
     }
