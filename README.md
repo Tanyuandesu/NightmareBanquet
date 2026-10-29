@@ -2,7 +2,7 @@
 
 This is the Unity migration of the verified HTML prototype **tanin_fps_work_v7_4_revolver_restart_crashfix.html**. The HTML file remains the authoritative behavioral reference. Avoid importing mechanics from the V7.5 pathfinding experiment.
 
-## Current milestone: Phase 9.5 — visual combat feedback (pending Unity playtest)
+## Current milestone: Phase 10 — minimap and exploration fog (pending Unity playtest)
 
 - Unity **6000.0.61f1**, URP 17.0.4, Input System 1.14.2, AI Navigation 2.0.9.
 - **Open Assets/Scenes/SampleScene.unity and press Play.** The bootstrap creates the whole temporary world at runtime. No scene setup, prefabs, imported art, or Inspector wiring is required.
@@ -23,6 +23,44 @@ The previous oversized 3D block-built humanoid was removed. `HellRusherVisual.cs
 - Temporary damage/regen tint and eight-stage wind-up arms are driven from the same events as the original test enemy. The HTML-style overhead STRIKE warning and wounded HP bar are drawn separately from the sprite to avoid making the character itself bigger.
 - Compare the same seed at 16:9 to the original HTML prototype. Rectangles/colors and nominal projection are directly ported; subtle perspective and near-camera clamp differences between a 2D software renderer and Unity's 3D camera still require an Editor visual check.
 - Only `HellRusherVisual.cs` was changed for this visual revision.
+
+## Phase 10: minimap and explored-only school map (HTML v7.4)
+
+**Press M to show/hide the minimap** during the game. The original HTML starts with `showMap=false` and toggles it with `KeyM`, so this implementation intentionally starts hidden and does not consume the first mouse click or change cursor lock.
+
+`HellMiniMap.cs` has its own `seenMap`-equivalent explored flags and a small point-filtered transparent texture. The entire map is sourced **directly from `HellMapGenerator.IsWall(x,y)`**, which is already authoritative for the randomly created Unity school. There is no second map generator, hand-authored room list or extra collision. Texture upload happens only when the explored set actually changes, rather than on every GUI repaint.
+
+### Exact visibility and presentation rules
+
+- **Exploration radius**: visit cells whose centers are within **3.9 grid units** of the player, provided the player has unobstructed line of sight. The LOS segment samples the same **0.12-unit** increments as the browser's `los()`. Player positions are converted from Unity `(x,z)` to HTML `(x,-z)`.
+- **Neighbor reveal pass**: a previously seen open tile reveals its immediate four neighbors, including walls, using the original in-place scan of a local 11×11 area. The explored record persists when M is hidden and never reveals the school globally.
+- **Cell tints**: explored walls are dark red `rgba(69,37,39,.96)`; explored floor is gray-tan `rgba(139,133,121,.77)`; unseen cells are fully transparent and display as the panel's nearly black background.
+- **Placement**: the map has the HTML size factor `clamp(106 / mapSize, 1.18, 2.05)` and sits at the **upper right**, 13 reference pixels from the right and 12 from the top, against a dark panel and thin muted red border. It scales uniformly with the Game View relative to 640×360.
+- **Player**: 4×4 off-white square at the player's **continuous** position, plus a 7-reference-pixel direction line. The line uses `transform.forward.x` and `-transform.forward.z`, so looking around updates the orientation correctly without misinterpreting camera pitch.
+- **Threat signals**: when **only 1, 2 or 3 living enemies** remain, the map adds faint red radial blurs near their positions with the browser's seeded `hash()` jitter and a pulsing radius, plus `THREAT SIGNALS ×N` below the map. It never shows precise enemy markers when more than three remain. While M is visible the enemy list is sampled at most 8 times per second; when hidden it is not sampled.
+- **Map and UI coexistence**: when M is shown in F7/F8/F9, the large top-right formal scoreboard switches to a compact version **immediately below the minimap**, keeping the Pressure meter and Boss counter while avoiding overlap with the gun and bottom-right weapon HUD. Close M to restore the larger readout.
+
+### Reset behavior
+
+HTML's `restart()` resets both `seenMap` and `showMap`. The Unity port follows this contract:
+- **R**, new seed: new generated school, fresh unexplored flags, M hidden, reveal only the spawn area.
+- **T**, same seed: identical generated school seed, **fresh unexplored flags**, M hidden; previously visited rooms are **not** carried over.
+- **F7/F8/F9**, entering or switching formal difficulty: fresh exploration and the player spawn's initial reveal. Dying or winning does not itself erase the map; R/T does.
+- **M**, toggle only: visibility changes; exploration continues even when the minimap is hidden.
+
+### Unity acceptance tests
+
+1. Pull, open `Assets/Scenes/SampleScene.unity`, press Play: the minimap is **initially hidden**. Press **M** and verify the upper-right panel contains only the spawn-area explored cells.
+2. Walk through multiple rooms and corridors, briefly closing M during movement: reopening should reveal only the accessible, already explored paths and adjacent walls. **Closed doors/walls must block revealing distant rooms**, and the map texture must be right-side-up relative to the school.
+3. Rotate the camera in place: the small off-white direction line should turn. Strafing, looking up/down, using two weapons and dashing must not alter the seed or fog except through actual player position.
+4. F7/F8/F9: verify the minimap does not cover Pressure, enemy totals, Boss count, weapon name, gun-side shotgun shells or the crosshair. Toggle M repeatedly.
+5. Reduce the formal run to 3 or fewer live enemies (or spawn three F5 Rushers): verify pulsing, **imprecise red threat signals** and the `THREAT SIGNALS` legend. At 4+ live enemies there should be no enemy signal; at zero it disappears.
+6. Discover a distant room, then press **T** and **M**: the map layout should match, but explored distant tiles must be hidden again. Press **R** and **M**: a new layout with only spawn-area exploration should appear. Repeat after a loss or clear.
+7. Inspect the Console for exceptions or rendering glitches when switching between M, F7/F8/F9, R/T, death/win, and changing Game View resolution. No new scene assets or user-authored prefabs are required.
+
+**Verification:** original HTML logic and Unity source contracts have been compared and statically checked; **Unity Editor compilation, live gameplay, and the final Game View placement still require local validation**.
+
+---
 
 ## Phase 9.5: combat visual feedback (procedural, no balance changes)
 
