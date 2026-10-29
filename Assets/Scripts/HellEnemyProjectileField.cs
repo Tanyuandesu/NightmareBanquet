@@ -61,6 +61,8 @@ namespace TaninSokuJigoku
             shot.View = visuals.Create(kind, transform);
             visuals.Place(shot.View, shot.Position, shot.Velocity, playerCamera);
             shots.Add(shot);
+            // One audio pulse per volley (rate-limited in the sound bank).
+            HellCombatAudio.Play(rail ? HellSfx.Rail : HellSfx.Orb);
         }
 
         private void Update()
