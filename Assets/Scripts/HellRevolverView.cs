@@ -11,8 +11,6 @@ namespace TaninSokuJigoku
         private HellWeaponController weapon;
         private float recoil;
         private float muzzle;
-        private float hitMarker;
-        private bool lastHeadshot;
 
         public void Bind(HellWeaponController source)
         {
@@ -24,19 +22,13 @@ namespace TaninSokuJigoku
 
         public void ResetView()
         {
-            recoil = muzzle = hitMarker = 0;
-            lastHeadshot = false;
+            recoil = muzzle = 0;
         }
 
         private void OnShotFired(HellShotResult shot)
         {
             recoil = shot.Weapon == HellWeaponKind.Shotgun ? 1.7f : 1f;
             muzzle = shot.Weapon == HellWeaponKind.Shotgun ? .13f : .085f;
-            if (shot.HitTarget)
-            {
-                hitMarker = .13f;
-                lastHeadshot = shot.Headshot;
-            }
         }
 
         private void Update()
@@ -44,7 +36,6 @@ namespace TaninSokuJigoku
             float dt = Time.deltaTime;
             recoil = Mathf.Max(0, recoil - dt * 7);
             muzzle = Mathf.Max(0, muzzle - dt);
-            hitMarker = Mathf.Max(0, hitMarker - dt);
         }
 
         private static void Draw(float x, float y, float w, float h, Color color)
@@ -192,19 +183,6 @@ namespace TaninSokuJigoku
                     Draw(x - 4*s, y - 49*s, 8*s, 10*s,
                          new Color32(182, 106, 49, 255));
                 }
-            }
-
-            if (hitMarker > 0)
-            {
-                Color mark = lastHeadshot
-                    ? new Color32(247, 211, 120, 255)
-                    : new Color32(243, 230, 214, 255);
-                float yy = Screen.height * .5f;
-                float w = Mathf.Max(2f, s);
-                Draw(cx - 15*s, yy - 15*s, 6*s, w, mark);
-                Draw(cx + 9*s, yy - 15*s, 6*s, w, mark);
-                Draw(cx - 15*s, yy + 14*s, 6*s, w, mark);
-                Draw(cx + 9*s, yy + 14*s, 6*s, w, mark);
             }
 
             GUI.depth = oldDepth;
