@@ -24,11 +24,14 @@ namespace TaninSokuJigoku
         private Color32[] pixels;
         private int lastTint=-1, lastAttack=-1;
         private bool lastRetreat;
+        private bool heavyFxAcquired;
         private static Color32 C(int r,int g,int b) => new Color32((byte)r,(byte)g,(byte)b,255);
 
         public void Initialize(HellEnemyHealth hp,HellBossBrain ai,Transform target)
         {
             health=hp;boss=ai;player=target;
+            HellHeavyMeleeArcFx.Acquire();
+            heavyFxAcquired=true;
             HellPlayerMotor motor=target.GetComponent<HellPlayerMotor>();
             cameraView=motor != null ? motor.View : Camera.main;
             var root=new GameObject("HTML Boss purple billboard");
@@ -157,6 +160,18 @@ namespace TaninSokuJigoku
                 (2f*Mathf.Tan(cameraView.fieldOfView*Mathf.Deg2Rad*.5f)*Mathf.Max(p.z,.1f)),
                 13f*s,72f*s);
             Color old=GUI.color;
+            if(boss.IsSwinging)
+            {
+                Vector3 bottom=image.position-Vector3.up*image.lossyScale.y*.5f;
+                Vector3 bottomScreen=cameraView.WorldToScreenPoint(bottom);
+                if(bottomScreen.z>0)
+                {
+                    float projectedHeight=Mathf.Max(0f,p.y-bottomScreen.y);
+                    HellHeavyMeleeArcFx.Draw(
+                        new Vector2(cx,y+projectedHeight*.38f),
+                        w,boss.SwingOpacity,true,1.17f);
+                }
+            }
             if(health.Hp<health.MaxHp)
             {
                 Draw(cx-w*.5f,y-6*s,w,3*s,C(12,8,9));
@@ -193,6 +208,11 @@ namespace TaninSokuJigoku
         }
         private void OnDestroy()
         {
+            if(heavyFxAcquired)
+            {
+                HellHeavyMeleeArcFx.Release();
+                heavyFxAcquired=false;
+            }
             if(material!=null)Destroy(material);
             if(texture!=null)Destroy(texture);
             if(mesh!=null)Destroy(mesh);
