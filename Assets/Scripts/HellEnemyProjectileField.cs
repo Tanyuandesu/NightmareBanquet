@@ -17,7 +17,8 @@ namespace TaninSokuJigoku
             public float Radius, Damage, Life;
             // Amber/Warden bullets only: visually exist at their launch
             // positions, but do not advance or damage until HoldRemaining=0.
-            public float HoldRemaining;
+            public float HoldRemaining, HoldDuration, ReleaseFlash;
+            public bool AimOnRelease, IsCenterAmber;
             // Boss purple fan only. Degrees rotate around Unity world-up
             // every physics substep while RemainingTurnDegrees > 0.
             public float TurnDegreesPerSecond, RemainingTurnDegrees;
@@ -72,15 +73,60 @@ namespace TaninSokuJigoku
         }
 
         /// <summary>
-        /// Touhou-style amber bullet: spawn immediately, wait visibly
-        /// between .2 and .6s, then travel along the ORIGINAL fired vector.
-        /// No reacquiring the player, speed-up or collision while suspended.
+        /// A visible, separated amber volley formation. Only the exact middle
+        /// bullet in a 3/5-shot volley takes a new bearing on the player's
+        /// CURRENT position when its hold ends. The other bullets preserve
+        /// their launch bearings; none follow the player in flight.
         /// </summary>
         public void FireDelayedAmber(Vector3 from, Vector3 flatDirection,
-                                     float speed, float damage, float delaySeconds)
+                                     float speed, float damage, float delaySeconds,
+                                     Vector3 volleyForward, int lane, int volleyCount)
         {
+            Vector3 forward = volleyForward;
+            forward.y = 0f;
+            if (forward.sqrMagnitude < .00001f) return;
+            forward.Normalize();
+
+            // All 3/5 bullets share one forward anchor and evenly spaced
+            // lanes, rather than overlapping within 0.1–0.14 world cells.
+            float laneOffset = (lane - (volleyCount - 1) * .5f) *
+                               HellEnemyArchetypes.AmberFormationSpacing;
+            Vector3 right = Vector3.Cross(Vector3.up, forward);
+            Vector3 start = from + forward * HellEnemyArchetypes.AmberFormationForward
+                                 + right * laneOffset;
+            start.y = 0f;
+
+            // In narrow school corridors prefer a smaller lateral offset
+            // over spawning embedded inside a wall. The standard .46-cell
+            // spacing remains untouched wherever the floor permits it.
+            for (int attempt = 0; attempt < 5 && IsWallAt(start); attempt++)
+            {
+                float squeeze = 1f - (attempt + 1) * .18f;
+                start = from + forward * (.76f + attempt * .035f)
+                             + right * (laneOffset * squeeze);
+                start.y = 0f;
+            }
+            if (IsWallAt(start))
+            {
+                start = from + forward * .38f;
+                start.y = 0f;
+            }
+
+            bool center = volleyCount >= 3 && volleyCount % 2 == 1 &&
+                          lane == volleyCount / 2;
             FireInternal(from, flatDirection, speed, damage, HellShotKind.Warden,
-                         0f, 0f, Mathf.Clamp(delaySeconds, .2f, .6f));
+                         0f, 0f,
+                         Mathf.Clamp(delaySeconds,
+                           HellEnemyArchetypes.AmberMinDelay,
+                           HellEnemyArchetypes.AmberMaxDelay),
+                         start, center);
+        }
+
+        private bool IsWallAt(Vector3 p)
+        {
+            return map == null || map.IsWall(
+                Mathf.FloorToInt(p.x / HellWorldScale.Cell),
+                Mathf.FloorToInt(-p.z / HellWorldScale.Cell));
         }
 
         /// <summary>
@@ -109,7 +155,9 @@ namespace TaninSokuJigoku
         private void FireInternal(Vector3 from, Vector3 flatDirection, float speed,
                                   float damage, HellShotKind kind,
                                   float degreesPerSecond, float degreesToTurn,
-                                  float holdSeconds)
+                                  float holdSeconds,
+                                  Vector3? launchPosition = null,
+                                  bool aimOnRelease = false)
         {
             if (map == null || player == null || player.IsDead) return;
             flatDirection.y = 0;
@@ -118,7 +166,7 @@ namespace TaninSokuJigoku
             bool rail = kind == HellShotKind.Rail || kind == HellShotKind.BossRail;
             float radius = rail ? .075f : kind == HellShotKind.Warden ? .14f :
                            kind == HellShotKind.Boss ? .12f : .11f;
-            Vector3 position = from + direction * .38f;
+            Vector3 position = launchPosition ?? (from + direction * .38f);
             position.y = 0;
 
             var shot = new Shot
@@ -127,13 +175,18 @@ namespace TaninSokuJigoku
                 Damage = damage, Radius = radius, Life = rail ? 1.65f : 6f,
                 Kind = kind,
                 HoldRemaining = kind == HellShotKind.Warden ? holdSeconds : 0f,
+                HoldDuration = kind == HellShotKind.Warden ? holdSeconds : 0f,
+                AimOnRelease = kind == HellShotKind.Warden && aimOnRelease,
+                IsCenterAmber = kind == HellShotKind.Warden && aimOnRelease,
                 TurnDegreesPerSecond = kind == HellShotKind.Boss ? degreesPerSecond : 0f,
                 RemainingTurnDegrees = kind == HellShotKind.Boss ? degreesToTurn : 0f
             };
             // No collider/mesh/light is used for projectile gameplay.
             // Visual size/shape changes cannot modify collision radius.
             shot.View = visuals.Create(kind, transform);
-            visuals.Place(shot.View, shot.Position, shot.Velocity, playerCamera);
+            visuals.Place(shot.View, shot.Position, shot.Velocity, playerCamera,
+                          shot.HoldDuration > 0f ? 0f : -1f,
+                          shot.IsCenterAmber);
             shots.Add(shot);
             // One audio pulse per volley (rate-limited in the sound bank).
             HellCombatAudio.Play(rail ? HellSfx.Rail : HellSfx.Orb);
@@ -149,6 +202,7 @@ namespace TaninSokuJigoku
             for (int i = shots.Count - 1; i >= 0; i--)
             {
                 Shot shot = shots[i];
+                shot.ReleaseFlash = Mathf.Max(0f, shot.ReleaseFlash - dt);
                 float activeDt = dt;
                 if (shot.HoldRemaining > 0f)
                 {
@@ -158,6 +212,23 @@ namespace TaninSokuJigoku
                     float waiting = Mathf.Min(shot.HoldRemaining, activeDt);
                     shot.HoldRemaining -= waiting;
                     activeDt -= waiting;
+                    if (shot.HoldRemaining <= .00001f)
+                    {
+                        shot.HoldRemaining = 0f;
+                        if (shot.AimOnRelease)
+                        {
+                            // One exact retarget at RELEASE, not at spawn and
+                            // never after movement begins. Preserve velocity
+                            // magnitude, radius and damage. Center shot only.
+                            Vector3 aim = playerTransform.position - shot.Position;
+                            aim.y = 0f;
+                            if (aim.sqrMagnitude > .00001f)
+                                shot.Velocity = aim.normalized * shot.Velocity.magnitude;
+                            shot.AimOnRelease = false;
+                        }
+                        shot.ReleaseFlash =
+                            HellEnemyArchetypes.AmberReleaseFlashSeconds;
+                    }
                 }
                 shot.Life -= activeDt;
                 bool remove = shot.Life <= 0;
@@ -205,7 +276,13 @@ namespace TaninSokuJigoku
                 }
                 else if (shot.View != null)
                 {
-                    visuals.Place(shot.View, shot.Position, shot.Velocity, playerCamera);
+                    float charge = shot.HoldRemaining > 0f && shot.HoldDuration > 0f
+                        ? Mathf.Clamp01(1f - shot.HoldRemaining / shot.HoldDuration)
+                        : -1f;
+                    visuals.Place(shot.View, shot.Position, shot.Velocity, playerCamera,
+                                  charge, shot.IsCenterAmber,
+                                  shot.ReleaseFlash /
+                                  HellEnemyArchetypes.AmberReleaseFlashSeconds);
                 }
             }
         }
