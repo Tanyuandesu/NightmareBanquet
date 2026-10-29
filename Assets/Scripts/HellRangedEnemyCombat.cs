@@ -138,6 +138,7 @@ namespace TaninSokuJigoku
                     CanStartPrefectLock())
                 {
                     aimRemaining = profile.PrefectWindup;
+                    HellCombatAudio.Play(HellSfx.Warn);
                     lockedDirection = HorizontalDirection(transform.position, player.position);
                     lockedTarget = player.position;
                     cooldown = (2.4f + (float)rng.NextDouble() * .55f) * Cadence;
@@ -201,6 +202,7 @@ namespace TaninSokuJigoku
         {
             meleeMax = profile.WardenWindup;
             meleeRemaining = meleeMax;
+            HellCombatAudio.Play(HellSfx.Melee);
             lockedTarget = player.position;
             cooldown = 1.05f * Cadence;
             movement.Stop();
@@ -211,6 +213,7 @@ namespace TaninSokuJigoku
             if (playerHealth == null || playerHealth.IsDead || player == null) return;
             movement.Lunge(lockedTarget, .18f);
             swingRemaining = .24f;
+            HellCombatAudio.Play(HellSfx.Slash);
             Vector3 delta = player.position - transform.position;
             delta.y = 0;
             if (delta.magnitude <= 1.22f &&
