@@ -33,6 +33,7 @@ namespace TaninSokuJigoku
 
         private HellEnemyHealth health;
         private HellRusherCombat combat;
+        private HellRusherBrain brain;
         private Transform lookTarget;
         private Camera view;
         private Transform pivot;
@@ -53,6 +54,7 @@ namespace TaninSokuJigoku
         {
             health = hp;
             combat = melee;
+            brain = GetComponent<HellRusherBrain>();
             lookTarget = target;
             var motor = target != null ? target.GetComponent<HellPlayerMotor>() : null;
             view = motor != null ? motor.View : Camera.main;
@@ -248,8 +250,9 @@ namespace TaninSokuJigoku
             if (Event.current.type != EventType.Repaint || view == null ||
                 health == null || !health.Alive || sprite == null) return;
             bool attack = combat != null && combat.WindingUp;
+            bool swing = combat != null && combat.Swinging;
             bool hurt = health.Hp < health.MaxHp;
-            if (!attack && !hurt) return;
+            if (!attack && !hurt && !swing) return;
 
             Vector3 topWorld = sprite.position + Vector3.up * sprite.lossyScale.y * .5f;
             Vector3 screen = view.WorldToScreenPoint(topWorld);
@@ -280,6 +283,27 @@ namespace TaninSokuJigoku
                         view.transform.parent != null ?
                         view.transform.parent.forward.z : view.transform.forward.z)));
             Color before = GUI.color;
+
+            if (swing)
+            {
+                // HTML draws the stroke at (p.sx, top + h*.38) with radius
+                // w*.62, so use the rendered billboard's SCREEN projection.
+                // This keeps the arc small at distance and correctly aligned
+                // even when the camera pitches or the close-up scale clamps.
+                Vector3 bottomWorld = sprite.position -
+                    Vector3.up * sprite.lossyScale.y * .5f;
+                Vector3 bottomScreen = view.WorldToScreenPoint(bottomWorld);
+                if (bottomScreen.z > .01f)
+                {
+                    float projectedHeight = Mathf.Max(0f, screen.y - bottomScreen.y);
+                    Vector2 arcCenter = new Vector2(
+                        center, top + projectedHeight * .38f);
+                    HellMeleeArcFx.DrawRusher(
+                        arcCenter, projectedWidth,
+                        brain != null ? brain.SwingSide : 1,
+                        combat.SwingOpacity);
+                }
+            }
 
             if (hurt)
             {
