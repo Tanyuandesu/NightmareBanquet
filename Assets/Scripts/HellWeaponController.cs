@@ -116,6 +116,7 @@ namespace TaninSokuJigoku
                 {
                     shellRecharge -= shellRechargeSeconds;
                     shells++;
+                    HellCombatAudio.Play(HellSfx.ShellReady);
                 }
                 if (shells >= HellShotgunBallistics.Capacity) shellRecharge = 0f;
             }
@@ -179,8 +180,12 @@ namespace TaninSokuJigoku
                 return;
             }
 
-            if (time - lastShotgun < HellShotgunBallistics.Cooldown || shells <= 0)
+            if (time - lastShotgun < HellShotgunBallistics.Cooldown) return;
+            if (shells <= 0)
+            {
+                HellCombatAudio.Play(HellSfx.Dry);
                 return;
+            }
             lastShotgun = time;
             if (shells == HellShotgunBallistics.Capacity) shellRecharge = 0f;
             shells--;
@@ -196,6 +201,7 @@ namespace TaninSokuJigoku
 
         private void FireRevolver(bool manual)
         {
+            HellCombatAudio.Play(HellSfx.Revolver);
             motor.ApplyRevolverKick();
             Transform view = motor.View.transform;
             Vector3 horizontal = Vector3.ProjectOnPlane(
@@ -222,6 +228,7 @@ namespace TaninSokuJigoku
 
         private void FireShotgun(bool manual)
         {
+            HellCombatAudio.Play(HellSfx.Shotgun);
             motor.ApplyShotgunKick(); // HTML +.045 rad BEFORE tracing.
             Transform view = motor.View.transform;
             HellShotResult result = new HellShotResult
