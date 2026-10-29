@@ -44,6 +44,9 @@ namespace TaninSokuJigoku
         private Vector3 aimDirection, lockedTarget, previousPosition;
         private Vector3 previousPlayerPosition, playerVelocity;
         private bool firstHit;
+        // Odd fan sizes alternate which wing carries the extra projectile.
+        // This keeps repeated purple barrages symmetrical over time.
+        private bool extraFanBulletOnRight;
 
         public bool Alive => health!=null&&health.Alive;
         public bool Retreating => retreatTime>0;
@@ -77,6 +80,7 @@ namespace TaninSokuJigoku
             map=school;navigation=nav;player=motor.transform;playerHealth=hp;
             projectiles=shots;createDecoy=decoy;rng=new System.Random(seed);
             firstHit=false;side=rng.Next(2)==0?-1:1;
+            extraFanBulletOnRight=false;
             previousPosition=transform.position;
             previousPlayerPosition=player.position;
             health=GetComponent<HellEnemyHealth>();
@@ -290,16 +294,39 @@ namespace TaninSokuJigoku
         }
         private void Fan(int count,float angularSpread,float speed,float damage)
         {
+            // Purple ultimate: two actual C-shaped outward wings, not straight
+            // fan rays. Each projectile keeps its original speed and damage.
+            // The first ~1.3–1.55 seconds curve away from the centerline;
+            // afterward it continues along the arc's tangent, never homing.
             Vector3 forward=TowardPlayer();
+            int leftCount=count/2+(count%2==1&&!extraFanBulletOnRight?1:0);
+            int rightCount=count-leftCount;
+            extraFanBulletOnRight=!extraFanBulletOnRight;
+
             for(int i=0;i<count;i++)
             {
-                float t=count==1?0f:(float)i/(count-1)-.5f;
-                float randomSpeed=.94f+Next()*.12f;
-                Vector3 dir=Quaternion.AngleAxis(t*angularSpread*Mathf.Rad2Deg,
-                                                 Vector3.up)*forward;
-                Fire(dir,speed*randomSpeed,damage,
-                     HellEnemyProjectileField.HellShotKind.Boss);
+                bool isLeft=i<leftCount;
+                int lane=isLeft?i:i-leftCount;
+                int wingCount=isLeft?leftCount:rightCount;
+                float laneT=(lane+.5f)/Mathf.Max(1,wingCount);
+                float sideSign=isLeft?-1f:1f;
+
+                // Begin near the forward axis; open to a symmetric mirrored
+                // spread with sustained angular steering, making TWO arcs
+                // around the player rather than an instantly wide straight
+                // fan. Original angularSpread still affects the initial fan.
+                float initialAngle=sideSign*Mathf.Lerp(
+                    .035f,Mathf.Min(.42f,angularSpread*.45f),laneT);
+                Vector3 dir=Quaternion.AngleAxis(
+                    initialAngle*Mathf.Rad2Deg,Vector3.up)*forward;
+                float curveAngle=sideSign*Mathf.Lerp(.68f,.98f,laneT);
+                float curveDuration=Mathf.Lerp(1.32f,1.55f,laneT);
+                float randomSpeed=.94f+Next()*.12f; // original ±6% variance
+                projectiles.FireBossArc(transform.position,dir,
+                    speed*randomSpeed*ProjectileFactor,damage,
+                    curveAngle,curveDuration);
             }
+            shotFlash=.12f;
         }
 
         private void OrdinaryShot(bool warden)
