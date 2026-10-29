@@ -125,10 +125,16 @@ namespace TaninSokuJigoku
             countStyle.normal.textColor = weapon.Shells > 0
                 ? new Color32(217, 203, 169, 255)
                 : new Color32(181, 74, 74, 255);
+            Color oldColor = GUI.color;
+            GUI.color = Color.white;
             GUI.Label(new Rect(startX,
-                               startY + (rows * (slotHeight + gap) + 15f) * scale,
+                               // HTML uses fillText baseline at +23px
+                               // (for one row). GUI.Label needs a top-left
+                               // position about 7px above that baseline.
+                               startY + (rows * (slotHeight + gap) - 1f) * scale,
                                65f * scale, 14f * scale),
                       weapon.Shells + "/" + capacity, countStyle);
+            GUI.color = oldColor;
         }
 
         private void OnGUI()
