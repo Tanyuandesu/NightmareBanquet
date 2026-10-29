@@ -11,6 +11,11 @@ namespace TaninSokuJigoku
         public const float HpMultiplier = 1.28f;
         public const float DamageMultiplier = 1.35f;
         public const float ProjectileScale = 1f;
+        // +60% firing FREQUENCY: cycle duration becomes 1 / 1.6 = .625.
+        // Shooter and Boss ordinary blue-orb mode share this adjustment.
+        // Projectile velocity, damage, size and appearance are unchanged.
+        public const float BlueOrbFrequencyMultiplier = 1.6f;
+        public const float BlueOrbCooldownMultiplier = 1f / BlueOrbFrequencyMultiplier;
         public const float EasyPrefectWindup = .75f;
         public const float EasyWardenWindup = .58f;
 
