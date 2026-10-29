@@ -65,6 +65,11 @@ namespace TaninSokuJigoku
                 StartMelee();
         }
 
+        public void SetDecoyCooldown(float seconds)
+        {
+            cooldown = Mathf.Max(0f, seconds);
+        }
+
         public void Cancel()
         {
             remaining = swing = 0;
