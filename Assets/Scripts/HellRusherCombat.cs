@@ -18,10 +18,20 @@ namespace TaninSokuJigoku
         private float remaining;
         private Vector3 lockedPlayerPosition;
         private float swing;
+        private HellRunProfile profile = HellRunProfile.Easy;
+        private System.Func<float> pressure;
+        private float Windup => profile.RusherWindup;
+        private float Cadence => profile.PressureCadence(pressure == null ? 0f : pressure());
+
+        public void Configure(HellRunProfile run, System.Func<float> pressureGetter)
+        {
+            profile = run;
+            pressure = pressureGetter;
+        }
 
         public bool WindingUp => remaining > 0;
         public float WarningProgress =>
-            WindingUp ? 1f - remaining / HellEnemyTuning.EasyRusherWindup : 0f;
+            WindingUp ? 1f - remaining / Windup : 0f;
         public bool Swinging => swing > 0f;
 
         public void Initialize(HellEnemyPerception senses, HellEnemyMovement mover,
@@ -61,10 +71,10 @@ namespace TaninSokuJigoku
 
         private void StartMelee()
         {
-            remaining = HellEnemyTuning.EasyRusherWindup;
+            remaining = Windup;
             lockedPlayerPosition = player.position;
             cooldown = (.7f + (float)random.NextDouble() * .25f) *
-                HellEnemyTuning.EasyAttackCadence;
+                Cadence;
             movement.Stop();
         }
 
@@ -77,7 +87,7 @@ namespace TaninSokuJigoku
             displacement.y = 0;
             if (displacement.magnitude <= HellEnemyTuning.MeleeRange &&
                 perception.HasLineOfSight(transform.position, player.position))
-                playerHp.TakeDamage(HellEnemyTuning.RusherDamage);
+                playerHp.TakeDamage(HellEnemyTuning.RusherBaseDamage * profile.Damage);
         }
     }
 }
