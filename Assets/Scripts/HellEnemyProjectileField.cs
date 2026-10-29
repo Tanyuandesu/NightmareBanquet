@@ -15,6 +15,9 @@ namespace TaninSokuJigoku
         {
             public Vector3 Position, Velocity;
             public float Radius, Damage, Life;
+            // Amber/Warden bullets only: visually exist at their launch
+            // positions, but do not advance or damage until HoldRemaining=0.
+            public float HoldRemaining;
             // Boss purple fan only. Degrees rotate around Unity world-up
             // every physics substep while RemainingTurnDegrees > 0.
             public float TurnDegreesPerSecond, RemainingTurnDegrees;
@@ -29,6 +32,17 @@ namespace TaninSokuJigoku
         private HellProjectileVisualFactory visuals;
         private Camera playerCamera;
         public int ActiveCount => shots.Count;
+        public int DelayedAmberCount
+        {
+            get
+            {
+                int count = 0;
+                foreach (Shot shot in shots)
+                    if (shot.Kind == HellShotKind.Warden &&
+                        shot.HoldRemaining > 0f) count++;
+                return count;
+            }
+        }
         public int ActiveBossArcCount
         {
             get
@@ -54,7 +68,19 @@ namespace TaninSokuJigoku
         public void Fire(Vector3 from, Vector3 flatDirection, float speed, float damage,
                          HellShotKind kind)
         {
-            FireInternal(from, flatDirection, speed, damage, kind, 0f, 0f);
+            FireInternal(from, flatDirection, speed, damage, kind, 0f, 0f, 0f);
+        }
+
+        /// <summary>
+        /// Touhou-style amber bullet: spawn immediately, wait visibly
+        /// between .2 and .6s, then travel along the ORIGINAL fired vector.
+        /// No reacquiring the player, speed-up or collision while suspended.
+        /// </summary>
+        public void FireDelayedAmber(Vector3 from, Vector3 flatDirection,
+                                     float speed, float damage, float delaySeconds)
+        {
+            FireInternal(from, flatDirection, speed, damage, HellShotKind.Warden,
+                         0f, 0f, Mathf.Clamp(delaySeconds, .2f, .6f));
         }
 
         /// <summary>
@@ -77,12 +103,13 @@ namespace TaninSokuJigoku
             float degreesPerSecond = Mathf.Sign(totalTurnRadians) *
                                       degrees / Mathf.Max(.1f, curveSeconds);
             FireInternal(from, flatDirection, speed, damage,
-                         HellShotKind.Boss, degreesPerSecond, degrees);
+                         HellShotKind.Boss, degreesPerSecond, degrees, 0f);
         }
 
         private void FireInternal(Vector3 from, Vector3 flatDirection, float speed,
                                   float damage, HellShotKind kind,
-                                  float degreesPerSecond, float degreesToTurn)
+                                  float degreesPerSecond, float degreesToTurn,
+                                  float holdSeconds)
         {
             if (map == null || player == null || player.IsDead) return;
             flatDirection.y = 0;
@@ -99,6 +126,7 @@ namespace TaninSokuJigoku
                 Position = position, Velocity = direction * speed,
                 Damage = damage, Radius = radius, Life = rail ? 1.65f : 6f,
                 Kind = kind,
+                HoldRemaining = kind == HellShotKind.Warden ? holdSeconds : 0f,
                 TurnDegreesPerSecond = kind == HellShotKind.Boss ? degreesPerSecond : 0f,
                 RemainingTurnDegrees = kind == HellShotKind.Boss ? degreesToTurn : 0f
             };
@@ -121,13 +149,23 @@ namespace TaninSokuJigoku
             for (int i = shots.Count - 1; i >= 0; i--)
             {
                 Shot shot = shots[i];
-                shot.Life -= dt;
+                float activeDt = dt;
+                if (shot.HoldRemaining > 0f)
+                {
+                    // Paused bullets remain rendered but inert. The last
+                    // frame of the delay uses only its remaining time for
+                    // flight, making behaviour frame-rate independent.
+                    float waiting = Mathf.Min(shot.HoldRemaining, activeDt);
+                    shot.HoldRemaining -= waiting;
+                    activeDt -= waiting;
+                }
+                shot.Life -= activeDt;
                 bool remove = shot.Life <= 0;
                 if (!remove)
                 {
-                    float distance = shot.Velocity.magnitude * dt;
+                    float distance = shot.Velocity.magnitude * activeDt;
                     int steps = Mathf.Max(1, Mathf.CeilToInt(distance / .07f));
-                    float substepTime = dt / steps;
+                    float substepTime = activeDt / steps;
                     for (int j = 0; j < steps; j++)
                     {
                         // Rotate the ACTUAL velocity, not only the sprite,
