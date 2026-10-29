@@ -19,6 +19,16 @@ namespace TaninSokuJigoku
         private HellMapGenerator map;
         private System.Random rng;
         private float cooldown;
+        private HellRunProfile profile = HellRunProfile.Easy;
+        private System.Func<float> pressure;
+        private float Pressure => pressure != null ? pressure() : 0f;
+        private float Cadence => profile.PressureCadence(Pressure);
+
+        public void Configure(HellRunProfile run, System.Func<float> pressureGetter)
+        {
+            profile = run;
+            pressure = pressureGetter;
+        }
         private float aimRemaining;
         private float meleeRemaining;
         private float meleeMax;
@@ -30,7 +40,7 @@ namespace TaninSokuJigoku
         public bool IsMeleeWarning => meleeRemaining > 0;
         public bool IsSwinging => swingRemaining > 0;
         public float AimProgress => IsAiming
-            ? 1f - aimRemaining / HellEnemyArchetypes.EasyPrefectWindup : 0;
+            ? 1f - aimRemaining / profile.PrefectWindup : 0;
         public float MeleeProgress => IsMeleeWarning
             ? 1f - meleeRemaining / meleeMax : 0;
         public float ShotFlash { get; private set; }
@@ -89,11 +99,13 @@ namespace TaninSokuJigoku
                 if (visible && cooldown <= 0 && distance < 13f)
                 {
                     Vector3 aim = HorizontalDirection(transform.position, player.position);
-                    float spread = ((float)rng.NextDouble() - .5f) * .05f; // Easy
+                    float spread = ((float)rng.NextDouble() - .5f) *
+                        (profile.PressureEnabled ? .03f : .05f);
                     projectiles.Fire(transform.position, RotateYaw(aim, spread),
-                                     2.55f, HellEnemyArchetypes.Damage(kind),
+                                     2.55f * profile.ProjectileFactor(Pressure),
+                                     13f * profile.Damage,
                                      HellEnemyProjectileField.HellShotKind.Orb);
-                    cooldown = 1.65f + (float)rng.NextDouble() * .55f;
+                    cooldown = (1.65f + (float)rng.NextDouble() * .55f) * Cadence;
                     ShotFlash = .12f;
                 }
             }
@@ -101,10 +113,10 @@ namespace TaninSokuJigoku
             {
                 if (visible && cooldown <= 0 && distance > 3f && distance < 17f)
                 {
-                    aimRemaining = HellEnemyArchetypes.EasyPrefectWindup;
+                    aimRemaining = profile.PrefectWindup;
                     lockedDirection = HorizontalDirection(transform.position, player.position);
                     lockedTarget = player.position;
-                    cooldown = 2.4f + (float)rng.NextDouble() * .55f;
+                    cooldown = (2.4f + (float)rng.NextDouble() * .55f) * Cadence;
                     movement.Stop();
                 }
             }
@@ -117,16 +129,17 @@ namespace TaninSokuJigoku
                 else if (visible && cooldown <= 0 && distance > 3f)
                 {
                     Vector3 angle = HorizontalDirection(transform.position, player.position);
-                    float damage = HellEnemyArchetypes.Damage(kind) * .58f;
+                    float damage = 27f * profile.Damage * (profile.PressureEnabled ? .42f : .58f);
                     projectiles.Fire(transform.position, RotateYaw(angle, -.12f),
-                                     2.05f, damage,
+                                     2.05f * profile.ProjectileFactor(Pressure), damage,
                                      HellEnemyProjectileField.HellShotKind.Warden);
-                    projectiles.Fire(transform.position, angle, 2.18f, damage,
+                    projectiles.Fire(transform.position, angle,
+                                     2.18f * profile.ProjectileFactor(Pressure), damage,
                                      HellEnemyProjectileField.HellShotKind.Warden);
                     projectiles.Fire(transform.position, RotateYaw(angle, .12f),
                                      2.05f, damage,
                                      HellEnemyProjectileField.HellShotKind.Warden);
-                    cooldown = 3.1f + (float)rng.NextDouble() * .65f;
+                    cooldown = (3.1f + (float)rng.NextDouble() * .65f) * Cadence;
                     ShotFlash = .12f;
                 }
             }
@@ -134,10 +147,10 @@ namespace TaninSokuJigoku
 
         private void StartMelee()
         {
-            meleeMax = HellEnemyArchetypes.EasyWardenWindup;
+            meleeMax = profile.WardenWindup;
             meleeRemaining = meleeMax;
             lockedTarget = player.position;
-            cooldown = 1.05f;
+            cooldown = 1.05f * Cadence;
             movement.Stop();
         }
 
@@ -150,14 +163,14 @@ namespace TaninSokuJigoku
             delta.y = 0;
             if (delta.magnitude <= 1.22f &&
                 perception.HasLineOfSight(transform.position, player.position))
-                playerHealth.TakeDamage(HellEnemyArchetypes.Damage(kind));
+                playerHealth.TakeDamage(27f * profile.Damage);
         }
 
         private void ShootRail()
         {
             if (playerHealth == null || playerHealth.IsDead || projectiles == null) return;
-            projectiles.Fire(transform.position, lockedDirection, 14f,
-                             HellEnemyArchetypes.Damage(kind),
+            projectiles.Fire(transform.position, lockedDirection, profile.RailSpeed,
+                             30f * profile.Damage,
                              HellEnemyProjectileField.HellShotKind.Rail);
             ShotFlash = .12f;
         }
