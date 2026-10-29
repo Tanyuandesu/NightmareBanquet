@@ -19,13 +19,19 @@ namespace TaninSokuJigoku
 
         private int charges = MaxCharges;
         private float recharge;
+        private float rechargeSeconds = RechargeSeconds;
+
+        public void Configure(HellRunProfile profile)
+        {
+            rechargeSeconds = profile.DashTime;
+        }
         private float dashRemaining;
         private float guardUntil = float.NegativeInfinity;
         private Vector3 direction;
 
         public int Charges => charges;
         public float RechargeProgress => charges == MaxCharges
-            ? 1f : Mathf.Clamp01(recharge / RechargeSeconds);
+            ? 1f : Mathf.Clamp01(recharge / rechargeSeconds);
         public float RemainingDashSeconds => dashRemaining;
         public bool IsDashing => dashRemaining > 0;
         public bool Guarded => Time.time < guardUntil;
@@ -52,9 +58,9 @@ namespace TaninSokuJigoku
         {
             if (charges >= MaxCharges) { recharge = 0f; return; }
             recharge += dt;
-            while (recharge >= RechargeSeconds && charges < MaxCharges)
+            while (recharge >= rechargeSeconds && charges < MaxCharges)
             {
-                recharge -= RechargeSeconds;
+                recharge -= rechargeSeconds;
                 charges++;
             }
             if (charges == MaxCharges) recharge = 0f;
