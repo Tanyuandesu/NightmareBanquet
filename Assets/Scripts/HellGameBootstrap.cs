@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 namespace TaninSokuJigoku
 {
     /// <summary>
-    /// Zero-manual-setup Phase 1-11 prototype entry point. Runs on the existing SampleScene
+    /// Zero-manual-setup Phase 1-12 prototype entry point. Runs on the existing SampleScene
     /// without changing its serialized YAML or the project's RenderPipeline assets.
     /// </summary>
     public sealed class HellGameBootstrap : MonoBehaviour
@@ -32,6 +32,7 @@ namespace TaninSokuJigoku
         private HellMiniMap miniMap;
         private HellTunePanel tunePanel;
         private HellRunDiagnostics diagnostics;
+        private HellGameMenu menu;
 
         public uint CurrentSeed => seed;
         private uint seed;
@@ -108,6 +109,11 @@ namespace TaninSokuJigoku
             diagnostics = gameObject.AddComponent<HellRunDiagnostics>();
             diagnostics.Initialize(() => school, () => navigation,
                                    player, health, weapon, dash, run, miniMap);
+            // Real entry flow: title appears first; there is no live gameplay
+            // until a difficulty is selected and its formal run is initialized.
+            menu = gameObject.AddComponent<HellGameMenu>();
+            menu.Initialize(this, run, tunePanel);
+            SilenceForTitle();
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
@@ -115,7 +121,8 @@ namespace TaninSokuJigoku
         private void Update()
         {
             Keyboard keyboard = Keyboard.current;
-            if (HellTunePanel.IsOpen || keyboard == null || school == null) return;
+            if (!HellGameFlow.IsPlaying ||
+                HellTunePanel.IsOpen || keyboard == null || school == null) return;
             if (keyboard.rKey.wasPressedThisFrame) Restart(false);
             else if (keyboard.tKey.wasPressedThisFrame) Restart(true);
             else if (keyboard.f7Key.wasPressedThisFrame) StartFullRun(HellRunDifficulty.Easy);
@@ -135,10 +142,62 @@ namespace TaninSokuJigoku
             if (miniMap != null) miniMap.ResetForRun(school);
         }
 
-        /// <summary>F3 APPLY / SAME or APPLY / NEW.</summary>
+        /// <summary>F3 APPLY / SAME or APPLY / NEW.
+        /// Title and pause remain in their current screen state after Apply.</summary>
         public void ApplyTuning(bool sameSeed, uint? specifiedSeed)
         {
             Restart(sameSeed, specifiedSeed);
+            if (HellGameFlow.IsTitle) SilenceForTitle();
+        }
+
+        /// <summary>Start a complete fresh battle from title, result or pause.
+        /// Clear old formal state BEFORE map reset to avoid double-spawning.</summary>
+        public void StartMenuRun(HellRunDifficulty difficulty, bool sameSeed = false)
+        {
+            if (run == null) return;
+            run.Clear();
+            Restart(sameSeed);
+            StartFullRun(difficulty);
+            if (run.IsRunning)
+                menu.EnterGame(false);
+            else
+                ReturnToTitle();
+        }
+
+        /// <summary>Preserve F4/F5/F6 tooling as an explicit title option,
+        /// not the default gameplay entry state.</summary>
+        public void StartTestRange()
+        {
+            if (run == null) return;
+            run.Clear();
+            Restart(false);
+            if (menu != null) menu.EnterGame(true);
+        }
+
+        public void ReturnToTitle()
+        {
+            if (run != null) run.Clear();
+            if (practice != null) practice.Clear();
+            if (rushers != null) rushers.Clear();
+            if (rangedTrial != null) rangedTrial.Clear();
+            if (enemyProjectiles != null) enemyProjectiles.Clear();
+            if (killFx != null) killFx.Clear();
+            if (cameraShake != null) cameraShake.ResetForRun();
+            if (player != null && school != null)
+                player.ResetAt(school.PlayerSpawn, school.PlayerYaw);
+            if (miniMap != null && school != null) miniMap.ResetForRun(school);
+            SilenceForTitle();
+            dead = false;
+            if (menu != null) menu.EnterTitle();
+        }
+
+        private void SilenceForTitle()
+        {
+            if (player != null) player.SetAlive(false);
+            if (weapon != null) weapon.SetActive(false);
+            if (dash != null) dash.Stop();
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
         }
 
         private void Restart(bool sameSeed, uint? specifiedSeed = null)
@@ -182,6 +241,7 @@ namespace TaninSokuJigoku
             if (revolverView != null) revolverView.ResetView();
             if (cameraShake != null) cameraShake.ResetForRun();
             dead = false;
+            if (HellGameFlow.IsTitle) SilenceForTitle();
         }
 
         private void OnRunFinished(bool won)
@@ -189,6 +249,7 @@ namespace TaninSokuJigoku
             // HTML finish() freezes player control for BOTH win and loss.
             if (won && player != null) player.SetAlive(false);
             if (won && cameraShake != null) cameraShake.ResetForRun();
+            if (menu != null) menu.ShowResults();
         }
 
         private void OnPlayerDied()
