@@ -19,6 +19,7 @@ namespace TaninSokuJigoku
         private HellRangedEnemyTrial ranged;
         private HellEnemyProjectileField bullets;
         private HellPlayerDash dash;
+        private HellRunDirector run;
         private float damageFlash;
         private bool lastDamageGuarded;
 
@@ -26,7 +27,8 @@ namespace TaninSokuJigoku
                          Func<int> sizeGetter, Func<bool> deathGetter,
                          HellWeaponController revolver, HellPracticeRange debugRange,
                          HellRusherTrial rusherTrial, HellRangedEnemyTrial rangedTrial,
-                         HellEnemyProjectileField projectileField, HellPlayerDash playerDash)
+                         HellEnemyProjectileField projectileField, HellPlayerDash playerDash,
+                         HellRunDirector director)
         {
             if (health != null) health.Damaged -= OnDamage;
             health = playerHealth;
@@ -40,6 +42,7 @@ namespace TaninSokuJigoku
             ranged = rangedTrial;
             bullets = projectileField;
             dash = playerDash;
+            run = director;
         }
 
         private void OnDamage(float amount, bool guarded)
