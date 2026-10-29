@@ -18,6 +18,11 @@ namespace TaninSokuJigoku
         public bool Alive => Hp > 0;
         public float LastHitTime { get; private set; }
         public float RegenFlash { get; private set; }
+        // Healing feedback belongs to the HP bar, never the body sprite.
+        // A 3 Hz alternating pulse stays readable while regeneration is
+        // continuously active (RegenFlash is refreshed every healing frame).
+        public bool RegenBarBlinkOn => RegenFlash > 0f &&
+            Mathf.Repeat(Time.time * 3f, 1f) < .5f;
         public float HitFlash { get; private set; }
         private float regenDelay = HellEnemyTuning.EasyRegenDelay;
         private float regenRate = HellEnemyTuning.EasyRegenPerSecond;
