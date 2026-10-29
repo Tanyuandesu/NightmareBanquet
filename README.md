@@ -2,7 +2,7 @@
 
 This is the Unity migration of the verified HTML prototype **tanin_fps_work_v7_4_revolver_restart_crashfix.html**. The HTML file remains the authoritative behavioral reference. Avoid importing mechanics from the V7.5 pathfinding experiment.
 
-## Current milestone: Phase 7 — formal Easy/Normal runs + Pressure (pending Unity playtest)
+## Current milestone: Phase 8 — Hard 36 / 2 Bosses (pending Unity playtest)
 
 - Unity **6000.0.61f1**, URP 17.0.4, Input System 1.14.2, AI Navigation 2.0.9.
 - **Open Assets/Scenes/SampleScene.unity and press Play.** The bootstrap creates the whole temporary world at runtime. No scene setup, prefabs, imported art, or Inspector wiring is required.
@@ -23,6 +23,38 @@ The previous oversized 3D block-built humanoid was removed. `HellRusherVisual.cs
 - Temporary damage/regen tint and eight-stage wind-up arms are driven from the same events as the original test enemy. The HTML-style overhead STRIKE warning and wounded HP bar are drawn separately from the sprite to avoid making the character itself bigger.
 - Compare the same seed at 16:9 to the original HTML prototype. Rectangles/colors and nominal projection are directly ported; subtle perspective and near-camera clamp differences between a 2D software renderer and Unity's 3D camera still require an Editor visual check.
 - Only `HellRusherVisual.cs` was changed for this visual revision.
+
+## Phase 8: Hard mode and 2 purple Bosses
+
+**F9 launches Hard.** It is a complete 36-enemy production queue containing **13 Rushers, 10 Shooters, 7 Prefects, 4 Wardens and 2 Bosses**. The two Bosses are part of the original 36, not 36 + 2. F7 Easy and F8 Normal remain accessible and retain their original figures. Hard player HP is **150** (not reduced below Normal). Its enemy HP ×1.595, move ×1.43, damage ×1.815, attack cadence ×.70, projectile factor ×1.45, lock rail speed 18.5, last-seen memory 13s, regen after 6s at 8% max HP/s and hunter cap 8 exactly follow the provided v7.4 HTML.
+
+### Boss behavior directly derived from the original HTML functions
+
+- **Boss HP**: `round(430 × 1.595) = 686`. Speed: `1.05 × 1.43 = 1.5015` units/sec before Hard Pressure; planar NavMesh radius **0.207**. Boss is intentionally **90% of the ordinary enemy's sprite height**, not a giant 3D humanoid. `HellBossVisual` generates the same purple rectangle silhouette as `drawEnemy(boss)` (head, hat, tunic, shoulders, trousers, eyes, withdrawal stripe).
+- **Two retreat phases:** on taking damage past **2/3 and 1/3** of maximum HP (once each), begin a **12-second** withdrawal. `HellBossBrain.RebuildRetreatRoute` uses breadth-first search on the current seeded walkable grid, scoring reachable waypoints using distance from player, path length and blocked line of sight. Retreat moves along those waypoints at **1.85×** normal Boss motion; re-route every **0.55s** nearby or **1.15s** otherwise.
+- **Blink when stuck:** if the Boss makes insufficient progress for **0.42s** during retreat, blink to a far floor cell (prefer at least 7 cells from the player and 5 from the Boss, favor hidden locations) with an **8-second cooldown**. A short purple flash is shown. The previous location spawns a **real extra combatant**, randomly a Rusher, Shooter, Prefect or Warden, awake and able to attack after **0.25–0.60s**. Unlike a purely visual illusion, this decoy **must be killed** before ALL QUIET, as in HTML. The visible Boss counter counts both queued and living Bosses.
+- **Retreat attacks:** while retreating and visible, switches between ordinary nearby-shot patterns and an occasional **7-projectile purple ultimate** (spread .82 radians, base speed 2.3 before profile scaling, base Boss damage ×.28), then resets burst cooldown.
+- **Close range below 1.25:** melee windup `HardWardenWindup × .82`, reach **1.35**, .28 lunge and `34 × 1.15 × 1.815` damage.
+- **Near range under 4.8:** powerful **9-projectile purple fan**, spread 1.05, followed by short-range amber triple shots when the ultimate is cooling down; Boss tries to retreat from the player.
+- **Midrange under 9.5:** mixed **7- and 5-projectile purple fans** with separate speeds/spreads; between ultimates, it selects a Shooter-like or Warden-like ordinary pattern and sidesteps.
+- **Long range under 20:** a lower-probability **5-projectile purple fan**, ordinary tracking fire, or **VOID LOCK** sniper warning. Aim direction is frozen before the shot. The fast purple `BossRail` is `18.5 × 1.08 = 19.98` world units/sec, **not additionally scaled by projectile factor**, and hits for `34 × .78 × 1.815` before Dash guard.
+- **Hard Pressure:** +2.5 per player shot; rising at `(2 + .28 × min(8,hunters))/second` with pursuers, otherwise decaying by 7/sec. Its movement scale increases by `.0016 × pressure`, projectile factor by `.00135 × pressure` and attack cadence shortens by `.0034 × pressure`. Hard Shooter spread ±.011 radians, three concurrent Prefect LOCKs, five-shot Warden spread.
+- **Purple projectile effects:** new **Boss violet orb and violet dual-layer rail** variants reuse `HellEnemyProjectileField` and `HellProjectileVisualFactory`. They have no colliders, and all damage still comes from the existing logical projectile stepping. Boss orb radius .12 and BossRail radius .075 / rail lifetime 1.65s match HTML. No extra scene editing, assets, actual lights or imported textures are required.
+
+### Phase 8 Unity acceptance tests
+
+1. Pull, open `SampleScene`, press Play, then **F9**. Check 150 HP; the run should queue **36**, with **2 Bosses** included. Regular enemies spawn after 1.5s, then at 1.5/0.75s intervals just like F7/F8.
+2. Encounter a Boss: it should appear as a compact purple **HTML pixel sprite**, not a large primitive model. Check **686 HP**, the dark purple body and bright violet glowing projectiles.
+3. Deal slightly more than one-third of its HP: the Boss should withdraw along the actual corridor network, display a purple withdrawal stripe, and gradually recover health after **6 seconds without damage**. Shoot it to cross the second threshold and verify its second withdrawal.
+4. Trap a withdrawing Boss in a narrow dead-end. If movement remains blocked for .42s, a **purple blink** should move it far away and a live Rusher/Shooter/Prefect/Warden **decoy** should stand at the old position, chase and fight. A boss blink should never disable the event loop or strand a NavMeshAgent.
+5. Fight at various distances: near melee CRUSH; under 4.8 large purple fan; under 9.5 overlapping fans; under 20 VOID LOCK purple rail/ordinary shots; withdrawal offers an alternate purple volley. Both purple orb and fast violet rail must hit walls correctly, and the **Dash 90% guard** must reduce their damage like every other enemy attack.
+6. Check Hard Shooter projectile spread and leading, **Warden five-shot** fans and concurrent Prefect LOCK limit **3**. Pressure should add **2.5 per shot**, be more aggressive than Normal, and cap active hunters at 8.
+7. Even if 36 originally queued enemies have all died, a Boss-generated **decoy still alive must prevent ALL QUIET**. Kill any remaining decoys before victory.
+8. Restart with **R** (new seed) or **T** (same seed) during Boss retreat, blink, purple rail, after death and after victory. No old Boss, orphaned decoy, NavMesh path, projectile or special status should persist; difficulty remains Hard. F7/F8 must still start their original modes.
+
+**Verification status:** source and cross-script static checks are possible here, but Unity 6000.0.61f1 Editor compile, shader rendering and runtime combat testing have **not** been executed. Behaviors above are intended implementations and test conditions, not claims of successful Play-mode verification. The current implementation uses Unity NavMeshAgent for route following and `Physics.Raycast` for combat hits, so it cannot be bit-for-bit identical to the HTML's software-raycast collision and movement.
+
+---
 
 ## Phase 7: playable full runs (Easy 30 / Normal 36)
 
