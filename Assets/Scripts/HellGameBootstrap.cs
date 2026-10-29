@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 namespace TaninSokuJigoku
 {
     /// <summary>
-    /// Zero-manual-setup Phase 1-10.5 prototype entry point. Runs on the existing SampleScene
+    /// Zero-manual-setup Phase 1-11 prototype entry point. Runs on the existing SampleScene
     /// without changing its serialized YAML or the project's RenderPipeline assets.
     /// </summary>
     public sealed class HellGameBootstrap : MonoBehaviour
@@ -31,6 +31,7 @@ namespace TaninSokuJigoku
         private HellCombatCameraShake cameraShake;
         private HellMiniMap miniMap;
         private HellTunePanel tunePanel;
+        private HellRunDiagnostics diagnostics;
 
         public uint CurrentSeed => seed;
         private uint seed;
@@ -104,6 +105,9 @@ namespace TaninSokuJigoku
                 enemyProjectiles, dash, run, miniMap);
             tunePanel = gameObject.AddComponent<HellTunePanel>();
             tunePanel.Initialize(this);
+            diagnostics = gameObject.AddComponent<HellRunDiagnostics>();
+            diagnostics.Initialize(() => school, () => navigation,
+                                   player, health, weapon, dash, run, miniMap);
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
