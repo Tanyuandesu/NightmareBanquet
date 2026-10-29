@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 namespace TaninSokuJigoku
 {
     /// <summary>
-    /// Zero-manual-setup Phase 1-8 prototype entry point. Runs on the existing SampleScene
+    /// Zero-manual-setup Phase 1-9 prototype entry point. Runs on the existing SampleScene
     /// without changing its serialized YAML or the project's RenderPipeline assets.
     /// </summary>
     public sealed class HellGameBootstrap : MonoBehaviour
@@ -55,6 +55,9 @@ namespace TaninSokuJigoku
             RenderSettings.fogStartDistance = 9f;
             RenderSettings.fogEndDistance = 36f;
 
+            // Phase 9: one cached procedural 2D sound bank for the entire run.
+            // Awake() prepares its clips before any gameplay can emit sounds.
+            gameObject.AddComponent<HellCombatAudio>();
             seed = NewSeed();
             school = HellMapGenerator.Build(DefaultMapSize, seed);
             geometry = HellSchoolGeometry.Create(school);
