@@ -236,6 +236,10 @@ namespace TaninSokuJigoku
                 }
                 sprite.localScale = new Vector3(HtmlWidth * factor,
                                                 HtmlHeight * factor, 1f);
+                // The HTML top edge is horizon - .52*h, not exactly
+                // center-anchored; keep that 2% vertical bias when clamped.
+                sprite.localPosition = new Vector3(
+                    0f, .5f + HtmlHeight * .02f * factor, 0f);
             }
         }
 
@@ -251,14 +255,15 @@ namespace TaninSokuJigoku
             Vector3 screen = view.WorldToScreenPoint(topWorld);
             if (screen.z <= .01f) return;
 
-            Vector3 toward = transform.position - view.transform.position;
+            Vector3 toward = sprite.position - view.transform.position;
             float distance = toward.magnitude;
             if (distance > .05f &&
                 Physics.Raycast(view.transform.position, toward.normalized, out RaycastHit hit,
                                 distance - .04f, Physics.DefaultRaycastLayers,
                                 QueryTriggerInteraction.Ignore))
             {
-                // Ignore our own trigger hitboxes; walls occlude HTML sprites.
+                // Hide HTML-style overhead bars when a wall is in between.
+                // Raycast to the sprite center, NOT to the enemy's feet.
                 if (hit.collider != null && hit.collider.gameObject.name == "Wall") return;
             }
 
