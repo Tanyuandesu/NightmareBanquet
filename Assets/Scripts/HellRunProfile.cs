@@ -46,7 +46,7 @@ namespace TaninSokuJigoku
             ProjectileScale=1.28f, RailSpeed=16.5f,
             PrefectWindup=.55f, RusherWindup=.30f, WardenWindup=.46f,
             Memory=10f, WakeRadius=15f, RegenDelay=10f, RegenRate=.06f,
-            ShellTime=2.8f, DashTime=1.45f, Heal=3f, Count=36,
+            ShellTime=2.8f, DashTime=1.45f, Heal=6f, Count=36,
             WakeMin=3, WakeMax=3, HunterCap=7
         };
         public static HellRunProfile Hard => new HellRunProfile
@@ -56,7 +56,7 @@ namespace TaninSokuJigoku
             ProjectileScale=1.45f, RailSpeed=18.5f,
             PrefectWindup=.44f, RusherWindup=.24f, WardenWindup=.36f,
             Memory=13f, WakeRadius=15f, RegenDelay=6f, RegenRate=.08f,
-            ShellTime=2.8f, DashTime=1.45f, Heal=3f, Count=36,
+            ShellTime=2.8f, DashTime=1.45f, Heal=6f, Count=36,
             WakeMin=3, WakeMax=3, HunterCap=8
         };
 
