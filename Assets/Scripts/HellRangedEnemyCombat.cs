@@ -42,6 +42,7 @@ namespace TaninSokuJigoku
         public bool IsAiming => aimRemaining > 0;
         public bool IsMeleeWarning => meleeRemaining > 0;
         public bool IsSwinging => swingRemaining > 0;
+        public float SwingOpacity => Mathf.Clamp01(swingRemaining / .24f);
         public float AimProgress => IsAiming
             ? 1f - aimRemaining / profile.PrefectWindup : 0;
         public float MeleeProgress => IsMeleeWarning
