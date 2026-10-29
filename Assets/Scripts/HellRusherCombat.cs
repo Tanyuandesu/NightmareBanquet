@@ -80,6 +80,7 @@ namespace TaninSokuJigoku
         private void StartMelee()
         {
             remaining = Windup;
+            HellCombatAudio.Play(HellSfx.Melee);
             lockedPlayerPosition = player.position;
             cooldown = (.7f + (float)random.NextDouble() * .25f) *
                 Cadence;
@@ -91,6 +92,7 @@ namespace TaninSokuJigoku
             if (playerHp == null || playerHp.IsDead) return;
             movement.Lunge(lockedPlayerPosition, HellEnemyTuning.MeleeLungeDistance);
             swing = .18f;
+            HellCombatAudio.Play(HellSfx.Slash);
             Vector3 displacement = player.position - transform.position;
             displacement.y = 0;
             if (displacement.magnitude <= HellEnemyTuning.MeleeRange &&
