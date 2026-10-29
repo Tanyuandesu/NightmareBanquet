@@ -15,7 +15,7 @@ namespace TaninSokuJigoku
         {
             public Vector3 Position, Velocity;
             public float Radius, Damage, Life;
-            public GameObject View;
+            public HellProjectileVisualFactory.Visual View;
             public HellShotKind Kind;
         }
         public enum HellShotKind { Orb, Rail, Warden }
@@ -23,7 +23,8 @@ namespace TaninSokuJigoku
         private HellMapGenerator map;
         private HellPlayerHealth player;
         private Transform playerTransform;
-        private readonly Material[] materials = new Material[3];
+        private HellProjectileVisualFactory visuals;
+        private Camera playerCamera;
         public int ActiveCount => shots.Count;
 
         public void Initialize(HellMapGenerator world, HellPlayerHealth hp)
@@ -31,23 +32,9 @@ namespace TaninSokuJigoku
             map = world;
             player = hp;
             playerTransform = hp.transform;
-            if (materials[0] == null)
-            {
-                materials[0] = MakeMaterial("HTML Orb", new Color32(101, 182, 198, 255));
-                materials[1] = MakeMaterial("HTML Rail", new Color32(239, 61, 75, 255));
-                materials[2] = MakeMaterial("HTML Warden Volley", new Color32(208, 155, 85, 255));
-            }
-        }
-
-        private static Material MakeMaterial(string label, Color tint)
-        {
-            Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
-            if (shader == null) shader = Shader.Find("Unlit/Color");
-            if (shader == null) shader = Shader.Find("Standard");
-            var mat = new Material(shader) { name = label };
-            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", tint);
-            if (mat.HasProperty("_Color")) mat.SetColor("_Color", tint);
-            return mat;
+            var motor = hp.GetComponent<HellPlayerMotor>();
+            playerCamera = motor != null ? motor.View : Camera.main;
+            if (visuals == null) visuals = new HellProjectileVisualFactory();
         }
 
         public void Fire(Vector3 from, Vector3 flatDirection, float speed, float damage,
@@ -68,19 +55,10 @@ namespace TaninSokuJigoku
                 Damage = damage, Radius = radius, Life = rail ? 1.65f : 6f,
                 Kind = kind
             };
-            shot.View = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            shot.View.name = "HTML " + kind + " (visual only)";
-            shot.View.transform.SetParent(transform, false);
-            shot.View.GetComponent<Renderer>().sharedMaterial = materials[(int)kind];
-            Collider collider = shot.View.GetComponent<Collider>();
-            collider.enabled = false;
-            Destroy(collider);
-            shot.View.transform.localScale = rail
-                ? new Vector3(.10f, .10f, 1.20f)
-                : Vector3.one * (radius * 1.8f);
-            shot.View.transform.rotation = Quaternion.LookRotation(direction);
-            shot.View.transform.position = new Vector3(position.x, .50f, position.z) -
-                (rail ? direction * .55f : Vector3.zero);
+            // No collider/mesh/light is used for projectile gameplay.
+            // Visual size/shape changes cannot modify collision radius.
+            shot.View = visuals.Create(kind, transform);
+            visuals.Place(shot.View, shot.Position, shot.Velocity, playerCamera);
             shots.Add(shot);
         }
 
@@ -125,9 +103,7 @@ namespace TaninSokuJigoku
                 }
                 else if (shot.View != null)
                 {
-                    Vector3 direction = shot.Velocity.normalized;
-                    shot.View.transform.position = new Vector3(shot.Position.x, .50f, shot.Position.z) -
-                        (shot.Kind == HellShotKind.Rail ? direction * .55f : Vector3.zero);
+                    visuals.Place(shot.View, shot.Position, shot.Velocity, playerCamera);
                 }
             }
         }
@@ -136,8 +112,7 @@ namespace TaninSokuJigoku
         {
             if (shot.View != null)
             {
-                shot.View.SetActive(false);
-                Object.Destroy(shot.View);
+                shot.View.Release();
                 shot.View = null;
             }
         }
@@ -157,8 +132,11 @@ namespace TaninSokuJigoku
         private void OnDestroy()
         {
             Clear();
-            foreach (Material mat in materials)
-                if (mat != null) Destroy(mat);
+            if (visuals != null)
+            {
+                visuals.Dispose();
+                visuals = null;
+            }
         }
     }
 }
