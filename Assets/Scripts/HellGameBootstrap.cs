@@ -80,6 +80,7 @@ namespace TaninSokuJigoku
             run = gameObject.AddComponent<HellRunDirector>();
             run.Initialize(school, navigation, player, health, weapon, dash,
                            enemyProjectiles, practice, rushers, rangedTrial);
+            run.Finished += OnRunFinished;
             revolverView = gameObject.AddComponent<HellRevolverView>();
             revolverView.Bind(weapon);
             gameObject.AddComponent<HellPrototypeHud>().Bind(
@@ -134,9 +135,21 @@ namespace TaninSokuJigoku
             if (rushers != null) rushers.ResetForRun(school, navigation);
             if (enemyProjectiles != null) enemyProjectiles.ResetForRun(school);
             if (rangedTrial != null) rangedTrial.ResetForRun(school, navigation);
-            if (run != null && wasFormalRun) run.StartRun(formalDifficulty);
+            if (run != null)
+            {
+                // Critical: director's previous map/NavMesh was released above.
+                // ResetForMap replaces those references before re-queuing.
+                run.ResetForMap(school, navigation);
+                if (wasFormalRun) run.StartRun(formalDifficulty);
+            }
             if (revolverView != null) revolverView.ResetView();
             dead = false;
+        }
+
+        private void OnRunFinished(bool won)
+        {
+            // HTML finish() freezes player control for BOTH win and loss.
+            if (won && player != null) player.SetAlive(false);
         }
 
         private void OnPlayerDied()
@@ -159,7 +172,11 @@ namespace TaninSokuJigoku
         private void OnDestroy()
         {
             if (health != null) health.Died -= OnPlayerDied;
-            if (run != null) run.Clear();
+            if (run != null)
+            {
+                run.Finished -= OnRunFinished;
+                run.Clear();
+            }
             if (rangedTrial != null) rangedTrial.Clear();
             if (enemyProjectiles != null) enemyProjectiles.Clear();
             if (rushers != null) rushers.Clear();
