@@ -53,6 +53,84 @@ namespace TaninSokuJigoku
             GUI.DrawTexture(new Rect(x, y, w, h), Texture2D.whiteTexture);
         }
 
+        /// <summary>
+        /// Direct port of HTML v7.4 shotgunAmmoUI(gunY).
+        /// The three brass-colored shell cells are anchored next to the gun
+        /// itself, so they move with its recoil rather than the screen HUD.
+        /// Original 640x360 coordinates: x=W/2+35, y=gunY-3 for capacity 3,
+        /// slots 6x14 with 3px gaps. The first empty slot fills bottom-up
+        /// according to the existing shell recharge timer.
+        /// </summary>
+        private void DrawShotgunAmmo(float gunY, float centerX, float scale)
+        {
+            int capacity = weapon.ShellCapacity;
+            int rows = Mathf.CeilToInt(capacity / 4f);
+            const float slotWidth = 6f;
+            const float slotHeight = 14f;
+            const float gap = 3f;
+
+            float startX = centerX + 35f * scale;
+            float startY = gunY - (3f + (rows - 1) * (slotHeight + gap)) * scale;
+
+            Color background = new Color(5f / 255f, 6f / 255f, 7f / 255f, .82f);
+            Color outline = new Color(198f / 255f, 176f / 255f, 125f / 255f, .72f);
+            Color loaded = new Color32(208, 177, 111, 255);
+            Color loading = new Color32(143, 124, 85, 255);
+            Color casing = new Color32(92, 48, 37, 255);
+
+            for (int i = 0; i < capacity; i++)
+            {
+                int column = i % 4;
+                int row = i / 4;
+                float xx = startX + column * (slotWidth + gap) * scale;
+                float yy = startY + row * (slotHeight + gap) * scale;
+
+                // HTML backdrop and gold 1px outline.
+                Draw(xx - scale, yy - scale,
+                     (slotWidth + 2f) * scale, (slotHeight + 2f) * scale,
+                     background);
+                Draw(xx + .5f * scale, yy + .5f * scale,
+                     (slotWidth - 1f) * scale, scale, outline);
+                Draw(xx + .5f * scale, yy + (slotHeight - .5f) * scale,
+                     (slotWidth - 1f) * scale, scale, outline);
+                Draw(xx + .5f * scale, yy + .5f * scale,
+                     scale, (slotHeight - 1f) * scale, outline);
+                Draw(xx + (slotWidth - .5f) * scale, yy + .5f * scale,
+                     scale, (slotHeight - 1f) * scale, outline);
+
+                float fill = i < weapon.Shells ? 1f :
+                    (i == weapon.Shells && weapon.Shells < capacity
+                        ? weapon.ShellRechargeProgress : 0f);
+                if (fill > 0f)
+                {
+                    float fillHeight = Mathf.Max(1f,
+                        Mathf.Floor((slotHeight - 3f) * fill));
+                    Draw(xx + 2f * scale,
+                         yy + (slotHeight - 2f - fillHeight) * scale,
+                         (slotWidth - 3f) * scale, fillHeight * scale,
+                         i < weapon.Shells ? loaded : loading);
+                }
+
+                Draw(xx + scale, yy + (slotHeight - 3f) * scale,
+                     (slotWidth - 2f) * scale, 2f * scale, casing);
+            }
+
+            GUIStyle countStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = Mathf.Max(7, Mathf.RoundToInt(7f * scale)),
+                fontStyle = FontStyle.Normal,
+                alignment = TextAnchor.UpperLeft,
+                padding = new RectOffset(0, 0, 0, 0)
+            };
+            countStyle.normal.textColor = weapon.Shells > 0
+                ? new Color32(217, 203, 169, 255)
+                : new Color32(181, 74, 74, 255);
+            GUI.Label(new Rect(startX,
+                               startY + (rows * (slotHeight + gap) + 15f) * scale,
+                               65f * scale, 14f * scale),
+                      weapon.Shells + "/" + capacity, countStyle);
+        }
+
         private void OnGUI()
         {
             if (Event.current.type != EventType.Repaint || weapon == null) return;
@@ -91,6 +169,7 @@ namespace TaninSokuJigoku
                     Draw(x - 9*s, y - 65*s, 18*s, 14*s,
                          new Color32(252, 232, 181, 255));
                 }
+                DrawShotgunAmmo(y, cx, s);
             }
             else
             {
