@@ -29,6 +29,7 @@ namespace TaninSokuJigoku
             bool guarded = dash != null && dash.Guarded;
             float actual = amount * (guarded ? .1f : 1f);
             CurrentHp = Mathf.Max(0, CurrentHp - actual);
+            HellCombatAudio.Play(HellSfx.Hurt);
             Damaged?.Invoke(actual, guarded);
             if (IsDead) Died?.Invoke();
         }
