@@ -22,6 +22,8 @@ namespace TaninSokuJigoku
         private HellRunDirector run;
         private float damageFlash;
         private bool lastDamageGuarded;
+        private float hitMarkerTime;
+        private bool hitMarkerHeadshot;
 
         public void Bind(HellPlayerHealth playerHealth, Func<uint> seedGetter,
                          Func<int> sizeGetter, Func<bool> deathGetter,
@@ -36,13 +38,24 @@ namespace TaninSokuJigoku
             currentSeed = seedGetter;
             mapSize = sizeGetter;
             isDead = deathGetter;
+            if (weapon != null) weapon.ShotFired -= OnWeaponShot;
             weapon = revolver;
+            if (weapon != null) weapon.ShotFired += OnWeaponShot;
             practice = debugRange;
             rushers = rusherTrial;
             ranged = rangedTrial;
             bullets = projectileField;
             dash = playerDash;
             run = director;
+        }
+
+        private void OnWeaponShot(HellShotResult shot)
+        {
+            // HTML-style confirmation after the current shot has completed
+            // every raycast. The shotgun emits one event after 8 pellets.
+            if (!shot.HitTarget) return;
+            hitMarkerTime = shot.Headshot ? .19f : .13f;
+            hitMarkerHeadshot = shot.Headshot;
         }
 
         private void OnDamage(float amount, bool guarded)
@@ -54,6 +67,7 @@ namespace TaninSokuJigoku
         private void Update()
         {
             damageFlash = Mathf.Max(0f, damageFlash - Time.deltaTime);
+            hitMarkerTime = Mathf.Max(0f, hitMarkerTime - Time.deltaTime);
         }
 
         private void OnGUI()
@@ -265,6 +279,25 @@ namespace TaninSokuJigoku
                 GUIStyle crosshair = new GUIStyle(text) { alignment = TextAnchor.MiddleCenter, fontSize = 19 };
                 crosshair.normal.textColor = Color.white;
                 GUI.Label(new Rect(Screen.width / 2f - 16, Screen.height / 2f - 16, 32, 32), "+", crosshair);
+                if (hitMarkerTime > 0f)
+                {
+                    // Four short strokes outside the original + crosshair.
+                    // Pure GUI overlay: no change to raycast or recoil.
+                    float x = Screen.width * .5f;
+                    float y = Screen.height * .5f;
+                    GUI.color = hitMarkerHeadshot
+                        ? new Color(1f, .84f, .42f, Mathf.Clamp01(hitMarkerTime * 7f))
+                        : new Color(1f, .96f, .91f, Mathf.Clamp01(hitMarkerTime * 8f));
+                    GUI.DrawTexture(new Rect(x - 15f, y - 1f, 6f, 2f),
+                                    Texture2D.whiteTexture);
+                    GUI.DrawTexture(new Rect(x + 9f, y - 1f, 6f, 2f),
+                                    Texture2D.whiteTexture);
+                    GUI.DrawTexture(new Rect(x - 1f, y - 15f, 2f, 6f),
+                                    Texture2D.whiteTexture);
+                    GUI.DrawTexture(new Rect(x - 1f, y + 9f, 2f, 6f),
+                                    Texture2D.whiteTexture);
+                    GUI.color = before;
+                }
             }
             else
             {
@@ -285,6 +318,7 @@ namespace TaninSokuJigoku
         private void OnDestroy()
         {
             if (health != null) health.Damaged -= OnDamage;
+            if (weapon != null) weapon.ShotFired -= OnWeaponShot;
         }
     }
 }
