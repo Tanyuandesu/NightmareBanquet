@@ -171,6 +171,10 @@ namespace TaninSokuJigoku
             if (run == null) return;
             run.Clear();
             Restart(false);
+            // Restart deliberately silences the player while on Title.
+            // Reactivate the debug player explicitly before entering Play.
+            if (player != null) player.SetAlive(true);
+            if (weapon != null) weapon.SetActive(true);
             if (menu != null) menu.EnterGame(true);
         }
 
