@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 namespace TaninSokuJigoku
 {
     /// <summary>
-    /// Zero-manual-setup Phase 1-7 prototype entry point. Runs on the existing SampleScene
+    /// Zero-manual-setup Phase 1-8 prototype entry point. Runs on the existing SampleScene
     /// without changing its serialized YAML or the project's RenderPipeline assets.
     /// </summary>
     public sealed class HellGameBootstrap : MonoBehaviour
@@ -98,6 +98,7 @@ namespace TaninSokuJigoku
             else if (keyboard.tKey.wasPressedThisFrame) Restart(true);
             else if (keyboard.f7Key.wasPressedThisFrame) StartFullRun(HellRunDifficulty.Easy);
             else if (keyboard.f8Key.wasPressedThisFrame) StartFullRun(HellRunDifficulty.Normal);
+            else if (keyboard.f9Key.wasPressedThisFrame) StartFullRun(HellRunDifficulty.Hard);
         }
 
         private void StartFullRun(HellRunDifficulty mode)
