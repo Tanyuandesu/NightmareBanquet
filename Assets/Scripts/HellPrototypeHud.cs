@@ -16,11 +16,14 @@ namespace TaninSokuJigoku
         private HellWeaponController weapon;
         private HellPracticeRange practice;
         private HellRusherTrial rushers;
+        private HellRangedEnemyTrial ranged;
+        private HellEnemyProjectileField bullets;
 
         public void Bind(HellPlayerHealth playerHealth, Func<uint> seedGetter,
                          Func<int> sizeGetter, Func<bool> deathGetter,
                          HellWeaponController revolver, HellPracticeRange debugRange,
-                         HellRusherTrial rusherTrial)
+                         HellRusherTrial rusherTrial, HellRangedEnemyTrial rangedTrial,
+                         HellEnemyProjectileField projectileField)
         {
             health = playerHealth;
             currentSeed = seedGetter;
@@ -29,6 +32,8 @@ namespace TaninSokuJigoku
             weapon = revolver;
             practice = debugRange;
             rushers = rusherTrial;
+            ranged = rangedTrial;
+            bullets = projectileField;
         }
 
         private void OnGUI()
@@ -46,7 +51,7 @@ namespace TaninSokuJigoku
 
             Color before = GUI.color;
             GUI.color = new Color(0.025f, .027f, .03f, .9f);
-            GUI.Box(new Rect(11, 11, 330, 188), GUIContent.none);
+            GUI.Box(new Rect(11, 11, 330, 210), GUIContent.none);
             GUI.color = before;
             GUI.Label(new Rect(20, 17, 310, 22), "EASY    HP " +
                       Mathf.CeilToInt(health.CurrentHp) + " / " + Mathf.CeilToInt(health.MaxHp), text);
@@ -60,7 +65,7 @@ namespace TaninSokuJigoku
 
             GUI.Label(new Rect(20, 61, 313, 18), "SEED " + currentSeed() +
                       "    MAP " + mapSize() + " x " + mapSize(), small);
-            GUI.Label(new Rect(20, 80, 310, 18), "PHASE 4  /  RUSHER TRIAL", small);
+            GUI.Label(new Rect(20, 80, 310, 18), "PHASE 5  /  FOUR ENEMY TYPES", small);
             if (weapon != null)
             {
                 GUI.Label(new Rect(20, 100, 310, 16),
@@ -80,6 +85,11 @@ namespace TaninSokuJigoku
             if (rushers != null)
                 GUI.Label(new Rect(20, 153, 310, 23),
                           "F5 RUSHERS: " + rushers.AliveCount + "  KILLS: " + rushers.Kills,
+                          small);
+            if (ranged != null)
+                GUI.Label(new Rect(20, 174, 310, 20),
+                          "F6 TYPES: " + ranged.AliveCount + "  KILLS: " +
+                          ranged.Kills + "  BULLETS: " + (bullets != null ? bullets.ActiveCount : 0),
                           small);
             if (weapon != null)
             {
@@ -101,7 +111,7 @@ namespace TaninSokuJigoku
                 }
             }
 
-            const string help = "CLICK Lock Mouse  ·  LMB Fire  ·  F4 Targets  ·  F5 Rushers  ·  ESC Unlock  ·  WASD Move  ·  R New  ·  T Same";
+            const string help = "CLICK Lock Mouse  ·  LMB Fire  ·  F4 Targets  ·  F5 Rushers  ·  F6 Ranged Types  ·  ESC Unlock  ·  WASD Move  ·  R New  ·  T Same";
             GUI.Label(new Rect(16, Screen.height - 30, Screen.width - 32, 24), help, small);
 
             if (!isDead())
