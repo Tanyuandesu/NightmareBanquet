@@ -62,6 +62,7 @@ namespace TaninSokuJigoku
             {
                 recharge -= rechargeSeconds;
                 charges++;
+                HellCombatAudio.Play(HellSfx.DashReady);
             }
             if (charges == MaxCharges) recharge = 0f;
         }
@@ -90,6 +91,7 @@ namespace TaninSokuJigoku
             charges--;
             dashRemaining = Duration;
             guardUntil = Time.time + GuardDuration;
+            HellCombatAudio.Play(HellSfx.Dash);
             return true;
         }
 
