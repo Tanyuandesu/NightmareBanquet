@@ -24,6 +24,14 @@ The previous oversized 3D block-built humanoid was removed. `HellRusherVisual.cs
 - Compare the same seed at 16:9 to the original HTML prototype. Rectangles/colors and nominal projection are directly ported; subtle perspective and near-camera clamp differences between a 2D software renderer and Unity's 3D camera still require an Editor visual check.
 - Only `HellRusherVisual.cs` was changed for this visual revision.
 
+### Rusher melee FX: dual red glowing arcs (visual only)
+
+`HellMeleeArcFx.cs` now draws **two simultaneous mirrored arcs**, one on each side of the red Rusher. Both retain the original HTML `ctx.arc()` angles (`-.35` to `1.15` radians on the right; `PI+.35` to `PI-1.15` on the left), the original `w*.62` radius and the existing `0.18s` swing fade. This iteration intentionally overrides the HTML's left/right *either-or* choice to meet the new two-sided visual direction.
+
+The effect is screen-space anchored to the enemy billboard at `top + h*.38`, so it scales correctly with viewing distance and camera pitch. A procedurally generated translucent red halo, sharp pink/white-hot center and two small highlights moving along the arcs make the slash appear luminous **without requiring URP Bloom, post-processing, a new shader, or a light source**. A second faint enlarged pass adds glow. The gradient textures are shared among all Rushers and released after the final Rusher is destroyed; no particle/collider/attack object is allocated when an individual Rusher swings.
+
+**Regression check:** Pull → Play → F5 (or F7/F8/F9) → allow a Rusher to wind up STRIKE. On attack resolution, both red arcs should appear around its upper body, fading for 0.18s. Confirm wall occlusion, death cleanup, and repeated R/T restarts, and ensure no changes to HP loss, windup, range, lunge, Dash guard or AI. This is statically checked but not yet compiled in Unity Editor.
+
 ## Phase 8: Hard mode and 2 purple Bosses
 
 **F9 launches Hard.** It is a complete 36-enemy production queue containing **13 Rushers, 10 Shooters, 7 Prefects, 4 Wardens and 2 Bosses**. The two Bosses are part of the original 36, not 36 + 2. F7 Easy and F8 Normal remain accessible and retain their original figures. Hard player HP is **150** (not reduced below Normal). Its enemy HP ×1.595, move ×1.43, damage ×1.815, attack cadence ×.70, projectile factor ×1.45, lock rail speed 18.5, last-seen memory 13s, regen after 6s at 8% max HP/s and hunter cap 8 exactly follow the provided v7.4 HTML.
