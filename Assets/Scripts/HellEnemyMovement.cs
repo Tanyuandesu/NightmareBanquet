@@ -23,13 +23,14 @@ namespace TaninSokuJigoku
         public bool Ready => agent != null && agent.enabled && agent.isOnNavMesh;
         public float RemainingDistance => Ready ? agent.remainingDistance : float.PositiveInfinity;
 
-        public void Initialize(HellMapGenerator school, HellRuntimeNavigation navigation, int randomSeed)
+        public void Initialize(HellMapGenerator school, HellRuntimeNavigation navigation, int randomSeed,
+                               float agentRadius = HellEnemyTuning.RusherRadius)
         {
             map = school;
             nav = navigation;
             random = new System.Random(randomSeed);
             agent = GetComponent<NavMeshAgent>();
-            agent.radius = HellEnemyTuning.RusherRadius;
+            agent.radius = agentRadius;
             agent.height = .72f;
             agent.speed = HellEnemyTuning.RusherSpeed;
             agent.acceleration = 13f;
