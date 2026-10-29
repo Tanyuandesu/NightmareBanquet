@@ -1,0 +1,586 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.InputSystem;
+
+namespace TaninSokuJigoku
+{
+    /// <summary>
+    /// Phase 7 production run director. The 30/36-enemy deck, deferred spawn,
+    /// wake soft cap, Normal Pressure and win condition come from v7.4 HTML.
+    /// F5/F6 debug trial waves remain separate. Does not own attack mechanics,
+    /// visual meshes, player movement, or individual projectile lifetimes.
+    ///
+    /// Hard's two unique Bosses are intentionally postponed to Phase 8.
+    /// </summary>
+    public sealed class HellRunDirector : MonoBehaviour
+    {
+        private enum EnemyType { Rusher, Shooter, Prefect, Warden }
+
+        private struct SpawnRequest
+        {
+            public Vector3 Position;
+            public EnemyType Kind;
+        }
+
+        private sealed class Combatant
+        {
+            public GameObject Root;
+            public HellEnemyHealth Health;
+            public HellEnemyPerception Perception;
+            public HellRusherBrain Rusher;
+            public HellRangedEnemyBrain Ranged;
+            public EnemyType Kind;
+            public bool FirstHit;
+            public bool LastHeadshot;
+            public Action<float, bool> OnDamage;
+            public Action OnDeath;
+            public bool Alive => Root != null && Health != null && Health.Alive;
+        }
+
+        private readonly List<Combatant> enemies = new List<Combatant>();
+        private readonly Queue<SpawnRequest> pending = new Queue<SpawnRequest>();
+        private HellMapGenerator school;
+        private HellRuntimeNavigation navigation;
+        private HellPlayerMotor player;
+        private HellPlayerHealth health;
+        private HellWeaponController weapon;
+        private HellPlayerDash dash;
+        private HellEnemyProjectileField projectileField;
+        private HellRusherTrial rusherTrial;
+        private HellRangedEnemyTrial rangedTrial;
+        private HellPracticeRange practice;
+        private System.Random random;
+        private bool active;
+        private bool clear;
+        private float elapsed;
+        private float spawnTimer;
+        private float pressure;
+        private int pressureTier;
+        private Vector3 campPoint;
+        private float campSeconds;
+        private bool spawnStarted;
+        private int spawned;
+        private int total;
+        private int kills;
+        private int headshots;
+        private int closeKills;
+        private int score;
+        private int combo;
+        private int maxCombo;
+        private float comboEnds;
+        private float lastKill;
+        private float damageTaken;
+
+        public event Action<bool> Finished;
+        public bool HasStarted { get; private set; }
+        public bool IsRunning => active;
+        public bool IsFinished => HasStarted && !active;
+        public bool Won => IsFinished && clear;
+        public HellRunProfile Profile { get; private set; } = HellRunProfile.Easy;
+        public int Spawned => spawned;
+        public int Pending => pending.Count;
+        public int Total => total;
+        public int Kills => kills;
+        public int Headshots => headshots;
+        public int CloseKills => closeKills;
+        public int Score => score;
+        public int Combo => combo;
+        public int MaxCombo => maxCombo;
+        public float ComboRemaining => Mathf.Max(0f, comboEnds - elapsed);
+        public float TimeElapsed => elapsed;
+        public float Pressure => pressure;
+        public float DamageTaken => damageTaken;
+        public int AliveCount
+        {
+            get
+            {
+                int count = 0;
+                foreach (Combatant combatant in enemies)
+                    if (combatant.Alive) count++;
+                return count;
+            }
+        }
+        public int Remaining => AliveCount + pending.Count;
+        public int ActiveHunters
+        {
+            get
+            {
+                int count = 0;
+                foreach (Combatant combatant in enemies)
+                    if (combatant.Alive &&
+                        combatant.Perception != null &&
+                        combatant.Perception.Pursuing) count++;
+                return count;
+            }
+        }
+        public string PressureState =>
+            pressure >= 85f ? "REDLINE" :
+            pressure >= 65f ? "LOCKDOWN" :
+            pressure >= 35f ? "HUNT" : "STALK";
+        public string Grade
+        {
+            get
+            {
+                if (!Won) return "D";
+                float value = score + headshots * 80f + closeKills * 100f -
+                              damageTaken * 4f - Mathf.Max(1f, elapsed) * 2f;
+                if (Profile.Difficulty == HellRunDifficulty.Normal) value *= 1.35f;
+                if (value >= 5200f && maxCombo >= 6) return "S";
+                if (value >= 3600f) return "A";
+                if (value >= 2200f) return "B";
+                return "C";
+            }
+        }
+
+        public void Initialize(HellMapGenerator map, HellRuntimeNavigation nav,
+                               HellPlayerMotor motor, HellPlayerHealth playerHealth,
+                               HellWeaponController firearm, HellPlayerDash playerDash,
+                               HellEnemyProjectileField projectiles,
+                               HellPracticeRange range, HellRusherTrial rusherDebug,
+                               HellRangedEnemyTrial rangedDebug)
+        {
+            school = map;
+            navigation = nav;
+            player = motor;
+            health = playerHealth;
+            weapon = firearm;
+            dash = playerDash;
+            projectileField = projectiles;
+            practice = range;
+            rusherTrial = rusherDebug;
+            rangedTrial = rangedDebug;
+            weapon.ShotFired += OnPlayerShot;
+            health.Damaged += OnPlayerDamaged;
+        }
+
+        public void StartRun(HellRunDifficulty difficulty)
+        {
+            // Starting a formal run discards all opt-in test objects, but keeps
+            // the current layout/seed. The map has already been created.
+            Clear();
+            if (school == null || navigation == null || !navigation.IsReady)
+            {
+                Debug.LogError("HELL Run: navigation unavailable. Cannot start production wave.");
+                return;
+            }
+            if (practice != null) practice.Clear();
+            if (rusherTrial != null) rusherTrial.Clear();
+            if (rangedTrial != null) rangedTrial.Clear();
+            if (projectileField != null) projectileField.Clear();
+
+            Profile = difficulty == HellRunDifficulty.Normal
+                ? HellRunProfile.Normal : HellRunProfile.Easy;
+            if (player != null)
+                player.ResetAt(school.PlayerSpawn, school.PlayerYaw);
+            if (health != null) health.ResetHealth(Profile.PlayerHp);
+            if (dash != null)
+            {
+                dash.Configure(Profile);
+                dash.ResetForRun();
+            }
+            if (weapon != null)
+            {
+                weapon.ResetForRun(school);
+                weapon.Configure(Profile);
+            }
+
+            elapsed = 0f;
+            pressure = 0f;
+            pressureTier = 0;
+            campPoint = player.transform.position;
+            campSeconds = 0f;
+            score = combo = maxCombo = kills = headshots = closeKills = 0;
+            lastKill = -99f;
+            comboEnds = 0f;
+            damageTaken = 0f;
+            spawnTimer = 1.5f;
+            spawnStarted = false;
+            spawned = 0;
+            clear = false;
+
+            random = new System.Random(unchecked((int)(school.Seed ^ 0x749C13B1u)));
+            PopulateQueue();
+            total = pending.Count;
+            HasStarted = true;
+            active = total > 0;
+            if (!active) Debug.LogError("HELL Run: spawn queue is empty.");
+            Debug.Log("HELL Phase7 " + Profile.Name + ": queued " + total +
+                      " enemies, 1.5s initial and early cadence, 0.75s after enemy 10");
+        }
+
+        /// <summary>
+        /// Called AFTER HellGameBootstrap has rebuilt the layout/navigation
+        /// and reset player/weapon. Preserves selected mode on R/T.
+        /// </summary>
+        public void ResetForMap(HellMapGenerator map, HellRuntimeNavigation nav)
+        {
+            bool resume = HasStarted;
+            HellRunDifficulty mode = Profile.Difficulty;
+            Clear();
+            school = map;
+            navigation = nav;
+            if (resume) StartRun(mode);
+        }
+
+        private void PopulateQueue()
+        {
+            pending.Clear();
+            int count = Profile.Count;
+            int wardens = Profile.Difficulty == HellRunDifficulty.Normal
+                ? Mathf.Max(3, Mathf.RoundToInt(count * .0833f))
+                : Mathf.Max(2, Mathf.RoundToInt(count * .075f));
+            int prefects = Profile.Difficulty == HellRunDifficulty.Normal
+                ? Mathf.Max(4, Mathf.RoundToInt(count * .1944f))
+                : Mathf.Max(3, Mathf.RoundToInt(count * .20f));
+            int shooters = Profile.Difficulty == HellRunDifficulty.Normal
+                ? Mathf.Max(5, Mathf.RoundToInt(count * .2778f))
+                : Mathf.Max(4, Mathf.RoundToInt(count * .27f));
+            int rushers = Mathf.Max(1, count - wardens - prefects - shooters);
+            var deck = new List<EnemyType>(count);
+            for (int i = 0; i < rushers; i++) deck.Add(EnemyType.Rusher);
+            for (int i = 0; i < shooters; i++) deck.Add(EnemyType.Shooter);
+            for (int i = 0; i < prefects; i++) deck.Add(EnemyType.Prefect);
+            for (int i = 0; i < wardens; i++) deck.Add(EnemyType.Warden);
+            Shuffle(deck);
+
+            var floor = new List<Vector3>();
+            foreach (Vector2Int cell in school.WalkableCells)
+                floor.Add(HellMapGenerator.CellCenter(cell.x, cell.y));
+            Shuffle(floor);
+            var used = new List<Vector3>();
+            int index = 0;
+            foreach (Vector3 pos in floor)
+            {
+                if (pending.Count >= count) break;
+                bool close = false;
+                foreach (Vector3 other in used)
+                    if (Vector3.Distance(pos, other) < 1.6f)
+                    { close = true; break; }
+                if (close) continue;
+                pending.Enqueue(new SpawnRequest { Position = pos, Kind = deck[index++] });
+                used.Add(pos);
+            }
+            // Exact HTML fallback for highly cramped layouts: permit overlap
+            // rather than silently reducing the requested enemy total.
+            while (pending.Count < count && floor.Count > 0)
+                pending.Enqueue(new SpawnRequest
+                {
+                    Position = floor[random.Next(floor.Count)],
+                    Kind = deck[index++]
+                });
+        }
+
+        private void Shuffle<T>(List<T> items)
+        {
+            for (int i = items.Count - 1; i > 0; i--)
+            {
+                int j = random.Next(i + 1);
+                T temp = items[i]; items[i] = items[j]; items[j] = temp;
+            }
+        }
+
+        private void Update()
+        {
+            if (!HasStarted || !active) return;
+            if (health == null || health.IsDead)
+            {
+                Finish(false);
+                return;
+            }
+            elapsed += Time.deltaTime;
+            SpawnDue(Time.deltaTime);
+            UpdatePressure(Time.deltaTime);
+            if (pending.Count == 0 && AliveCount == 0)
+                Finish(true);
+        }
+
+        private void SpawnDue(float dt)
+        {
+            if (pending.Count == 0) return;
+            spawnTimer -= dt;
+            while (spawnTimer <= 0f && pending.Count > 0)
+            {
+                SpawnRequest request = pending.Dequeue();
+                Spawn(request);
+                spawned++;
+                // HTML first 10 spawns are spaced 1.5 sec, then .75 sec.
+                spawnTimer += spawned < 10 ? 1.5f : .75f;
+            }
+        }
+
+        private void Spawn(SpawnRequest q)
+        {
+            Vector3 at = q.Position;
+            if (!navigation.TryProject(at, out Vector3 projected))
+            {
+                // Keep the planned deck count instead of silently dropping
+                // an enemy whose random floor center is too far from NavMesh.
+                Debug.LogWarning("HELL Run: NavMesh projection failed for " +
+                                 q.Kind + " at " + at + ", retrying nearby.");
+                var all = new List<Vector3>();
+                foreach (Vector2Int cell in school.WalkableCells)
+                    all.Add(HellMapGenerator.CellCenter(cell.x, cell.y));
+                Shuffle(all);
+                bool placed = false;
+                for (int i = 0; i < all.Count; i++)
+                    if (navigation.TryProject(all[i], out projected))
+                    { placed = true; break; }
+                if (!placed) { Debug.LogError("HELL Run: no NavMesh floor to spawn enemy."); return; }
+            }
+            var root = new GameObject("RUN " + q.Kind);
+            root.transform.position = projected;
+            var agent = root.AddComponent<NavMeshAgent>();
+            agent.radius = q.Kind == EnemyType.Warden ? .31f : .23f;
+            agent.height = .72f;
+            if (!agent.isOnNavMesh && !agent.Warp(projected))
+            {
+                Debug.LogError("HELL Run: could not place agent " + q.Kind);
+                root.SetActive(false);
+                Destroy(root);
+                return;
+            }
+
+            root.AddComponent<HellEnemyHealth>();
+            root.AddComponent<HellEnemyPerception>();
+            root.AddComponent<HellEnemyMovement>();
+            var actor = new Combatant
+            {
+                Root = root, Kind = q.Kind,
+                Health = root.GetComponent<HellEnemyHealth>(),
+                Perception = root.GetComponent<HellEnemyPerception>()
+            };
+            if (q.Kind == EnemyType.Rusher)
+            {
+                root.AddComponent<HellRusherCombat>();
+                actor.Rusher = root.AddComponent<HellRusherBrain>();
+                actor.Rusher.Initialize(school, navigation, player, health,
+                                        random.Next(1, int.MaxValue));
+                actor.Rusher.Configure(Profile, () => pressure);
+            }
+            else
+            {
+                root.AddComponent<HellRangedEnemyCombat>();
+                actor.Ranged = root.AddComponent<HellRangedEnemyBrain>();
+                HellEnemyKind kind = q.Kind == EnemyType.Shooter ? HellEnemyKind.Shooter :
+                                     q.Kind == EnemyType.Prefect ? HellEnemyKind.Prefect :
+                                     HellEnemyKind.Warden;
+                actor.Ranged.Initialize(kind, school, navigation, player, health,
+                                         projectileField, random.Next(1, int.MaxValue));
+                actor.Ranged.Configure(Profile, () => pressure);
+            }
+
+            actor.OnDamage = (amount, head) => OnEnemyDamaged(actor, amount, head);
+            actor.OnDeath = () => OnEnemyKilled(actor);
+            actor.Health.Damaged += actor.OnDamage;
+            actor.Health.Died += actor.OnDeath;
+            enemies.Add(actor);
+        }
+
+        private void OnEnemyDamaged(Combatant actor, float amount, bool headshot)
+        {
+            if (!active || actor == null) return;
+            actor.LastHeadshot = headshot;
+            if (!actor.FirstHit)
+            {
+                actor.FirstHit = true;
+                WakeNear(actor);
+            }
+        }
+
+        private void OnEnemyKilled(Combatant actor)
+        {
+            if (!active || actor == null) return;
+            kills++;
+            bool close = Vector3.Distance(actor.Root.transform.position,
+                                          player.transform.position) <= 2.7f;
+            if (actor.LastHeadshot) headshots++;
+            if (close)
+            {
+                closeKills++;
+                health.Heal(Profile.Heal);
+            }
+            if (Profile.PressureEnabled)
+                pressure = Mathf.Clamp(pressure - (close ? 8f : 4f), 0f, 100f);
+
+            combo = elapsed - lastKill <= (Profile.PressureEnabled ? 3f : 4f)
+                ? combo + 1 : 1;
+            lastKill = elapsed;
+            comboEnds = elapsed + (Profile.PressureEnabled ? 3f : 4f);
+            maxCombo = Mathf.Max(maxCombo, combo);
+            int baseScore = actor.Kind == EnemyType.Rusher ? 100 :
+                            actor.Kind == EnemyType.Shooter ? 140 :
+                            actor.Kind == EnemyType.Prefect ? 190 : 320;
+            score += Mathf.RoundToInt(baseScore *
+                         (1f + Mathf.Min(combo - 1, 7) * .22f) +
+                         (actor.LastHeadshot ? 45 : 0) + (close ? 55 : 0));
+        }
+
+        private void OnPlayerShot(HellShotResult shot)
+        {
+            if (!active || !Profile.PressureEnabled) return;
+            pressure = Mathf.Clamp(pressure + 2f, 0f, 100f);
+        }
+
+        private void OnPlayerDamaged(float amount, bool guarded)
+        {
+            if (active) damageTaken += amount;
+        }
+
+        private int HunterSlots => Mathf.Max(0, Profile.HunterCap - ActiveHunters);
+
+        private void WakeNear(Combatant actor)
+        {
+            var sleepers = new List<Combatant>();
+            foreach (Combatant candidate in enemies)
+                if (candidate != actor && candidate.Alive &&
+                    !candidate.Perception.AwakeToPlayer &&
+                    Vector3.Distance(candidate.Root.transform.position,
+                                     actor.Root.transform.position) <= Profile.WakeRadius)
+                    sleepers.Add(candidate);
+            sleepers.Sort((a, b) =>
+                Vector3.Distance(a.Root.transform.position, actor.Root.transform.position)
+                .CompareTo(Vector3.Distance(b.Root.transform.position, actor.Root.transform.position)));
+            int wanted = Profile.PressureEnabled
+                ? Profile.WakeMax : Profile.WakeMin + (random.NextDouble() < .58 ? 1 : 0);
+            int take = Mathf.Min(sleepers.Count,
+                Mathf.Min(Mathf.Clamp(wanted, Profile.WakeMin, Profile.WakeMax), HunterSlots));
+            for (int i = 0; i < take; i++)
+                Wake(sleepers[i], 1.5f);
+        }
+
+        private void Wake(Combatant actor, float scatter)
+        {
+            Vector3 position = player.transform.position +
+                new Vector3(((float)random.NextDouble() - .5f) * scatter,
+                            0f, ((float)random.NextDouble() - .5f) * scatter);
+            if (actor.Rusher != null) actor.Rusher.Alert(position);
+            else if (actor.Ranged != null) actor.Ranged.Alert(position);
+        }
+
+        private int WakeHunters(int count)
+        {
+            var sleepers = new List<Combatant>();
+            foreach (Combatant actor in enemies)
+                if (actor.Alive && !actor.Perception.AwakeToPlayer)
+                    sleepers.Add(actor);
+            sleepers.Sort((a, b) =>
+                Vector3.Distance(a.Root.transform.position, player.transform.position)
+                .CompareTo(Vector3.Distance(b.Root.transform.position, player.transform.position)));
+            int countToWake = Mathf.Min(count, Mathf.Min(sleepers.Count, HunterSlots));
+            for (int i = 0; i < countToWake; i++) Wake(sleepers[i], 1.8f);
+            return countToWake;
+        }
+
+        private void UpdatePressure(float dt)
+        {
+            if (!Profile.PressureEnabled)
+            {
+                pressure = 0f;
+                pressureTier = 0;
+                campPoint = player.transform.position;
+                campSeconds = 0f;
+                return;
+            }
+            int hunters = ActiveHunters;
+            if (hunters > 0)
+                pressure = Mathf.Clamp(pressure +
+                     dt * (1.5f + Mathf.Min(8, hunters) * .22f), 0f, 100f);
+            else
+                pressure = Mathf.Clamp(pressure - dt * 7f, 0f, 100f);
+
+            if (hunters > 0 && pressure > 25f)
+            {
+                if (Vector3.Distance(player.transform.position, campPoint) > 1.35f)
+                {
+                    campPoint = player.transform.position;
+                    campSeconds = 0f;
+                }
+                else
+                {
+                    campSeconds += dt;
+                    if (campSeconds >= 4.5f)
+                    {
+                        int awakened = WakeHunters(2);
+                        pressure = Mathf.Clamp(pressure + 15f, 0f, 100f);
+                        campPoint = player.transform.position;
+                        campSeconds = 0f;
+                        Debug.Log("HELL Pressure: PINNED - MOVE; +" + awakened + " hunters");
+                    }
+                }
+            }
+            else
+            {
+                campPoint = player.transform.position;
+                campSeconds = 0f;
+            }
+
+            int tier = pressure >= 85f ? 3 : pressure >= 65f ? 2 :
+                       pressure >= 35f ? 1 : 0;
+            if (tier > pressureTier)
+            {
+                for (int k = pressureTier + 1; k <= tier; k++)
+                    WakeHunters(k);
+            }
+            pressureTier = tier;
+        }
+
+        public void Finish(bool success)
+        {
+            if (!active) return;
+            active = false;
+            clear = success;
+            // Safe to stop enemy attacks now; never mutate the projectile
+            // collection here. If a projectile damaged the player this frame,
+            // its Update() loop must complete before any deferred shot cleanup.
+            foreach (Combatant actor in enemies)
+                if (actor.Alive)
+                {
+                    HellRusherCombat rusher = actor.Root.GetComponent<HellRusherCombat>();
+                    HellRangedEnemyCombat ranged = actor.Root.GetComponent<HellRangedEnemyCombat>();
+                    if (rusher != null) rusher.Cancel();
+                    if (ranged != null) ranged.Cancel();
+                    HellEnemyMovement mover = actor.Root.GetComponent<HellEnemyMovement>();
+                    if (mover != null) mover.Stop();
+                    actor.Root.SetActive(false);
+                }
+            if (weapon != null) weapon.SetActive(false);
+            if (dash != null) dash.Stop();
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            Debug.Log("HELL Run: " + (success ? "ALL QUIET" : "CONSUMED") +
+                      " / " + Profile.Name + " / KILLS " + kills +
+                      " / " + total + " / SCORE " + score + " / GRADE " + Grade);
+            Finished?.Invoke(success);
+        }
+
+        public void Clear()
+        {
+            active = false;
+            foreach (Combatant actor in enemies)
+            {
+                if (actor.Root == null) continue;
+                if (actor.Health != null)
+                {
+                    actor.Health.Damaged -= actor.OnDamage;
+                    actor.Health.Died -= actor.OnDeath;
+                }
+                actor.Root.SetActive(false);
+                Destroy(actor.Root);
+            }
+            enemies.Clear();
+            pending.Clear();
+            spawned = total = 0;
+            HasStarted = false;
+            clear = false;
+        }
+
+        private void OnDestroy()
+        {
+            Clear();
+            if (weapon != null) weapon.ShotFired -= OnPlayerShot;
+            if (health != null) health.Damaged -= OnPlayerDamaged;
+        }
+    }
+}
