@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 namespace TaninSokuJigoku
 {
     /// <summary>
-    /// Zero-manual-setup Phase 1-9 prototype entry point. Runs on the existing SampleScene
+    /// Zero-manual-setup Phase 1-9.5 prototype entry point. Runs on the existing SampleScene
     /// without changing its serialized YAML or the project's RenderPipeline assets.
     /// </summary>
     public sealed class HellGameBootstrap : MonoBehaviour
@@ -27,6 +27,8 @@ namespace TaninSokuJigoku
         private HellWeaponController weapon;
         private HellPracticeRange practice;
         private HellRevolverView revolverView;
+        private HellKillBurstFx killFx;
+        private HellCombatCameraShake cameraShake;
         private uint seed;
         private bool dead;
 
@@ -72,6 +74,10 @@ namespace TaninSokuJigoku
             health.ResetHealth(EasyHp);
             weapon = playerObject.AddComponent<HellWeaponController>();
             weapon.Initialize(player, school);
+            cameraShake = playerObject.AddComponent<HellCombatCameraShake>();
+            cameraShake.Initialize(player, weapon, health);
+            killFx = gameObject.AddComponent<HellKillBurstFx>();
+            killFx.Initialize(player.View);
             practice = gameObject.AddComponent<HellPracticeRange>();
             practice.Initialize(school, player);
             rushers = gameObject.AddComponent<HellRusherTrial>();
@@ -124,6 +130,8 @@ namespace TaninSokuJigoku
             if (rangedTrial != null) rangedTrial.Clear();
             if (run != null) run.Clear();
             if (enemyProjectiles != null) enemyProjectiles.Clear();
+            if (killFx != null) killFx.Clear();
+            if (cameraShake != null) cameraShake.ResetForRun();
             if (navigation != null) navigation.Release();
             if (geometry != null) geometry.Release();
 
@@ -147,6 +155,7 @@ namespace TaninSokuJigoku
                 if (wasFormalRun) run.StartRun(formalDifficulty);
             }
             if (revolverView != null) revolverView.ResetView();
+            if (cameraShake != null) cameraShake.ResetForRun();
             dead = false;
         }
 
@@ -154,6 +163,7 @@ namespace TaninSokuJigoku
         {
             // HTML finish() freezes player control for BOTH win and loss.
             if (won && player != null) player.SetAlive(false);
+            if (won && cameraShake != null) cameraShake.ResetForRun();
         }
 
         private void OnPlayerDied()
