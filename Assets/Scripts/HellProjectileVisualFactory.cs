@@ -20,6 +20,7 @@ namespace TaninSokuJigoku
             internal Transform Halo;
             internal Transform Core;
             internal Transform Tip;
+            internal Transform AimMarker;
             internal HellEnemyProjectileField.HellShotKind Kind;
             internal TrailRenderer ArcTrail;
             internal bool TrailStarted;
@@ -42,6 +43,7 @@ namespace TaninSokuJigoku
         private readonly Mesh sharedQuad;
         private readonly Material cyanGlow;
         private readonly Material amberGlow;
+        private readonly Material amberAimGlow;
         private readonly Material rubyGlow;
         private readonly Material railHalo;
         private readonly Material railCore;
@@ -59,6 +61,9 @@ namespace TaninSokuJigoku
             amberGlow = CreateMaterial("Warden amber energy glow",
                 MakeOrbTexture("Warden amber orb", new Color(.67f, .19f, .02f),
                                new Color(1f, .66f, .20f), new Color(1f, .99f, .79f)));
+            amberAimGlow = CreateMaterial("Amber held center aim highlight",
+                MakeOrbTexture("Amber centered aiming flare",new Color(.76f,.32f,.04f),
+                               new Color(1f,.82f,.31f),new Color(1f,1f,.94f)));
             rubyGlow = CreateMaterial("Rail bright red head",
                 MakeOrbTexture("Prefect rail head", new Color(.69f, .02f, .07f),
                                new Color(1f, .22f, .27f), new Color(1f, .93f, .82f)));
@@ -83,7 +88,8 @@ namespace TaninSokuJigoku
             bossRailCore.renderQueue = (int)RenderQueue.Transparent + 1;
         }
 
-        public Visual Create(HellEnemyProjectileField.HellShotKind kind, Transform parent)
+        public Visual Create(HellEnemyProjectileField.HellShotKind kind,
+                             Transform parent, bool centerAmber = false)
         {
             if (disposed) throw new ObjectDisposedException(nameof(HellProjectileVisualFactory));
             var root = new GameObject("FX - " + kind + " (visual only)");
@@ -107,6 +113,9 @@ namespace TaninSokuJigoku
                         ? bossGlow : cyanGlow;
                 visual.Halo = AddLayer(root.transform, "Soft radial halo", mat);
                 visual.Core = AddLayer(root.transform, "Luminous core", mat);
+                if(kind == HellEnemyProjectileField.HellShotKind.Warden && centerAmber)
+                    visual.AimMarker = AddLayer(root.transform,
+                        "Held center orb bright aiming marker", amberAimGlow);
                 if (kind == HellEnemyProjectileField.HellShotKind.Boss)
                 {
                     // Violet path trail follows only Boss ultimate bullets.
@@ -144,7 +153,10 @@ namespace TaninSokuJigoku
         }
 
         public void Place(Visual visual, Vector3 planarPosition,
-                          Vector3 planarVelocity, Camera view)
+                          Vector3 planarVelocity, Camera view,
+                          float amberHoldProgress = -1f,
+                          bool centerAmber = false,
+                          float releaseFlash = 0f)
         {
             if (visual == null || visual.Root == null) return;
             Vector3 head = new Vector3(planarPosition.x, ProjectileHeight, planarPosition.z);
@@ -173,13 +185,45 @@ namespace TaninSokuJigoku
                 // The soft halo is larger than the collision radius on purpose.
                 // It is non-interactive and cannot change hit detection.
                 float pulse = 1f + Mathf.Sin(Time.time * (heavy ? 9f : 13f)) * .045f;
-                SetLayer(visual.Halo, head, facing, (heavy ? .42f : .33f) * pulse,
-                         (heavy ? .42f : .33f) * pulse);
+                float haloSize = (heavy ? .42f : .33f) * pulse;
+                float coreSize = heavy ? .205f : .165f;
+                if (visual.Kind == HellEnemyProjectileField.HellShotKind.Warden)
+                {
+                    // Stationary volley visually charges before it launches.
+                    // All animation is cosmetic: neither projectile radius
+                    // nor collision timing change.
+                    float charge = amberHoldProgress >= 0f
+                        ? Mathf.Clamp01((amberHoldProgress - .65f) / .35f) : 0f;
+                    float flicker = .5f + .5f * Mathf.Sin(Time.time * 23f);
+                    if (amberHoldProgress >= 0f)
+                    {
+                        haloSize *= 1.08f + charge * (.20f + flicker * .18f);
+                        coreSize *= 1.04f + charge * (.18f + flicker * .20f);
+                    }
+                    if (releaseFlash > 0f)
+                    {
+                        haloSize *= 1f + releaseFlash * .45f;
+                        coreSize *= 1f + releaseFlash * .65f;
+                    }
+                }
+                SetLayer(visual.Halo, head, facing, haloSize, haloSize);
                 // Nudge the brighter core toward the camera so transparent
                 // layers have deterministic far-to-near sorting without Z-fight.
                 Vector3 bias = facing * Vector3.forward * .006f;
-                SetLayer(visual.Core, head + bias, facing, heavy ? .205f : .165f,
-                         heavy ? .205f : .165f);
+                SetLayer(visual.Core, head + bias, facing, coreSize, coreSize);
+                if (visual.AimMarker != null)
+                {
+                    float charge = amberHoldProgress >= 0f
+                        ? Mathf.Clamp01((amberHoldProgress - .65f)/.35f) : 0f;
+                    float markerSize = amberHoldProgress >= 0f
+                        ? .13f * (1f + charge*.4f +
+                          Mathf.Sin(Time.time*15f)*.13f)
+                        : .13f * Mathf.Clamp01(releaseFlash);
+                    visual.AimMarker.gameObject.SetActive(markerSize > .006f);
+                    if (markerSize > .006f)
+                        SetLayer(visual.AimMarker, head + bias * 2f,
+                                 facing, markerSize, markerSize);
+                }
                 return;
             }
 
