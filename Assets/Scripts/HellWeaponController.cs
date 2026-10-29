@@ -4,38 +4,57 @@ using UnityEngine.InputSystem;
 
 namespace TaninSokuJigoku
 {
+    public enum HellWeaponKind { Revolver, Shotgun }
+
     public struct HellShotResult
     {
+        public HellWeaponKind Weapon;
         public bool Manual;
         public bool HitTarget;
         public bool Headshot;
         public float Damage;
         public float WallDistance;
         public float SpreadDegrees;
+        public int PelletsHit;
         public Vector3 EndPoint;
     }
 
     /// <summary>
-    /// Phase 3 single-slot weapon controller. The firing cadence and accuracy
-    /// reproduce HTML fire() and revolverShotAngle(). A later weapon-selection
-    /// service can delegate to this component without changing damage receivers.
+    /// Phase 6 port of HTML choose(), fire(), revolverShotAngle() and the
+    /// Easy-only shotgun shell timer. All shots go through existing 3D
+    /// hitboxes and IHellDamageReceiver; no new enemy special cases.
     /// </summary>
     public sealed class HellWeaponController : MonoBehaviour
     {
         private HellPlayerMotor motor;
         private HellMapGenerator map;
         private HellShotRandom random;
-        private float lastShot = -1000f;
+        private float lastRevolver = -1000f;
+        private float lastShotgun = -1000f;
         private bool suppressedUntilRelease;
         private bool lockedLastFrame;
         private bool active;
+        private int shells = HellShotgunBallistics.Capacity;
+        private float shellRecharge;
+
+        public HellWeaponKind SelectedWeapon { get; private set; }
+        public int Shells => shells;
+        public int ShellCapacity => HellShotgunBallistics.Capacity;
+        public float ShellRechargeProgress => shells == ShellCapacity
+            ? 1f : Mathf.Clamp01(shellRecharge / HellShotgunBallistics.ShellRechargeSeconds);
+        public float ShellSecondsRemaining => shells == ShellCapacity
+            ? 0f : Mathf.Max(0f, HellShotgunBallistics.ShellRechargeSeconds - shellRecharge);
 
         public int ShotCount { get; private set; }
+        // As in HTML, each landed shotgun PELLET counts as a hit, but each
+        // trigger pull counts as one shot.
         public int HitCount { get; private set; }
         public int ManualShots { get; private set; }
         public int HeldShots { get; private set; }
         public HellShotResult LastShot { get; private set; }
+
         public event Action<HellShotResult> ShotFired;
+        public event Action<HellWeaponKind> WeaponChanged;
 
         public void Initialize(HellPlayerMotor playerMotor, HellMapGenerator world)
         {
@@ -47,18 +66,70 @@ namespace TaninSokuJigoku
         {
             map = world;
             random = new HellShotRandom(world.Seed);
-            lastShot = -1000f;
+            lastRevolver = lastShotgun = -1000f;
+            shells = HellShotgunBallistics.Capacity;
+            shellRecharge = 0f;
+            SelectedWeapon = HellWeaponKind.Revolver;
             ShotCount = HitCount = ManualShots = HeldShots = 0;
             LastShot = default;
             lockedLastFrame = false;
             suppressedUntilRelease = Mouse.current != null && Mouse.current.leftButton.isPressed;
             active = true;
+            WeaponChanged?.Invoke(SelectedWeapon);
         }
 
         public void SetActive(bool value)
         {
             active = value;
             if (!value) suppressedUntilRelease = true;
+        }
+
+        public void Select(HellWeaponKind weapon)
+        {
+            if (!active || SelectedWeapon == weapon) return;
+            SelectedWeapon = weapon;
+            WeaponChanged?.Invoke(weapon);
+        }
+
+        public void Toggle()
+        {
+            Select(SelectedWeapon == HellWeaponKind.Revolver
+                ? HellWeaponKind.Shotgun : HellWeaponKind.Revolver);
+        }
+
+        private void Update()
+        {
+            if (!active || motor == null || !motor.IsAlive) return;
+
+            // HTML reloads the shotgun even while the revolver is equipped.
+            if (shells < HellShotgunBallistics.Capacity)
+            {
+                shellRecharge += Time.deltaTime;
+                while (shellRecharge >= HellShotgunBallistics.ShellRechargeSeconds &&
+                       shells < HellShotgunBallistics.Capacity)
+                {
+                    shellRecharge -= HellShotgunBallistics.ShellRechargeSeconds;
+                    shells++;
+                }
+                if (shells >= HellShotgunBallistics.Capacity) shellRecharge = 0f;
+            }
+
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard != null)
+            {
+                if (keyboard.digit1Key.wasPressedThisFrame) Select(HellWeaponKind.Revolver);
+                if (keyboard.digit2Key.wasPressedThisFrame) Select(HellWeaponKind.Shotgun);
+            }
+
+            Mouse mouse = Mouse.current;
+            if (mouse == null || Cursor.lockState != CursorLockMode.Locked) return;
+            if (mouse.rightButton.wasPressedThisFrame) Toggle();
+
+            // Browser wheel down (deltaY>0) selects shotgun; Unity scroll.y
+            // is negative on wheel-down. Wheel up selects revolver.
+            float scroll = mouse.scroll.ReadValue().y;
+            if (scroll < -.1f) Select(HellWeaponKind.Shotgun);
+            else if (scroll > .1f) Select(HellWeaponKind.Revolver);
         }
 
         private void LateUpdate()
@@ -69,8 +140,6 @@ namespace TaninSokuJigoku
             bool held = mouse.leftButton.isPressed;
             bool locked = Cursor.lockState == CursorLockMode.Locked;
 
-            // The HTML uses the first click to request Pointer Lock, not to fire.
-            // Ignore any button press overlapping lock acquisition until released.
             if (!locked)
             {
                 if (held) suppressedUntilRelease = true;
@@ -78,36 +147,51 @@ namespace TaninSokuJigoku
                 return;
             }
 
+            // First click must lock, not fire, even if Unity grants lock
+            // before this same frame's weapon input.
             if (!lockedLastFrame && held) suppressedUntilRelease = true;
             lockedLastFrame = true;
-
             if (!held) suppressedUntilRelease = false;
             if (suppressedUntilRelease) return;
 
-            // HTML: pointerdown first calls fire(true), then updatePlayer()
-            // calls fire(false) while held. Cooldown blocks same-frame duplicate.
             if (mouse.leftButton.wasPressedThisFrame) TryFire(true);
             if (held) TryFire(false);
         }
 
-        private bool TryFire(bool manual)
+        private void TryFire(bool manual)
         {
             float time = Time.time;
-            float minInterval = 1f / HellRevolverBallistics.ShotsPerSecond(manual);
-            if (time - lastShot < minInterval) return false;
+            if (SelectedWeapon == HellWeaponKind.Revolver)
+            {
+                float interval = 1f / HellRevolverBallistics.ShotsPerSecond(manual);
+                if (time - lastRevolver < interval) return;
+                lastRevolver = time;
+                RecordTrigger(manual);
+                FireRevolver(manual);
+                return;
+            }
 
-            lastShot = time;
+            if (time - lastShotgun < HellShotgunBallistics.Cooldown || shells <= 0)
+                return;
+            lastShotgun = time;
+            if (shells == HellShotgunBallistics.Capacity) shellRecharge = 0f;
+            shells--;
+            RecordTrigger(manual);
+            FireShotgun(manual);
+        }
+
+        private void RecordTrigger(bool manual)
+        {
             ShotCount++;
             if (manual) ManualShots++; else HeldShots++;
+        }
 
-            // HTML raises player.pitch before trace(), not merely a viewmodel.
+        private void FireRevolver(bool manual)
+        {
             motor.ApplyRevolverKick();
-
-            // Important: the HTML calculates accuracy from the nearest WALL
-            // along the unswayed horizontal facing direction, even if a target
-            // is nearer and even if the view is pitched vertically.
             Transform view = motor.View.transform;
-            Vector3 horizontal = Vector3.ProjectOnPlane(motor.transform.forward, Vector3.up).normalized;
+            Vector3 horizontal = Vector3.ProjectOnPlane(
+                motor.transform.forward, Vector3.up).normalized;
             float wallDistance = map.WallRayDistance(view.position, horizontal,
                                                       HellRevolverBallistics.Range);
             float offset = HellRevolverBallistics.SpreadOffsetDegrees(
@@ -116,33 +200,87 @@ namespace TaninSokuJigoku
 
             HellShotResult result = new HellShotResult
             {
+                Weapon = HellWeaponKind.Revolver,
                 Manual = manual,
                 WallDistance = wallDistance,
                 SpreadDegrees = offset,
                 EndPoint = view.position + direction * HellRevolverBallistics.Range
             };
+            TracePellet(view.position, direction, HellRevolverBallistics.Range,
+                        HellRevolverBallistics.Damage, false, ref result);
+            LastShot = result;
+            ShotFired?.Invoke(result);
+        }
 
-            // Use the actual 3D scene for bullet occlusion and hitscan. Future
-            // enemies only need HellHitbox + IHellDamageReceiver.
-            if (Physics.Raycast(view.position, direction, out RaycastHit hit,
-                                HellRevolverBallistics.Range, Physics.DefaultRaycastLayers,
-                                QueryTriggerInteraction.Collide))
+        private void FireShotgun(bool manual)
+        {
+            motor.ApplyShotgunKick(); // HTML +.045 rad BEFORE tracing.
+            Transform view = motor.View.transform;
+            HellShotResult result = new HellShotResult
             {
-                result.EndPoint = hit.point;
-                HellHitbox hitbox = hit.collider.GetComponent<HellHitbox>();
-                if (hitbox != null &&
-                    hitbox.ApplyShot(HellRevolverBallistics.Damage, hit.point, out float damage))
-                {
-                    result.HitTarget = true;
-                    result.Headshot = hitbox.IsHead;
-                    result.Damage = damage;
-                    HitCount++;
-                }
+                Weapon = HellWeaponKind.Shotgun,
+                Manual = manual,
+                EndPoint = view.position + view.forward * HellShotgunBallistics.Range
+            };
+
+            for (int i = 0; i < HellShotgunBallistics.PelletCount; i++)
+            {
+                // HTML uses TWO independent uniform RNG draws per axis.
+                float yaw = (random.Next() + random.Next() - 1f) *
+                            HellShotgunBallistics.YawSpreadRadians;
+                float vertical = (random.Next() + random.Next() - 1f) *
+                                 HellShotgunBallistics.VerticalSpreadVirtualPixels;
+
+                // The HTML's 640x360 software renderer measures vertical spread
+                // in SCREEN pixels (target=H/2+vertical), not world angles.
+                // Convert those pixels using the original horizontal projection.
+                Vector3 yawDirection = Quaternion.AngleAxis(
+                    yaw * Mathf.Rad2Deg, Vector3.up) * view.forward;
+                Vector3 direction = (yawDirection -
+                    view.up * (vertical / HellShotgunBallistics.VirtualProjection)).normalized;
+
+                TracePellet(view.position, direction, HellShotgunBallistics.Range,
+                            HellShotgunBallistics.PelletDamage, true, ref result);
             }
 
             LastShot = result;
-            ShotFired?.Invoke(result);
-            return true;
+            ShotFired?.Invoke(result); // Once per blast, not eight times.
+        }
+
+        private void TracePellet(Vector3 origin, Vector3 direction, float maxDistance,
+                                 float baseDamage, bool shotgun, ref HellShotResult result)
+        {
+            if (!Physics.Raycast(origin, direction, out RaycastHit hit,
+                                 maxDistance, Physics.DefaultRaycastLayers,
+                                 QueryTriggerInteraction.Collide))
+                return;
+
+            result.EndPoint = hit.point;
+            HellHitbox hitbox = hit.collider.GetComponent<HellHitbox>();
+            if (hitbox == null) return;
+
+            float applied = baseDamage;
+            if (shotgun)
+            {
+                // HTML falloff: clamp(1-realDistance/24, .42, 1).
+                // Use the enemy CENTER (planar), not a head/body contact point.
+                Transform root = hit.collider.transform;
+                HellEnemyHealth enemy = hit.collider.GetComponentInParent<HellEnemyHealth>();
+                HellPracticeTarget dummy =
+                    enemy == null ? hit.collider.GetComponentInParent<HellPracticeTarget>() : null;
+                if (enemy != null) root = enemy.transform;
+                else if (dummy != null) root = dummy.transform;
+                Vector3 displacement = root.position - motor.transform.position;
+                displacement.y = 0f;
+                applied *= HellShotgunBallistics.Falloff(displacement.magnitude);
+            }
+
+            if (!hitbox.ApplyShot(applied, hit.point, out float damage)) return;
+            HitCount++;
+            result.PelletsHit++;
+            result.HitTarget = true;
+            result.Headshot |= hitbox.IsHead;
+            result.Damage += damage;
         }
     }
 }
