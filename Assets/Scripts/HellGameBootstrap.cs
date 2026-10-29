@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 namespace TaninSokuJigoku
 {
     /// <summary>
-    /// Zero-manual-setup Phase 1-9.5 prototype entry point. Runs on the existing SampleScene
+    /// Zero-manual-setup Phase 1-10 prototype entry point. Runs on the existing SampleScene
     /// without changing its serialized YAML or the project's RenderPipeline assets.
     /// </summary>
     public sealed class HellGameBootstrap : MonoBehaviour
@@ -29,6 +29,7 @@ namespace TaninSokuJigoku
         private HellRevolverView revolverView;
         private HellKillBurstFx killFx;
         private HellCombatCameraShake cameraShake;
+        private HellMiniMap miniMap;
         private uint seed;
         private bool dead;
 
@@ -90,11 +91,14 @@ namespace TaninSokuJigoku
             run.Initialize(school, navigation, player, health, weapon, dash,
                            enemyProjectiles, practice, rushers, rangedTrial);
             run.Finished += OnRunFinished;
+            miniMap = gameObject.AddComponent<HellMiniMap>();
+            miniMap.Initialize(school, player, health);
             revolverView = gameObject.AddComponent<HellRevolverView>();
             revolverView.Bind(weapon);
             gameObject.AddComponent<HellPrototypeHud>().Bind(
                 health, () => seed, () => school != null ? school.Size : DefaultMapSize,
-                () => dead, weapon, practice, rushers, rangedTrial, enemyProjectiles, dash, run);
+                () => dead, weapon, practice, rushers, rangedTrial,
+                enemyProjectiles, dash, run, miniMap);
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
@@ -117,6 +121,9 @@ namespace TaninSokuJigoku
             if (cameraShake != null) cameraShake.ResetForRun();
             dead = false;
             run.StartRun(mode);
+            // A formal run begins a new exploration record from spawn even
+            // when the debug playground used this exact generated map.
+            if (miniMap != null) miniMap.ResetForRun(school);
         }
 
         private void Restart(bool sameSeed)
@@ -149,6 +156,7 @@ namespace TaninSokuJigoku
             if (rushers != null) rushers.ResetForRun(school, navigation);
             if (enemyProjectiles != null) enemyProjectiles.ResetForRun(school);
             if (rangedTrial != null) rangedTrial.ResetForRun(school, navigation);
+            if (miniMap != null) miniMap.ResetForRun(school);
             if (run != null)
             {
                 // Critical: director's previous map/NavMesh was released above.
