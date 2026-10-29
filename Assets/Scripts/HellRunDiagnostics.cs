@@ -155,7 +155,19 @@ namespace TaninSokuJigoku
             if(dash!=null)log.Append(" dash=").Append(dash.Charges);
             if(projectiles!=null)
                 log.Append(" purpleArcs=").Append(projectiles.ActiveBossArcCount)
+                   .Append(" amberHolding=").Append(projectiles.DelayedAmberCount)
                    .Append(" activeEnemyBullets=").Append(projectiles.ActiveCount);
+            if(run!=null && run.HasStarted && run.Profile.HasBosses)
+            {
+                foreach(HellBossBrain boss in FindObjectsByType<HellBossBrain>(
+                            FindObjectsSortMode.None))
+                {
+                    if(boss == null || !boss.Alive)continue;
+                    log.Append(" | bossTactic=").Append(boss.CurrentTactic)
+                       .Append(" choices=").Append(boss.TacticalDecisions)
+                       .Append(" retreat=").Append(boss.RetreatCount);
+                }
+            }
             if(run!=null && run.HasStarted)
                 log.Append(" | ").Append(run.Profile.Name)
                    .Append(" spawned=").Append(run.Spawned)
