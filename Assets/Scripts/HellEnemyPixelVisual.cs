@@ -29,6 +29,7 @@ namespace TaninSokuJigoku
         private float width;
         private int lastPose = -1;
         private int lastTint = -1;
+        private bool lastShotFlash;
 
         private static Color32 C(int r, int g, int b) =>
             new Color32((byte)r, (byte)g, (byte)b, 255);
@@ -136,6 +137,7 @@ namespace TaninSokuJigoku
         {
             lastPose = pose;
             lastTint = tint;
+            lastShotFlash = combat != null && combat.ShotFlash > 0;
             Array.Clear(pixels, 0, pixels.Length);
             Color32 body = tint == 1 ? C(239, 229, 217) :
                            tint == 2 ? C(130, 155, 120) :
@@ -213,8 +215,8 @@ namespace TaninSokuJigoku
                     ? Mathf.Clamp(Mathf.CeilToInt(combat.MeleeProgress * 8f),1,8) : 0;
             int tint = health != null && health.HitFlash > 0 ? 1 :
                 health != null && health.RegenFlash > 0 ? 2 : 0;
-            if (pose != lastPose || tint != lastTint ||
-                (kind == HellEnemyKind.Prefect && combat != null && combat.ShotFlash > 0))
+            bool shootingFlash = combat != null && combat.ShotFlash > 0;
+            if (pose != lastPose || tint != lastTint || shootingFlash != lastShotFlash)
                 Redraw(pose, tint);
 
             // Same project(): h = proj / perp * .86 * type.scale;
