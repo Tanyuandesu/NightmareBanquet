@@ -42,6 +42,9 @@ namespace TaninSokuJigoku
 
         private readonly List<Combatant> enemies = new List<Combatant>();
         private readonly Queue<SpawnRequest> pending = new Queue<SpawnRequest>();
+        // Only floors reachable from the player's spawn can hold formal
+        // enemies. This guards against rare disconnected generated rooms.
+        private readonly List<Vector3> reachableSpawnFloors = new List<Vector3>();
         private HellMapGenerator school;
         private HellRuntimeNavigation navigation;
         private HellPlayerMotor player;
@@ -284,9 +287,8 @@ namespace TaninSokuJigoku
             while (deck.Count < count) deck.Add(EnemyType.Rusher);
             Shuffle(deck);
 
-            var floor = new List<Vector3>();
-            foreach (Vector2Int cell in school.WalkableCells)
-                floor.Add(HellMapGenerator.CellCenter(cell.x, cell.y));
+            BuildReachableSpawnFloors();
+            var floor = new List<Vector3>(reachableSpawnFloors);
             Shuffle(floor);
             var used = new List<Vector3>();
             int index = 0;
@@ -309,6 +311,44 @@ namespace TaninSokuJigoku
                     Position = floor[random.Next(floor.Count)],
                     Kind = deck[index++]
                 });
+        }
+
+        /// <summary>
+        /// Select only cells connected to player spawn in the authoritative
+        /// grid. Isolated floor cells would otherwise receive enemies that a
+        /// player can never reach, preventing ALL QUIET indefinitely.
+        /// This does not modify the generated map or its Seed.
+        /// </summary>
+        private void BuildReachableSpawnFloors()
+        {
+            reachableSpawnFloors.Clear();
+            int size=school.Size;
+            int x=Mathf.FloorToInt(school.PlayerSpawn.x/HellWorldScale.Cell);
+            int y=Mathf.FloorToInt(-school.PlayerSpawn.z/HellWorldScale.Cell);
+            if(school.IsWall(x,y))
+            {
+                Debug.LogError("HELL Run: spawn cell is not walkable.");
+                return;
+            }
+            var visited=new bool[size*size];
+            var queue=new Queue<Vector2Int>();
+            queue.Enqueue(new Vector2Int(x,y));
+            visited[y*size+x]=true;
+            int[] dx={1,-1,0,0},dy={0,0,1,-1};
+            while(queue.Count>0)
+            {
+                Vector2Int cell=queue.Dequeue();
+                reachableSpawnFloors.Add(
+                    HellMapGenerator.CellCenter(cell.x,cell.y));
+                for(int k=0;k<4;k++)
+                {
+                    int nx=cell.x+dx[k],ny=cell.y+dy[k];
+                    if(nx<0||ny<0||nx>=size||ny>=size||
+                       school.IsWall(nx,ny)||visited[ny*size+nx])continue;
+                    visited[ny*size+nx]=true;
+                    queue.Enqueue(new Vector2Int(nx,ny));
+                }
+            }
         }
 
         private void Shuffle<T>(List<T> items)
@@ -371,9 +411,7 @@ namespace TaninSokuJigoku
                 // an enemy whose random floor center is too far from NavMesh.
                 // Original position may miss a narrow path. Test other
                 // walkable cells before reporting a failed spawn.
-                var all = new List<Vector3>();
-                foreach (Vector2Int cell in school.WalkableCells)
-                    all.Add(HellMapGenerator.CellCenter(cell.x, cell.y));
+                var all = new List<Vector3>(reachableSpawnFloors);
                 Shuffle(all);
                 bool placed = false;
                 for (int i = 0; i < all.Count; i++)
@@ -669,6 +707,7 @@ namespace TaninSokuJigoku
             }
             enemies.Clear();
             pending.Clear();
+            reachableSpawnFloors.Clear();
             spawned = total = 0;
             spawnRetries = 0;
             HasStarted = false;
