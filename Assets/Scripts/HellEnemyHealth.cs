@@ -17,6 +17,18 @@ namespace TaninSokuJigoku
         public float LastHitTime { get; private set; }
         public float RegenFlash { get; private set; }
         public float HitFlash { get; private set; }
+        private float regenDelay = HellEnemyTuning.EasyRegenDelay;
+        private float regenRate = HellEnemyTuning.EasyRegenPerSecond;
+
+        public void Configure(HellRunProfile profile)
+        {
+            // Initialize() has already set Easy HP in the F5/F6 path.
+            float ratio = MaxHp > 0f ? Hp / MaxHp : 1f;
+            MaxHp = Mathf.RoundToInt(MaxHp * (profile.EnemyHp / 1.28f));
+            Hp = MaxHp * ratio;
+            regenDelay = profile.RegenDelay;
+            regenRate = profile.RegenRate;
+        }
 
         public void Initialize(float maximum)
         {
@@ -42,8 +54,8 @@ namespace TaninSokuJigoku
             HitFlash = Mathf.Max(0, HitFlash - Time.deltaTime);
             RegenFlash = Mathf.Max(0, RegenFlash - Time.deltaTime);
             if (!Alive || Hp >= MaxHp) return;
-            if (Time.time - LastHitTime < HellEnemyTuning.EasyRegenDelay) return;
-            Hp = Mathf.Min(MaxHp, Hp + MaxHp * HellEnemyTuning.EasyRegenPerSecond * Time.deltaTime);
+            if (Time.time - LastHitTime < regenDelay) return;
+            Hp = Mathf.Min(MaxHp, Hp + MaxHp * regenRate * Time.deltaTime);
             RegenFlash = .2f;
         }
     }
