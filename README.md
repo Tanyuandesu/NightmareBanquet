@@ -2,7 +2,7 @@
 
 This is the Unity migration of the verified HTML prototype **tanin_fps_work_v7_4_revolver_restart_crashfix.html**. The HTML file remains the authoritative behavioral reference. Avoid importing mechanics from the V7.5 pathfinding experiment.
 
-## Current milestone: Phase 11 — spawn safety and runtime QA (pending Unity playtest)
+## Current milestone: Phase 12 — title, difficulty, pause and return flow (pending Unity playtest)
 
 - Unity **6000.0.61f1**, URP 17.0.4, Input System 1.14.2, AI Navigation 2.0.9.
 - **Open Assets/Scenes/SampleScene.unity and press Play.** The bootstrap creates the whole temporary world at runtime. No scene setup, prefabs, imported art, or Inspector wiring is required.
@@ -23,6 +23,26 @@ The previous oversized 3D block-built humanoid was removed. `HellRusherVisual.cs
 - Temporary damage/regen tint and eight-stage wind-up arms are driven from the same events as the original test enemy. The HTML-style overhead STRIKE warning and wounded HP bar are drawn separately from the sprite to avoid making the character itself bigger.
 - Compare the same seed at 16:9 to the original HTML prototype. Rectangles/colors and nominal projection are directly ported; subtle perspective and near-camera clamp differences between a 2D software renderer and Unity's 3D camera still require an Editor visual check.
 - Only `HellRusherVisual.cs` was changed for this visual revision.
+
+## Phase 12: real title screen, difficulty selection, pause and return to title
+
+The game now opens to a **real title menu** rather than the always-live F4/F5/F6 test lobby. It does not require a new Unity scene, UI prefab or imported textures: `HellGameMenu.cs` draws a dark red/black 640×360-scaled title UI and a temporary procedural pixel-art abandoned-school corridor background. This is the first **functional** title design; final art and localization can be substituted later.
+
+### Screen flow
+
+- **TITLE**: view `他人即地獄 / OTHERS ARE HELL`, choose **EASY** (default 30), **NORMAL** (default 36) or **HARD** (36 including 2 purple Bosses). Click a difficulty and **BEGIN**, or press 1/2/3 and ENTER. Normal is selected by default. Displays enemy count/HP information and offers F3 SETTINGS and **TEST RANGE** as a separate explicit QA entry.
+- **PLAYING**: full combat HUD, gun silhouette, F3 options, M minimap, F10 diagnostics, Esc pause, and the legacy R/T/F7/F8/F9 direct debug shortcuts remain usable.
+- **PAUSED**: **Esc** opens a real pause overlay with **RESUME**, **F3 SETTINGS**, **RESTART / NEW SEED**, and **RETURN TO TITLE**. World clock is stopped (`Time.timeScale=0`), player/enemy/projectile updates are guarded, mouse is unlocked, and all movement/attacks/other debug hotkeys are blocked. Esc again resumes. Click into Game View after resuming to capture the mouse; first capture click is not an attack.
+- **RESULTS**: on victory (**ALL QUIET**) or death (**CONSUMED**), the run is frozen, score/grade/kills are displayed, and the player can **RETRY / NEW SEED** or **RETURN TO TITLE**. **R** retries on a fresh seed and **T** retries on the same seed. Debug-range death uses a separate `TEST CONSUMED` result view and offers debug replay.
+- **BACK TO TITLE**: the production director, optional debug trials, projectiles, transient kill flashes and camera shake are cleared, player is returned to spawn and disarmed/disabled, fog is reset and mouse is released. The next BEGIN rebuilds a fresh map, full HP/ammo/Dash and one clean enemy queue for the chosen difficulty. Hard Bosses and live blink decoys from a previous run do not carry over.
+
+The `HellGameFlow` state machine explicitly separates `Title`, `Playing`, `Paused`, and `Results` to avoid the previous ambiguous "always in-game" behavior. F3 is reused from Title/Pause and retains the previous time scale when closed; applying F3 changes **does not accidentally resume** a paused run or launch a new game from Title. The menu's state transition code does not alter weapon ballistics, enemy stats or procedural map generation.
+
+**Unity Editor regression plan:** [docs/PHASE12_MENU_TEST_PLAN.md](docs/PHASE12_MENU_TEST_PLAN.md) (20 smoke cases including Esc, F3, debug range, Bosses, R/T, death, victory and 15 repeated return-to-title cycles).
+
+**Verification limit:** changes were written and checked via GitHub source inspection. Actual compile, button hitboxes and final visual presentation have **not yet been Play-tested in Unity Editor**.
+
+---
 
 ## Phase 11: first full-run stability and QA pass
 
