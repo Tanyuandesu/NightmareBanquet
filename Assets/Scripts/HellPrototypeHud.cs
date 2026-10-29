@@ -73,7 +73,9 @@ namespace TaninSokuJigoku
             GUI.color = new Color(0.025f, .027f, .03f, .9f);
             GUI.Box(new Rect(11, 11, 330, 244), GUIContent.none);
             GUI.color = before;
-            GUI.Label(new Rect(20, 17, 310, 22), "EASY    HP " +
+            string difficultyName = run != null && run.HasStarted
+                ? run.Profile.Name : "EASY · DEBUG";
+            GUI.Label(new Rect(20, 17, 310, 22), difficultyName + "    HP " +
                       Mathf.CeilToInt(health.CurrentHp) + " / " + Mathf.CeilToInt(health.MaxHp), text);
 
             float ratio = Mathf.Clamp01(health.CurrentHp / health.MaxHp);
@@ -160,7 +162,52 @@ namespace TaninSokuJigoku
 
             // Keep the bottom-center area clear for shotgunAmmoUI(),
             // which follows the gun's recoil at X=center+35 in the HTML.
-            const string help = "LMB FIRE · RMB SWITCH · SHIFT DASH\nF4-6 TEST · R/T RESTART · ESC";
+            // Phase 7 formal run counters are separate from the F4-F6 debug
+            // targets, so test kills can never count toward ALL QUIET.
+            if (run != null && run.HasStarted)
+            {
+                float rightX = Mathf.Max(10f, Screen.width - 325f);
+                GUI.color = new Color(.025f, .027f, .03f, .89f);
+                GUI.Box(new Rect(rightX, 12f, 313f,
+                                  run.Profile.PressureEnabled ? 152f : 116f),
+                        GUIContent.none);
+                GUI.color = before;
+                GUI.Label(new Rect(rightX + 10f, 19f, 292f, 22f),
+                          run.Profile.Name + "  ·  " +
+                          (run.IsFinished ? (run.Won ? "ALL QUIET" : "CONSUMED") : "HUNT"),
+                          text);
+                GUI.Label(new Rect(rightX + 10f, 47f, 295f, 18f),
+                          "REMAINING " + run.Remaining + " / " + run.Total +
+                          "   SPAWNED " + run.Spawned, small);
+                GUI.Label(new Rect(rightX + 10f, 67f, 295f, 19f),
+                          "KILLS " + run.Kills + "   SCORE " + run.Score +
+                          "   COMBO ×" + Mathf.Max(1, run.Combo), small);
+                GUI.Label(new Rect(rightX + 10f, 88f, 295f, 18f),
+                          "TIME " + Mathf.FloorToInt(run.TimeElapsed / 60f).ToString("00") +
+                          ":" + Mathf.FloorToInt(run.TimeElapsed % 60f).ToString("00") +
+                          "   HEAD " + run.Headshots, small);
+
+                if (run.Profile.PressureEnabled)
+                {
+                    GUI.Label(new Rect(rightX + 10f, 108f, 280f, 17f),
+                              "PRESSURE " + run.Pressure.ToString("F0") + "%  " +
+                              run.PressureState + "   HUNTERS " + run.ActiveHunters,
+                              small);
+                    GUI.color = new Color(.22f, .15f, .15f, 1f);
+                    GUI.DrawTexture(new Rect(rightX + 10f, 132f, 288f, 9f),
+                                    Texture2D.whiteTexture);
+                    GUI.color = run.Pressure >= 85f
+                        ? new Color(.90f, .15f, .21f)
+                        : run.Pressure >= 65f ? new Color(.84f, .39f, .28f)
+                        : new Color(.76f, .52f, .31f);
+                    GUI.DrawTexture(new Rect(rightX + 10f, 132f,
+                                    288f * Mathf.Clamp01(run.Pressure / 100f), 9f),
+                                    Texture2D.whiteTexture);
+                    GUI.color = before;
+                }
+            }
+
+            const string help = "F7 EASY RUN · F8 NORMAL RUN · F4-F6 TEST\nR NEW · T SAME · RMB SWITCH · SHIFT DASH";
             GUI.Label(new Rect(16, Screen.height - 45,
                                Mathf.Max(100f, Screen.width * .43f), 40f), help, small);
 
@@ -175,7 +222,42 @@ namespace TaninSokuJigoku
                                 Texture2D.whiteTexture);
                 GUI.color = before;
             }
-            if (!isDead())
+            if (run != null && run.IsFinished)
+            {
+                GUI.color = new Color(.045f, .015f, .02f, .94f);
+                GUI.Box(new Rect(Screen.width / 2f - 230f,
+                                 Screen.height / 2f - 112f, 460f, 225f),
+                        GUIContent.none);
+                GUI.color = before;
+                GUIStyle center = new GUIStyle(text)
+                {
+                    alignment = TextAnchor.MiddleCenter, fontSize = 24
+                };
+                center.normal.textColor = run.Won
+                    ? new Color32(225, 218, 207, 255)
+                    : new Color32(181, 53, 62, 255);
+                GUI.Label(new Rect(Screen.width / 2f - 215f,
+                                   Screen.height / 2f - 94f, 430f, 37f),
+                          run.Won ? "ALL QUIET" : "CONSUMED", center);
+                center.fontSize = 17;
+                GUI.Label(new Rect(Screen.width / 2f - 215f,
+                                   Screen.height / 2f - 54f, 430f, 26f),
+                          "GRADE " + run.Grade + "  ·  SCORE " + run.Score, center);
+                center.fontSize = 13;
+                GUI.Label(new Rect(Screen.width / 2f - 215f,
+                                   Screen.height / 2f - 20f, 430f, 22f),
+                          run.Profile.Name + "  ·  KILLS " + run.Kills +
+                          "/" + run.Total + "  ·  HEAD " + run.Headshots +
+                          "  ·  CLOSE " + run.CloseKills, center);
+                GUI.Label(new Rect(Screen.width / 2f - 215f,
+                                   Screen.height / 2f + 12f, 430f, 23f),
+                          "MAX COMBO ×" + run.MaxCombo +
+                          "    DAMAGE TAKEN " + run.DamageTaken.ToString("F0"), center);
+                GUI.Label(new Rect(Screen.width / 2f - 215f,
+                                   Screen.height / 2f + 62f, 430f, 30f),
+                          "R NEW SEED    T SAME SEED    F7/F8 CHANGE MODE", center);
+            }
+            else if (!isDead())
             {
                 GUIStyle crosshair = new GUIStyle(text) { alignment = TextAnchor.MiddleCenter, fontSize = 19 };
                 crosshair.normal.textColor = Color.white;
