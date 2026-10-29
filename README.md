@@ -2,7 +2,7 @@
 
 This is the Unity migration of the verified HTML prototype **tanin_fps_work_v7_4_revolver_restart_crashfix.html**. The HTML file remains the authoritative behavioral reference. Avoid importing mechanics from the V7.5 pathfinding experiment.
 
-## Current milestone: Phase 5.5 — procedural glowing projectiles (pending Unity playtest)
+## Current milestone: Phase 6 — Shotgun + Dash (pending Unity playtest)
 
 - Unity **6000.0.61f1**, URP 17.0.4, Input System 1.14.2, AI Navigation 2.0.9.
 - **Open Assets/Scenes/SampleScene.unity and press Play.** The bootstrap creates the whole temporary world at runtime. No scene setup, prefabs, imported art, or Inspector wiring is required.
@@ -23,6 +23,57 @@ The previous oversized 3D block-built humanoid was removed. `HellRusherVisual.cs
 - Temporary damage/regen tint and eight-stage wind-up arms are driven from the same events as the original test enemy. The HTML-style overhead STRIKE warning and wounded HP bar are drawn separately from the sprite to avoid making the character itself bigger.
 - Compare the same seed at 16:9 to the original HTML prototype. Rectangles/colors and nominal projection are directly ported; subtle perspective and near-camera clamp differences between a 2D software renderer and Unity's 3D camera still require an Editor visual check.
 - Only `HellRusherVisual.cs` was changed for this visual revision.
+
+## Phase 6: Shotgun, weapon switching, and Dash (Easy profile)
+
+**Existing Phase 3 revolver and Phase 4-5 F4/F5/F6 trials remain available.**
+`HellWeaponController` now owns two independent firing cooldowns and shotgun
+autoloader state. `HellPlayerDash` owns charges, movement window and damage
+reduction timer; `HellPlayerMotor` passes dash displacement into the SAME
+CharacterController wall-collision sweep as regular motion.
+
+| Behavior | v7.4 HTML Easy baseline | Current Unity port |
+| --- | --- | --- |
+| Switch weapons | Right-click toggle, 1/2, wheel up/down | Same |
+| Revolver | 44 damage, infinite ammo, 4 tap/sec / 2.8 hold/sec | Existing behavior retained |
+| Shotgun trigger | 8 pellets, 16 base damage/pellet | 8 3D rays fired per trigger, one shell used |
+| Shotgun range & falloff | 14 cells; clamp(1 − planar enemy range/24, .42, 1) | Same |
+| Shotgun spread | (rng+rng−1) × .09 radians horizontally, (rng+rng−1) × 38 virtual pixels vertically | Same distribution/virtual 640×360 screen projection, translated to 3D camera rays |
+| Shotgun headshot | ×1.8 | Shared HellHitbox ×1.8 |
+| Shotgun cooldown | .62 seconds | Separate from revolver cooldown |
+| Shotgun capacity / reload | 3 shells; one auto-loaded every 2.2 sec on Easy, even while revolver equipped | Same; restarts full |
+| Shotgun recoil | +.045 rad before tracing | Same pitch kick in HellPlayerMotor |
+| Dash activation | Left/Right Shift once (no key repeat) | Same |
+| Dash charges/recharge | 2 charges, 1.1 sec per charge Easy | Same |
+| Dash motion | .18 sec at 13.5 cells/sec, diagonal normalized, no movement input → forward | Same; collision via CharacterController |
+| Dash guard | .26 sec after activation, 90% reduction of ALL player damage | Same; HellPlayerHealth handles shared damage reduction |
+
+The HTML trace() selects the target using 2D projection and software raycast; this
+Unity stage uses physical 3D rays against the existing trigger hitboxes, so the
+**mechanics, distributions, and numbers** match but exact hit counts at
+particular silhouette edges are not bit-for-bit identical. Each shotgun shot is
+one `ShotFired` event for view recoil/muzzle flash, but up to eight independent
+hitbox damage events. `HellShotResult.Damage` sums all landed pellets.
+
+### Phase 6 acceptance checks
+
+1. Pull on GitHub, open `Assets/Scenes/SampleScene.unity` and Play. Verify existing **LMB revolver** still hits F4 targets and F5/F6 enemies; first click should only lock the cursor.
+2. **RMB** toggles between Revolver/Shotgun; **1** and **2** select directly. Mouse wheel up selects revolver, down selects shotgun. The first right-click while unlocked should also request mouse lock.
+3. With Shotgun selected, F4 dummy or F5/F6 enemies: one click launches **eight hitscan pellets** at once, visibly kicks the camera upward and consumes **one of three shells**. Hit counter counts landed pellets, while shot counter counts trigger pulls; HUD reports total damage of a blast.
+4. Shoot all three shells: empty gun cannot damage until the next shell recharges. **2.2 sec per shell** auto-loading continues even after switching back to the Revolver. Firing from a full gun resets the recharge progress; firing another partially loaded shell does not.
+5. **Hold fire**: shotgun fires no faster than one blast per .62s; revolver retains its 4/s tap and 2.8/s hold rules.
+6. **Shift** with WASD dashes in the input direction; Shift alone dashes forward. The dash moves ~2.43 cells on unobstructed floor over .18s; walls stop it. Charges start at two and recharge individually at **1.1 sec** each.
+7. Against F5 Rusher and F6 projectiles, use Dash shortly before damage. HP loss should be **10% of ordinary damage** within .26 seconds. After the guard expires, damage should be normal. HUD reports guard and cyan flash on protected hits.
+8. Die while holding the trigger or mid-dash, then press **R** or **T**. Weapon goes back to Revolver, shells = 3, Dash charges = 2, no guard/stale movement remains. Repeat to check Console and no resumed dash or double-shots.
+9. Retest **F6 projectile FX** after switching/dashing; the previous glowing orbs and red rail beam must remain unchanged.
+
+**Phase 6 remains Easy-only**. Formal Normal/Hard profiles, Pressure, win
+conditions, 30/36-enemy spawn deck, score/combo and Boss are later phases.
+Shotgun spread is deterministic within the Unity run's own shot RNG stream;
+exact random draw order against HTML's shared enemy/map RNG is still pending.
+Unity Editor playtest is required to validate interaction and 3D hit accuracy.
+
+---
 
 ## Phase 5.5: no-cube projectile visual pass (awaiting Unity Play verification)
 
@@ -113,6 +164,8 @@ The box-shaped F6 projectiles have been replaced by runtime-generated luminous e
 | First left click Game view | Locks mouse for FPS look; does not fire until mouse is released and clicked again |
 | W / A / S / D | Move (normalized diagonals) |
 | Mouse | FPS yaw / pitch |
+| RMB / 1 / 2 / mouse wheel | Toggle or select weapon (Revolver/Shotgun) |
+| Shift | Directional Dash (two charges, auto-recharge) |
 | Left click / hold after locking | Revolver manual / 70%-speed held firing |
 | F4 | Create or remove stationary test targets (none by default) |
 | F5 | Toggle a 3-Rusher active combat trial (none by default) |
