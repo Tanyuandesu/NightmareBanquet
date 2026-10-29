@@ -44,6 +44,14 @@ namespace TaninSokuJigoku
         private Vector3 aimDirection, lockedTarget, previousPosition;
         private Vector3 previousPlayerPosition, playerVelocity;
         private bool firstHit;
+        // Adaptive-but-readable combat: range, player strafe speed and
+        // recent attack history drive selection, not consecutive RNG rolls.
+        private enum Tactic { None, PurpleWings, AmberDelay, BlueLead, RailLock, Melee }
+        private Tactic lastTactic = Tactic.None;
+        private Tactic priorTactic = Tactic.None;
+        private int decisions;
+        public string CurrentTactic => lastTactic.ToString();
+        public int TacticalDecisions => decisions;
         // Odd fan sizes alternate which wing carries the extra projectile.
         // This keeps repeated purple barrages symmetrical over time.
         private bool extraFanBulletOnRight;
@@ -81,6 +89,8 @@ namespace TaninSokuJigoku
             projectiles=shots;createDecoy=decoy;rng=new System.Random(seed);
             firstHit=false;side=rng.Next(2)==0?-1:1;
             extraFanBulletOnRight=false;
+            lastTactic=priorTactic=Tactic.None;
+            decisions=0;
             previousPosition=transform.position;
             previousPlayerPosition=player.position;
             health=GetComponent<HellEnemyHealth>();
@@ -188,15 +198,7 @@ namespace TaninSokuJigoku
             {
                 TickRetreat(dt,distance,travel);
                 if(perception.PlayerVisible&&cooldown<=0)
-                {
-                    if(burstCooldown<=0f)
-                    {
-                        Fan(7,.82f,2.3f,Damage(.28f));
-                        burstCooldown=(1.15f/.12625f)*Cadence;
-                        cooldown=.72f*Cadence;
-                    }
-                    else OrdinaryShot(distance<7f);
-                }
+                    ChooseAttack(distance, true);
                 return;
             }
 
@@ -208,11 +210,12 @@ namespace TaninSokuJigoku
                 return;
             }
 
-            if(strafeTime>0f&&distance>1.1f)
-            {
+            // Previously this branch RETURNED and suppressed every attack
+            // for up to 1.2s after taking damage. Keep evasive movement,
+            // but continue selecting and firing attacks in the same frame.
+            bool evasive=strafeTime>0f&&distance>1.1f;
+            if(evasive && perception.PlayerVisible)
                 movement.Strafe(player.position,CurrentSpeed*1.2f,side);
-                return;
-            }
             if(!perception.PlayerVisible)
             {
                 movement.Pursue(perception.LastKnownPosition,CurrentSpeed);
@@ -222,59 +225,137 @@ namespace TaninSokuJigoku
             if(distance<1.25f)
             {
                 movement.Stop();
-                if(cooldown<=0f)StartMelee();
+                if(cooldown<=0f)ChooseAttack(distance, false);
                 return;
             }
             if(distance<4.8f)
             {
-                if(cooldown<=0f)
+                if(cooldown<=0f)ChooseAttack(distance,false);
+                if(!evasive)RetreatFromPlayer(CurrentSpeed*.62f);
+                return;
+            }
+            if(distance<9.5f)
+            {
+                if(cooldown<=0f)ChooseAttack(distance,false);
+                if(!evasive)movement.Strafe(player.position,CurrentSpeed*.72f,side);
+                return;
+            }
+            if(distance<20f)
+            {
+                if(cooldown<=0f)ChooseAttack(distance,false);
+                if(!evasive)
                 {
-                    if(burstCooldown<=0f)
+                    if(distance<12f)RetreatFromPlayer(CurrentSpeed*.55f);
+                    else if(distance>16f)movement.Pursue(player.position,CurrentSpeed*.7f);
+                    else movement.Strafe(player.position,CurrentSpeed*.55f,side);
+                }
+                return;
+            }
+            movement.Pursue(player.position,CurrentSpeed);
+        }
+
+        /// <summary>
+        /// Readable tactical pressure rather than simply boosting damage:
+        ///  - Purple curved wings deny predictable lateral escape routes.
+        ///  - Staggered amber bullets punish repeated direction changes.
+        ///  - Blue lead shots pressure continuous motion.
+        ///  - Telegraphed Rail targets stationary/distant players.
+        /// Recent-attack penalties prevent identical spam loops. All attacks
+        /// still obey existing cooldowns, line of sight and Boss windups.
+        /// </summary>
+        private void ChooseAttack(float distance,bool retreat)
+        {
+            if(player==null||projectiles==null||playerHealth==null||
+               playerHealth.IsDead||!perception.PlayerVisible)return;
+            if(!retreat&&distance<1.25f)
+            {
+                StartMelee();
+                Remember(Tactic.Melee);
+                return;
+            }
+
+            Vector3 forward=TowardPlayer();
+            Vector3 velocity=playerVelocity;velocity.y=0f;
+            float speed=velocity.magnitude;
+            float lateral=Mathf.Abs(Vector3.Cross(forward,velocity).y);
+            float approaching=-Vector3.Dot(forward,velocity);
+            float standStill=Mathf.Clamp01((1.5f-speed)/1.5f);
+            float evade=Mathf.Clamp01(lateral/3f);
+            float closing=Mathf.Clamp01(approaching/3f);
+
+            float purple=(burstCooldown<=0f?2.25f:-1000f)
+                +evade*1.2f+(distance<9.5f?.55f:0f);
+            float amber=1.35f+closing*.95f+evade*.75f+
+                        (distance<8.5f?.65f:0f);
+            float blue=1.20f+Mathf.Clamp01(speed/3f)*.85f+
+                       (distance>=9f?.55f:0f);
+            float rail=distance>=6.5f&&!retreat?
+                       1.15f+standStill*1.55f+(distance>11f?.65f:0f)
+                       :-1000f;
+
+            // A hard Boss constructs combinations instead of repeating the
+            // highest-scoring choice forever. Purple -> amber/blue catches
+            // dodges; amber -> rail punishes standing still to wait it out.
+            if(lastTactic==Tactic.PurpleWings){purple-=2f;amber+=1.05f;}
+            if(lastTactic==Tactic.AmberDelay){amber-=1.45f;rail+=.65f;blue+=.5f;}
+            if(lastTactic==Tactic.BlueLead){blue-=1.2f;purple+=.75f;}
+            if(lastTactic==Tactic.RailLock){rail-=2.25f;purple+=.6f;amber+=.65f;}
+            if(priorTactic==Tactic.PurpleWings)purple-=.3f;
+            if(priorTactic==Tactic.AmberDelay)amber-=.3f;
+
+            // Low, seeded tie-break variation, no new hit probability or
+            // omniscient aim through school walls.
+            purple+=Next()*.18f;
+            amber+=Next()*.18f;
+            blue+=Next()*.18f;
+            rail+=Next()*.18f;
+
+            Tactic selection=Tactic.PurpleWings;
+            float highest=purple;
+            if(amber>highest){selection=Tactic.AmberDelay;highest=amber;}
+            if(blue>highest){selection=Tactic.BlueLead;highest=blue;}
+            if(rail>highest)selection=Tactic.RailLock;
+            Remember(selection);
+            switch(selection)
+            {
+                case Tactic.PurpleWings:
+                    if(retreat)
+                    {
+                        Fan(7,.82f,2.3f,Damage(.28f));
+                        burstCooldown=(1.15f/.12625f)*Cadence;
+                        cooldown=.72f*Cadence;
+                    }
+                    else if(distance<4.8f)
                     {
                         Fan(9,1.05f,2.55f,Damage(.24f));
                         burstCooldown=(1.05f/.12625f)*Cadence;
                         cooldown=.72f*Cadence;
                     }
-                    else OrdinaryShot(true);
-                }
-                RetreatFromPlayer(CurrentSpeed*.62f);
-                return;
-            }
-            if(distance<9.5f)
-            {
-                if(cooldown<=0f)
-                {
-                    if(burstCooldown<=0f)
+                    else if(distance<9.5f)
                     {
                         Fan(7,.72f,2.75f,Damage(.24f));
                         Fan(5,1.35f,1.9f,Damage(.18f));
                         burstCooldown=(1.35f/.12625f)*Cadence;
                         cooldown=.78f*Cadence;
                     }
-                    else OrdinaryShot(Next()<.45f);
-                }
-                movement.Strafe(player.position,CurrentSpeed*.72f,side);
-                return;
-            }
-            if(distance<20f)
-            {
-                if(cooldown<=0f)
-                {
-                    if(burstCooldown<=0f&&Next()<.28f)
+                    else
                     {
                         Fan(5,.58f,2.45f,Damage(.21f));
                         burstCooldown=(1.5f/.12625f)*Cadence;
                         cooldown=.8f*Cadence;
                     }
-                    else if(Next()<.58f)AimRail();
-                    else OrdinaryShot(false);
-                }
-                if(distance<12f)RetreatFromPlayer(CurrentSpeed*.55f);
-                else if(distance>16f)movement.Pursue(player.position,CurrentSpeed*.7f);
-                else movement.Strafe(player.position,CurrentSpeed*.55f,side);
-                return;
+                    break;
+                case Tactic.AmberDelay: OrdinaryShot(true);break;
+                case Tactic.BlueLead: OrdinaryShot(false);break;
+                case Tactic.RailLock: AimRail();break;
             }
-            movement.Pursue(player.position,CurrentSpeed);
+        }
+
+        private void Remember(Tactic tactic)
+        {
+            priorTactic=lastTactic;
+            lastTactic=tactic;
+            decisions++;
         }
 
         private Vector3 TowardPlayer()
@@ -334,13 +415,31 @@ namespace TaninSokuJigoku
             Vector3 forward=TowardPlayer();
             if(warden)
             {
-                Fire(Quaternion.AngleAxis(-.12f*Mathf.Rad2Deg,Vector3.up)*forward,
-                     2.05f,Damage(.24f),HellEnemyProjectileField.HellShotKind.Warden);
-                Fire(forward,2.20f,Damage(.28f),
-                     HellEnemyProjectileField.HellShotKind.Warden);
-                Fire(Quaternion.AngleAxis(.12f*Mathf.Rad2Deg,Vector3.up)*forward,
-                     2.05f,Damage(.24f),HellEnemyProjectileField.HellShotKind.Warden);
-                cooldown=(1.35f+Next()*.25f)*Cadence;
+                // Visible three-step amber trap, .2–.6 second independent
+                // waits. Snapshot directions at release; do not chase players.
+                float lead=Mathf.Min(.35f,perception.DistanceToPlayer/3f)*.30f;
+                Vector3 predicted=player.position+playerVelocity*lead;
+                Vector3 aimed=predicted-transform.position;aimed.y=0f;
+                if(aimed.sqrMagnitude>.0001f)forward=aimed.normalized;
+                for(int i=0;i<3;i++)
+                {
+                    float a=(i-1)*.12f;
+                    Vector3 direction=Quaternion.AngleAxis(
+                        a*Mathf.Rad2Deg,Vector3.up)*forward;
+                    // Alternating pause ordering changes the gap the player
+                    // must read, but each projectile is entirely deterministic
+                    // after its initial launch.
+                    float delay=HellEnemyArchetypes.AmberMinDelay+
+                        (HellEnemyArchetypes.AmberMaxDelay-
+                         HellEnemyArchetypes.AmberMinDelay)*
+                         ((i+(decisions%2==0?0:2))%3)/2f;
+                    projectiles.FireDelayedAmber(transform.position,direction,
+                         (i==1?2.20f:2.05f)*ProjectileFactor,
+                         Damage(i==1?.28f:.24f),delay);
+                }
+                shotFlash=.12f;
+                cooldown=(1.35f+Next()*.25f)*Cadence*
+                         HellEnemyArchetypes.AmberCooldownMultiplier;
             }
             else
             {
