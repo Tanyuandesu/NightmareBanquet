@@ -36,14 +36,20 @@ namespace TaninSokuJigoku
         private bool active;
         private int shells = HellShotgunBallistics.Capacity;
         private float shellRecharge;
+        private float shellRechargeSeconds = HellShotgunBallistics.ShellRechargeSeconds;
+
+        public void Configure(HellRunProfile profile)
+        {
+            shellRechargeSeconds = profile.ShellTime;
+        }
 
         public HellWeaponKind SelectedWeapon { get; private set; }
         public int Shells => shells;
         public int ShellCapacity => HellShotgunBallistics.Capacity;
         public float ShellRechargeProgress => shells == ShellCapacity
-            ? 1f : Mathf.Clamp01(shellRecharge / HellShotgunBallistics.ShellRechargeSeconds);
+            ? 1f : Mathf.Clamp01(shellRecharge / shellRechargeSeconds);
         public float ShellSecondsRemaining => shells == ShellCapacity
-            ? 0f : Mathf.Max(0f, HellShotgunBallistics.ShellRechargeSeconds - shellRecharge);
+            ? 0f : Mathf.Max(0f, shellRechargeSeconds - shellRecharge);
 
         public int ShotCount { get; private set; }
         // As in HTML, each landed shotgun PELLET counts as a hit, but each
@@ -105,10 +111,10 @@ namespace TaninSokuJigoku
             if (shells < HellShotgunBallistics.Capacity)
             {
                 shellRecharge += Time.deltaTime;
-                while (shellRecharge >= HellShotgunBallistics.ShellRechargeSeconds &&
+                while (shellRecharge >= shellRechargeSeconds &&
                        shells < HellShotgunBallistics.Capacity)
                 {
-                    shellRecharge -= HellShotgunBallistics.ShellRechargeSeconds;
+                    shellRecharge -= shellRechargeSeconds;
                     shells++;
                 }
                 if (shells >= HellShotgunBallistics.Capacity) shellRecharge = 0f;
