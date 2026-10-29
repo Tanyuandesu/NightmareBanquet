@@ -166,22 +166,17 @@ namespace TaninSokuJigoku
                                 transform.position, RotateYaw(angle, spread[i]),
                                 (i == 2 ? 2.18f : 2.05f) *
                                 profile.ProjectileFactor(Pressure), damage,
-                                NextAmberDelay());
+                                NextAmberDelay(), angle, i, spread.Length);
                     }
                     else
                     {
-                        projectiles.FireDelayedAmber(
-                            transform.position, RotateYaw(angle, -.12f),
-                            2.05f * profile.ProjectileFactor(Pressure), damage,
-                            NextAmberDelay());
-                        projectiles.FireDelayedAmber(
-                            transform.position, angle,
-                            2.18f * profile.ProjectileFactor(Pressure), damage,
-                            NextAmberDelay());
-                        projectiles.FireDelayedAmber(
-                            transform.position, RotateYaw(angle, .12f),
-                            2.05f * profile.ProjectileFactor(Pressure), damage,
-                            NextAmberDelay());
+                        float[] spread = { -.12f, 0f, .12f };
+                        for (int i = 0; i < spread.Length; i++)
+                            projectiles.FireDelayedAmber(
+                                transform.position, RotateYaw(angle, spread[i]),
+                                (i == 1 ? 2.18f : 2.05f) *
+                                profile.ProjectileFactor(Pressure), damage,
+                                NextAmberDelay(), angle, i, spread.Length);
                     }
                     cooldown = (3.1f + (float)rng.NextDouble() * .65f) *
                                Cadence * HellEnemyArchetypes.AmberCooldownMultiplier;
