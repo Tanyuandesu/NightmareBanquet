@@ -429,7 +429,7 @@ namespace TaninSokuJigoku
             Vector3 forward=TowardPlayer();
             if(warden)
             {
-                // Visible three-step amber trap, .2–.6 second independent
+                // Visible three-step amber trap, .45–.85 second independent
                 // waits. Snapshot directions at release; do not chase players.
                 float lead=Mathf.Min(.35f,perception.DistanceToPlayer/3f)*.30f;
                 Vector3 predicted=player.position+playerVelocity*lead;
@@ -449,7 +449,7 @@ namespace TaninSokuJigoku
                          ((i+(decisions%2==0?0:2))%3)/2f;
                     projectiles.FireDelayedAmber(transform.position,direction,
                          (i==1?2.20f:2.05f)*ProjectileFactor,
-                         Damage(i==1?.28f:.24f),delay);
+                         Damage(i==1?.28f:.24f),delay,forward,i,3);
                 }
                 shotFlash=.12f;
                 cooldown=(1.35f+Next()*.25f)*Cadence*
