@@ -622,14 +622,17 @@ namespace TaninSokuJigoku
         {
             if (!active || actor == null) return;
             kills++;
-            bool close = Vector3.Distance(actor.Root.transform.position,
-                                          player.transform.position) <= 2.7f;
+            // Keep the existing close-kill score/Pressure threshold (2.7)
+            // separate from healing, which reaches 3.0 only on Easy.
+            float killDistance = Vector3.Distance(actor.Root.transform.position,
+                                                   player.transform.position);
+            bool close = killDistance <= 2.7f;
+            float healRadius = Profile.Difficulty == HellRunDifficulty.Easy
+                ? 3f : 2.7f;
             if (actor.LastHeadshot) headshots++;
-            if (close)
-            {
-                closeKills++;
+            if (close) closeKills++;
+            if (killDistance <= healRadius)
                 health.Heal(Profile.Heal);
-            }
             if (Profile.PressureEnabled)
                 pressure = Mathf.Clamp(pressure - (close ? 8f : 4f), 0f, 100f);
 
