@@ -1,0 +1,280 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace TaninSokuJigoku
+{
+    /// <summary>
+    /// Phase 5.5 purely cosmetic projectile visuals. Shared procedural textures,
+    /// materials and quad mesh are generated once; instances have NO colliders,
+    /// lights, Rigidbody, particle physics or damage callbacks.
+    /// Gameplay position, radius, damage, speed and lifetime stay in
+    /// HellEnemyProjectileField. Later bosses may reuse these effects.
+    /// </summary>
+    public sealed class HellProjectileVisualFactory : IDisposable
+    {
+        public sealed class Visual
+        {
+            internal GameObject Root;
+            internal Transform Halo;
+            internal Transform Core;
+            internal Transform Tip;
+            internal HellEnemyProjectileField.HellShotKind Kind;
+
+            public void Release()
+            {
+                if (Root == null) return;
+                // Clear colliders/renderers in the same frame even though
+                // Unity defers actual Destroy until the end of the frame.
+                Root.SetActive(false);
+                UnityEngine.Object.Destroy(Root);
+                Root = null;
+            }
+        }
+
+        private const float ProjectileHeight = .5f;
+        private const float RailTrailLength = 1.20f;
+        private readonly List<Texture2D> textures = new List<Texture2D>();
+        private readonly List<Material> materials = new List<Material>();
+        private readonly Mesh sharedQuad;
+        private readonly Material cyanGlow;
+        private readonly Material amberGlow;
+        private readonly Material rubyGlow;
+        private readonly Material railHalo;
+        private readonly Material railCore;
+        private bool disposed;
+
+        public HellProjectileVisualFactory()
+        {
+            sharedQuad = BuildQuad();
+            cyanGlow = CreateMaterial("Shooter blue energy glow",
+                MakeOrbTexture("Shooter cyan orb", new Color(0.04f, .45f, .64f),
+                               new Color(.27f, .88f, 1f), new Color(.93f, 1f, 1f)));
+            amberGlow = CreateMaterial("Warden amber energy glow",
+                MakeOrbTexture("Warden amber orb", new Color(.67f, .19f, .02f),
+                               new Color(1f, .66f, .20f), new Color(1f, .99f, .79f)));
+            rubyGlow = CreateMaterial("Rail bright red head",
+                MakeOrbTexture("Prefect rail head", new Color(.69f, .02f, .07f),
+                               new Color(1f, .22f, .27f), new Color(1f, .93f, .82f)));
+            railHalo = CreateMaterial("Rail red luminous tail",
+                MakeBeamTexture("Red rail halo", new Color(.95f, .02f, .08f),
+                                new Color(1f, .37f, .39f), false));
+            railCore = CreateMaterial("Rail white-hot spine",
+                MakeBeamTexture("Red rail core", new Color(1f, .16f, .23f),
+                                new Color(1f, .94f, .82f), true));
+        }
+
+        public Visual Create(HellEnemyProjectileField.HellShotKind kind, Transform parent)
+        {
+            if (disposed) throw new ObjectDisposedException(nameof(HellProjectileVisualFactory));
+            var root = new GameObject("FX - " + kind + " (visual only)");
+            root.transform.SetParent(parent, false);
+            var visual = new Visual { Root = root, Kind = kind };
+
+            if (kind == HellEnemyProjectileField.HellShotKind.Rail)
+            {
+                visual.Halo = AddLayer(root.transform, "Red outer beam", railHalo);
+                visual.Core = AddLayer(root.transform, "White hot red core", railCore);
+                visual.Tip = AddLayer(root.transform, "Rail head", rubyGlow);
+            }
+            else
+            {
+                Material mat = kind == HellEnemyProjectileField.HellShotKind.Warden
+                    ? amberGlow : cyanGlow;
+                visual.Halo = AddLayer(root.transform, "Soft radial halo", mat);
+                visual.Core = AddLayer(root.transform, "Luminous core", mat);
+            }
+            return visual;
+        }
+
+        public void Place(Visual visual, Vector3 planarPosition,
+                          Vector3 planarVelocity, Camera view)
+        {
+            if (visual == null || visual.Root == null) return;
+            Vector3 head = new Vector3(planarPosition.x, ProjectileHeight, planarPosition.z);
+            Vector3 forward = new Vector3(planarVelocity.x, 0f, planarVelocity.z).normalized;
+            Vector3 toViewer = view != null ? view.transform.position - head : Vector3.back;
+            Quaternion facing = toViewer.sqrMagnitude > .0001f
+                ? Quaternion.LookRotation(toViewer.normalized, Vector3.up)
+                : Quaternion.identity;
+
+            if (visual.Kind != HellEnemyProjectileField.HellShotKind.Rail)
+            {
+                bool heavy = visual.Kind == HellEnemyProjectileField.HellShotKind.Warden;
+                // The soft halo is larger than the collision radius on purpose.
+                // It is non-interactive and cannot change hit detection.
+                float pulse = 1f + Mathf.Sin(Time.time * (heavy ? 9f : 13f)) * .045f;
+                SetLayer(visual.Halo, head, facing, (heavy ? .42f : .33f) * pulse,
+                         (heavy ? .42f : .33f) * pulse);
+                SetLayer(visual.Core, head, facing, heavy ? .205f : .165f,
+                         heavy ? .205f : .165f);
+                return;
+            }
+
+            // Rail direction is a moving 1.2-cell tracer, not an instantaneous
+            // infinite laser. Its collision is still just the original fast
+            // projectile at its HEAD, matching the HTML projectile() rule.
+            if (forward.sqrMagnitude < .5f) forward = Vector3.forward;
+            Vector3 beamCenter = head - forward * RailTrailLength * .5f;
+            Vector3 cameraRay = view != null
+                ? (view.transform.position - beamCenter).normalized : Vector3.up;
+            Vector3 screenUp = Vector3.Cross(cameraRay, forward);
+            if (screenUp.sqrMagnitude < .0001f)
+                screenUp = Vector3.Cross(Vector3.up, forward);
+            screenUp.Normalize();
+            Vector3 screenNormal = Vector3.Cross(forward, screenUp).normalized;
+            Quaternion orient = Quaternion.LookRotation(screenNormal, screenUp);
+
+            SetLayer(visual.Halo, beamCenter, orient, RailTrailLength, .235f);
+            SetLayer(visual.Core, beamCenter, orient, RailTrailLength * .96f, .069f);
+            SetLayer(visual.Tip, head, facing, .175f, .175f);
+        }
+
+        private Transform AddLayer(Transform parent, string title, Material material)
+        {
+            var obj = new GameObject(title);
+            obj.transform.SetParent(parent, false);
+            obj.AddComponent<MeshFilter>().sharedMesh = sharedQuad;
+            var renderer = obj.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            return obj.transform;
+        }
+
+        private static void SetLayer(Transform layer, Vector3 point,
+                                     Quaternion rotation, float width, float height)
+        {
+            if (layer == null) return;
+            layer.SetPositionAndRotation(point, rotation);
+            layer.localScale = new Vector3(width, height, 1f);
+        }
+
+        private static Mesh BuildQuad()
+        {
+            var quad = new Mesh { name = "Shared projectile FX quad" };
+            quad.vertices = new[]
+            {
+                new Vector3(-.5f, -.5f, 0), new Vector3(.5f, -.5f, 0),
+                new Vector3(.5f, .5f, 0), new Vector3(-.5f, .5f, 0)
+            };
+            quad.uv = new[]
+            {
+                new Vector2(0, 0), new Vector2(1, 0),
+                new Vector2(1, 1), new Vector2(0, 1)
+            };
+            quad.triangles = new[] { 0, 1, 2, 0, 2, 3 };
+            quad.RecalculateNormals();
+            return quad;
+        }
+
+        private Texture2D MakeOrbTexture(string name, Color outer, Color middle, Color core)
+        {
+            const int resolution = 64;
+            var tex = new Texture2D(resolution, resolution, TextureFormat.RGBA32, false)
+            {
+                name = name, filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            var colors = new Color32[resolution * resolution];
+            for (int y = 0; y < resolution; y++)
+            {
+                for (int x = 0; x < resolution; x++)
+                {
+                    float dx = (x + .5f) / resolution * 2f - 1f;
+                    float dy = (y + .5f) / resolution * 2f - 1f;
+                    float r = Mathf.Sqrt(dx * dx + dy * dy);
+                    float haze = Mathf.Pow(Mathf.Clamp01(1f - r), 1.7f);
+                    float energy = Mathf.Pow(Mathf.Clamp01(1f - r / .62f), 2.4f);
+                    float hot = Mathf.Pow(Mathf.Clamp01(1f - r / .29f), 1.65f);
+                    Color c = Color.Lerp(outer, middle, Mathf.Clamp01(energy * 2.0f));
+                    c = Color.Lerp(c, core, Mathf.Clamp01(hot * 1.7f));
+                    c.a = Mathf.Clamp01(haze * .88f + energy * .30f + hot * .22f);
+                    colors[y * resolution + x] = c;
+                }
+            }
+            tex.SetPixels32(colors);
+            tex.Apply(false, true);
+            textures.Add(tex);
+            return tex;
+        }
+
+        private Texture2D MakeBeamTexture(string name, Color outside, Color inside, bool hotCore)
+        {
+            const int width = 128, height = 32;
+            var tex = new Texture2D(width, height, TextureFormat.RGBA32, false)
+            {
+                name = name, filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            var colors = new Color32[width * height];
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    // +X is the flight direction. Fade toward the old tail,
+                    // keep the projectile head hot and clearly dangerous.
+                    float along = (x + .5f) / width;
+                    float across = Mathf.Abs(((y + .5f) / height) * 2f - 1f);
+                    float radial = Mathf.Pow(Mathf.Clamp01(1f - across),
+                                             hotCore ? .68f : 2.15f);
+                    float taper = Mathf.Pow(along, hotCore ? .45f : .70f);
+                    float brightness = Mathf.Clamp01((1f - across) * (hotCore ? 2f : 1.3f));
+                    Color c = Color.Lerp(outside, inside, brightness);
+                    c.a = Mathf.Clamp01(radial * taper * (hotCore ? .99f : .76f));
+                    colors[y * width + x] = c;
+                }
+            }
+            tex.SetPixels32(colors);
+            tex.Apply(false, true);
+            textures.Add(tex);
+            return tex;
+        }
+
+        private Material CreateMaterial(string name, Texture2D texture)
+        {
+            Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
+            if (shader == null) shader = Shader.Find("Sprites/Default");
+            if (shader == null) shader = Shader.Find("Unlit/Transparent");
+            if (shader == null) throw new InvalidOperationException(
+                "No compatible transparent unlit shader found for projectile FX.");
+
+            var mat = new Material(shader) { name = name };
+            if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", texture);
+            if (mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex", texture);
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", Color.white);
+            if (mat.HasProperty("_Color")) mat.SetColor("_Color", Color.white);
+
+            // URP transparent: depth tested, no depth writes, soft alpha blend.
+            // This produces a luminous-looking projectile WITHOUT point lights,
+            // Bloom dependency, custom ShaderGraph or changes to the URP asset.
+            if (mat.HasProperty("_Surface")) mat.SetFloat("_Surface", 1f);
+            if (mat.HasProperty("_Blend")) mat.SetFloat("_Blend", 0f);
+            if (mat.HasProperty("_SrcBlend"))
+                mat.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            if (mat.HasProperty("_DstBlend"))
+                mat.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            if (mat.HasProperty("_ZWrite")) mat.SetFloat("_ZWrite", 0f);
+            if (mat.HasProperty("_AlphaClip")) mat.SetFloat("_AlphaClip", 0f);
+            mat.DisableKeyword("_ALPHATEST_ON");
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.renderQueue = (int)RenderQueue.Transparent;
+            materials.Add(mat);
+            return mat;
+        }
+
+        public void Dispose()
+        {
+            if (disposed) return;
+            disposed = true;
+            foreach (Material mat in materials)
+                if (mat != null) UnityEngine.Object.Destroy(mat);
+            foreach (Texture2D tex in textures)
+                if (tex != null) UnityEngine.Object.Destroy(tex);
+            if (sharedQuad != null) UnityEngine.Object.Destroy(sharedQuad);
+            materials.Clear();
+            textures.Clear();
+        }
+    }
+}
