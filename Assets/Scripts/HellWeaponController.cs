@@ -107,7 +107,7 @@ namespace TaninSokuJigoku
 
         private void Update()
         {
-            if (HellTunePanel.IsOpen || !active || motor == null || !motor.IsAlive) return;
+            if (HellGameFlow.BlocksGameplay || HellTunePanel.IsOpen || !active || motor == null || !motor.IsAlive) return;
 
             // HTML reloads the shotgun even while the revolver is equipped.
             if (shells < capacity)
@@ -146,7 +146,7 @@ namespace TaninSokuJigoku
         private void LateUpdate()
         {
             Mouse mouse = Mouse.current;
-            if (HellTunePanel.IsOpen || mouse == null || motor == null || !active || !motor.IsAlive) return;
+            if (HellGameFlow.BlocksGameplay || HellTunePanel.IsOpen || mouse == null || motor == null || !active || !motor.IsAlive) return;
 
             bool held = mouse.leftButton.isPressed;
             bool locked = Cursor.lockState == CursorLockMode.Locked;
