@@ -274,6 +274,11 @@ namespace TaninSokuJigoku
             for (int i = 0; i < prefects; i++) deck.Add(EnemyType.Prefect);
             for (int i = 0; i < wardens; i++) deck.Add(EnemyType.Warden);
             for (int i = 0; i < bosses; i++) deck.Add(EnemyType.Boss);
+            // HTML deck(count): min type quotas may exceed a small F3 count.
+            // Trim random entries until exactly count remain, then fill with
+            // Rushers if necessary. Hard's total stays fixed at 36.
+            while (deck.Count > count) deck.RemoveAt(random.Next(deck.Count));
+            while (deck.Count < count) deck.Add(EnemyType.Rusher);
             Shuffle(deck);
 
             var floor = new List<Vector3>();
