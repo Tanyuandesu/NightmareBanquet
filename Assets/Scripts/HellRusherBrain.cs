@@ -34,7 +34,7 @@ namespace TaninSokuJigoku
         {
             profile = run;
             pressure = pressureGetter;
-            health.Configure(run);
+            health.Configure(run, HellEnemyTuning.RusherBaseHp);
             perception.Configure(run, pressureGetter);
             combat.Configure(run, pressureGetter);
         }
