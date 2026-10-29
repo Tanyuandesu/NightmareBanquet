@@ -170,12 +170,12 @@ namespace TaninSokuJigoku
 
         /// <summary>Preserve F4/F5/F6 tooling as an explicit title option,
         /// not the default gameplay entry state.</summary>
-        public void StartTestRange()
+        public void StartTestRange(bool sameSeed = false)
         {
             if (run == null) return;
             suppressHotkeysFrame = Time.frameCount;
             run.Clear();
-            Restart(false);
+            Restart(sameSeed);
             // Restart deliberately silences the player while on Title.
             // Reactivate the debug player explicitly before entering Play.
             if (player != null) player.SetAlive(true);
@@ -269,6 +269,7 @@ namespace TaninSokuJigoku
             if (weapon != null) weapon.SetActive(false);
             if (dash != null) dash.Stop();
             if (run != null && run.IsRunning) run.Finish(false);
+            else if (menu != null) menu.ShowResults(); // F4/F5/F6 test-range death.
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
