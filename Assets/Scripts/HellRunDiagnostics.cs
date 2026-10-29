@@ -95,6 +95,10 @@ namespace TaninSokuJigoku
                 {
                     Check("Planned spawns remain accounted for",
                           run.Spawned+run.Pending==run.Total,failures,ref checks);
+                    Check("Most recent spawn respects 9-cell player radius",
+                          run.Spawned==0 ||
+                          run.LastSpawnDistance + .01f >= HellRunDirector.SafeSpawnDistance,
+                          failures,ref checks);
                     Check("Existing enemy count is plausible",
                           run.AliveCount<=run.Spawned+run.DecoysCreated,
                           failures,ref checks);
@@ -156,6 +160,8 @@ namespace TaninSokuJigoku
                    .Append(" boss=").Append(run.BossesRemaining)
                    .Append(" decoys=").Append(run.DecoysCreated)
                    .Append(" spawnRetries=").Append(run.SpawnRetries)
+                   .Append(" spawnRelocated=").Append(run.SpawnRelocations)
+                   .Append(" lastSpawnDist=").Append(run.LastSpawnDistance.ToString("F1"))
                    .Append(" finished=").Append(run.IsFinished);
             if(failures.Count>0)
                 log.Append(" | FAIL: ").Append(string.Join("; ",failures));
