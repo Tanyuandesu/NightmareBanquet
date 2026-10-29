@@ -162,27 +162,39 @@ namespace TaninSokuJigoku
                         // HTML Normal: five amber shots at [-.18,-.09,0,.09,.18].
                         float[] spread = { -.18f, -.09f, 0f, .09f, .18f };
                         for (int i = 0; i < spread.Length; i++)
-                            projectiles.Fire(transform.position, RotateYaw(angle, spread[i]),
+                            projectiles.FireDelayedAmber(
+                                transform.position, RotateYaw(angle, spread[i]),
                                 (i == 2 ? 2.18f : 2.05f) *
                                 profile.ProjectileFactor(Pressure), damage,
-                                HellEnemyProjectileField.HellShotKind.Warden);
+                                NextAmberDelay());
                     }
                     else
                     {
-                        projectiles.Fire(transform.position, RotateYaw(angle, -.12f),
+                        projectiles.FireDelayedAmber(
+                            transform.position, RotateYaw(angle, -.12f),
                             2.05f * profile.ProjectileFactor(Pressure), damage,
-                            HellEnemyProjectileField.HellShotKind.Warden);
-                        projectiles.Fire(transform.position, angle,
+                            NextAmberDelay());
+                        projectiles.FireDelayedAmber(
+                            transform.position, angle,
                             2.18f * profile.ProjectileFactor(Pressure), damage,
-                            HellEnemyProjectileField.HellShotKind.Warden);
-                        projectiles.Fire(transform.position, RotateYaw(angle, .12f),
+                            NextAmberDelay());
+                        projectiles.FireDelayedAmber(
+                            transform.position, RotateYaw(angle, .12f),
                             2.05f * profile.ProjectileFactor(Pressure), damage,
-                            HellEnemyProjectileField.HellShotKind.Warden);
+                            NextAmberDelay());
                     }
-                    cooldown = (3.1f + (float)rng.NextDouble() * .65f) * Cadence;
+                    cooldown = (3.1f + (float)rng.NextDouble() * .65f) *
+                               Cadence * HellEnemyArchetypes.AmberCooldownMultiplier;
                     ShotFlash = .12f;
                 }
             }
+        }
+
+        private float NextAmberDelay()
+        {
+            return Mathf.Lerp(HellEnemyArchetypes.AmberMinDelay,
+                              HellEnemyArchetypes.AmberMaxDelay,
+                              (float)rng.NextDouble());
         }
 
         private bool CanStartPrefectLock()
