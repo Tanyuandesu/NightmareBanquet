@@ -193,9 +193,9 @@ namespace TaninSokuJigoku
             if (rangedTrial != null) rangedTrial.Clear();
             if (projectileField != null) projectileField.Clear();
 
-            Profile = difficulty == HellRunDifficulty.Hard ? HellRunProfile.Hard :
-                difficulty == HellRunDifficulty.Normal ? HellRunProfile.Normal :
-                HellRunProfile.Easy;
+            Profile = HellTuning.TuneProfile(difficulty == HellRunDifficulty.Hard
+                ? HellRunProfile.Hard : difficulty == HellRunDifficulty.Normal
+                    ? HellRunProfile.Normal : HellRunProfile.Easy);
             if (player != null)
                 player.ResetAt(school.PlayerSpawn, school.PlayerYaw);
             if (health != null) health.ResetHealth(Profile.PlayerHp);
