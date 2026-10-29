@@ -27,6 +27,17 @@ namespace TaninSokuJigoku
         private bool firstHit;
         private int side;
         private float strafeRemaining;
+        private HellRunProfile profile = HellRunProfile.Easy;
+        private System.Func<float> pressure;
+
+        public void Configure(HellRunProfile run, System.Func<float> pressureGetter)
+        {
+            profile = run;
+            pressure = pressureGetter;
+            health.Configure(run);
+            perception.Configure(run, pressureGetter);
+            combat.Configure(run, pressureGetter);
+        }
 
         public bool Alive => health != null && health.Alive;
         public bool Awake => perception != null && perception.AwakeToPlayer;
@@ -114,8 +125,9 @@ namespace TaninSokuJigoku
                 return;
             }
 
-            float speed = HellEnemyTuning.RusherSpeed;
-            bool rage = false; // Easy profile: rage only enabled for Normal/Hard.
+            float speed = HellEnemyTuning.RusherBaseSpeed *
+                profile.MovementFactor(pressure != null ? pressure() : 0f);
+            bool rage = profile.PressureEnabled && Hp < MaxHp * .5f;
             if (perception.Pursuing)
             {
                 if (strafeRemaining > 0 && distance > 1.1f)
