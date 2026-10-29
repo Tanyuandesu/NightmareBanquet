@@ -21,6 +21,7 @@ namespace TaninSokuJigoku
         private HellPlayerDash dash;
         private HellRunDirector run;
         private HellMiniMap minimap;
+        private HellEnemyProjectileField projectiles;
 
         public void Initialize(Func<HellMapGenerator> mapGetter,
                                Func<HellRuntimeNavigation> navigationGetter,
@@ -36,6 +37,7 @@ namespace TaninSokuJigoku
             dash=playerDash;
             run=director;
             minimap=mapOverlay;
+            projectiles=GetComponent<HellEnemyProjectileField>();
         }
 
         private void Update()
@@ -151,6 +153,9 @@ namespace TaninSokuJigoku
             if(weapon!=null)log.Append(" shells=").Append(weapon.Shells)
                 .Append('/').Append(weapon.ShellCapacity);
             if(dash!=null)log.Append(" dash=").Append(dash.Charges);
+            if(projectiles!=null)
+                log.Append(" purpleArcs=").Append(projectiles.ActiveBossArcCount)
+                   .Append(" activeEnemyBullets=").Append(projectiles.ActiveCount);
             if(run!=null && run.HasStarted)
                 log.Append(" | ").Append(run.Profile.Name)
                    .Append(" spawned=").Append(run.Spawned)
