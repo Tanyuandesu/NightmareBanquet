@@ -28,6 +28,17 @@ namespace TaninSokuJigoku
         private bool firstHit;
         private int side;
         private float strafe;
+        private HellRunProfile profile = HellRunProfile.Easy;
+        private System.Func<float> pressure;
+
+        public void Configure(HellRunProfile run, System.Func<float> pressureGetter)
+        {
+            profile = run;
+            pressure = pressureGetter;
+            health.Configure(run);
+            perception.Configure(run, pressureGetter);
+            combat.Configure(run, pressureGetter);
+        }
 
         public HellEnemyKind Kind => kind;
         public bool Alive => health != null && health.Alive;
@@ -120,7 +131,9 @@ namespace TaninSokuJigoku
                 return;
             }
 
-            float speed = HellEnemyArchetypes.Speed(kind);
+            float easySpeed = HellEnemyArchetypes.Speed(kind);
+            float currentPressure = pressure != null ? pressure() : 0f;
+            float speed = easySpeed / 1.18f * profile.MovementFactor(currentPressure);
             if (!perception.Pursuing)
             {
                 strafe = 0;
