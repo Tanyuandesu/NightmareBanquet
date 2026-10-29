@@ -101,13 +101,7 @@ namespace TaninSokuJigoku
         {
             Keyboard keyboard = Keyboard.current;
             Mouse mouse = Mouse.current;
-            if (HellTunePanel.IsOpen) return;
-            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
-            {
-                Cursor.lockState = CursorLockMode.None;
-                Cursor.visible = true;
-            }
-
+            if (HellGameFlow.BlocksGameplay || HellTunePanel.IsOpen) return;
             if (mouse != null &&
                 (mouse.leftButton.wasPressedThisFrame ||
                  mouse.rightButton.wasPressedThisFrame) &&
