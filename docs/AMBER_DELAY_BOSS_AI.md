@@ -24,9 +24,9 @@ The charging visual grows brighter and flickers near release; the center project
 
 The Warden's 3-shot Easy / 5-shot Normal or Hard fan, plus the Boss's 3-shot amber fan, now behave like a readable Touhou-inspired **bullet stop**:
 
-1. Projectile is instantiated immediately near the firing enemy as an existing glowing amber orb, with its intended world-space direction captured at launch.
+1. Projectile is instantiated immediately in a visible separated 3/5-shot formation ahead of its owner. Its initial direction is captured at launch; only the center may change at release.
 2. Each orb waits **0.45–0.85 seconds** at that exact spot. During the wait it moves 0 units and cannot damage the player.
-3. Once its personal timer expires it resumes **the original velocity immediately**, with no homing, acceleration or teleport. The projectiles are staggered independently, creating a readable multi-beat wave. At 30–144 FPS, a frame straddling the release time advances for only the unused portion of that frame, avoiding an artificial one-frame jump.
+3. Once its timer expires it starts at the original speed: outer lanes keep their launch vector, while the marked center adjusts its direction once toward the player's release-time location. No mid-flight homing, acceleration, or teleport is added. The lanes are released in distinct ascending or descending delay order, creating a readable multi-beat wave. At 30–144 FPS, a frame straddling the release time advances for only the unused portion of that frame, avoiding an artificial one-frame jump.
 
 The actual projectile collider check still uses the shared <=0.07-cell discrete motion substeps, walls still absorb shots, and the original amber collision radius, damage, speed and up-to-6s active flight remain intact. These changes affect `HellShotKind.Warden` **only through calls to `FireDelayedAmber`**. The shared `Fire` method, Shooters, blue orbs, rails, and curved purple Boss bullets are unchanged.
 
@@ -55,7 +55,7 @@ The frequency rises 20%. Warden melee strikes, Boss blue/purple/rail attack timi
 - **Damage strafe fix:** taking a hit previously forced the Boss to strafe for up to ~1.2 seconds **without considering attacks**; it can now evade and use eligible ranged attacks concurrently, so constant player gunfire no longer produces a free offensive lockout.
 - **Withdrawal preserved:** the two HP threshold retreats, moving retreat route, blink decoys and retreat-only attack rules still exist. Retreating Boss also uses the tactical selector, without using Rail LOCK during escape.
 
-Boss never fires through a wall just because a score is high; attack selection is gated by existing `perception.PlayerVisible`, range and cooldown. Neither accuracy cheats nor mid-flight tracking are introduced. More difficult tactics emerge from spacing, timing and combinations, not just higher damage.
+Boss attacks still respect existing `perception.PlayerVisible`, range and cooldown at launch. The center yellow bullet's one-off release-time snapshot can update its bearing while held; after release, no mid-flight tracking is introduced. More difficult tactics emerge from spacing, timing and combinations, not just higher damage.
 
 ## Unity Editor verification
 
