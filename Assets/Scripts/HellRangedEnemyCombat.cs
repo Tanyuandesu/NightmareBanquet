@@ -118,7 +118,7 @@ namespace TaninSokuJigoku
                     Vector3 target = player.position + smoothedPlayerVelocity * lead;
                     Vector3 aim = HorizontalDirection(transform.position, target);
                     float spread = ((float)rng.NextDouble() - .5f) *
-                        (profile.PressureEnabled ? .03f : .05f);
+                        (profile.HasBosses ? .022f : profile.PressureEnabled ? .03f : .05f);
                     projectiles.Fire(transform.position, RotateYaw(aim, spread),
                                      speed,
                                      13f * profile.Damage,
@@ -188,8 +188,8 @@ namespace TaninSokuJigoku
                     other.IsAiming && other.gameObject.activeInHierarchy)
                     active++;
             }
-            // HTML Normal limits simultaneous Prefect LOCK warnings to two.
-            return active < 2;
+            // HTML Normal limits two simultaneous locks, Hard allows three.
+            return active < (profile.HasBosses ? 3 : 2);
         }
 
         private void StartMelee()
