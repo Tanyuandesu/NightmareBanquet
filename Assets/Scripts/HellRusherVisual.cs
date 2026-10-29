@@ -115,7 +115,7 @@ namespace TaninSokuJigoku
                     new Vector3(0f, .78f, 0f), new Vector3(.30f, .22f, .15f), true);
 
             warning = VisualPart("Strike warning (visual only)", rotatingBody,
-                new Vector3(0f, 1.07f, 0f), new Vector3(.34f, .08f, .06f),
+                new Vector3(0f, .974f, 0f), new Vector3(.34f, .030f, .06f),
                 warningMaterial);
             warning.SetActive(false);
         }
@@ -242,7 +242,7 @@ namespace TaninSokuJigoku
                 warning.SetActive(active);
                 if (active)
                     warning.transform.localScale = new Vector3(
-                        .2f + combat.WarningProgress * .32f, .08f, .06f);
+                        .2f + combat.WarningProgress * .32f, .030f, .06f);
             }
         }
 
