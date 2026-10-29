@@ -74,7 +74,7 @@ namespace TaninSokuJigoku
 
         private void OnGUI()
         {
-            if (health == null || currentSeed == null || mapSize == null || isDead == null) return;
+            if (!HellGameFlow.IsPlaying || health == null || currentSeed == null || mapSize == null || isDead == null) return;
 
             GUIStyle text = new GUIStyle(GUI.skin.label)
             {
