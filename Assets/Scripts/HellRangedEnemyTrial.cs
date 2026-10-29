@@ -54,7 +54,7 @@ namespace TaninSokuJigoku
         {
             if (Keyboard.current == null || !Keyboard.current.f6Key.wasPressedThisFrame)
                 return;
-            if (HellTunePanel.IsOpen || playerHealth == null || playerHealth.IsDead) return;
+            if (HellGameFlow.BlocksGameplay || HellTunePanel.IsOpen || playerHealth == null || playerHealth.IsDead) return;
             HellRunDirector run = GetComponent<HellRunDirector>();
             if (run != null && run.HasStarted) return;
             if (AliveCount > 0) Clear();
