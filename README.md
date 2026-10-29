@@ -24,6 +24,20 @@ The previous oversized 3D block-built humanoid was removed. `HellRusherVisual.cs
 - Compare the same seed at 16:9 to the original HTML prototype. Rectangles/colors and nominal projection are directly ported; subtle perspective and near-camera clamp differences between a 2D software renderer and Unity's 3D camera still require an Editor visual check.
 - Only `HellRusherVisual.cs` was changed for this visual revision.
 
+## Amber Touhou-style delayed bullets and smarter Boss tactics
+
+Yellow Warden-type projectiles now **appear and hang motionless for 0.2–0.6 seconds** before moving at their original speed and direction. Each projectile has its own short delay, and the waiting bullets are visible but unable to hit the player. Normal/Hard Warden's 5-shot and Easy Warden's 3-shot fans both use this behaviour; the Boss's borrowed 3-shot amber attack staggers at 0.2/0.4/0.6s.
+
+**Only the yellow ranged-attack cadence is +20%:** Warden amber volley base cooldown is 3.10–3.75 → **2.58–3.13s**; Boss amber mode is 1.35–1.60 → **1.125–1.333s** (before difficulty/Pressure scaling). Warden melee and every blue/purple/rail projectile retain previous speeds and cooldown rules.
+
+Boss decision logic is now **adaptive rather than isolated random rolls**. It scores purple curved wings, yellow delayed traps, blue predictive shots and telegraphed rail locks using the player's range, strafe/closing speed, recently used Dash, and the previous two Boss attacks. Purple punishes repeated sideways evasion; amber punishes rushing and a just-used Dash; rail threatens stationary distant players. The Boss still respects visibility, existing attack cooldowns, its two HP-based withdrawals and Boss blink/decoy mechanics. A previously problematic post-hit strafe branch no longer prevents the Boss from attacking for a long window.
+
+**F10** now prints `amberHolding=N` (yellow bullets currently suspended), `bossTactic=...` (last selected Boss move), and `choices=N` (tactical choices). Use these to check the behaviour in Hard. Details and tests: [docs/AMBER_DELAY_BOSS_AI.md](docs/AMBER_DELAY_BOSS_AI.md).
+
+**Status:** static multi-file verification passed; actual Unity compilation and full Boss difficulty testing are still pending.
+
+---
+
 ## Boss ultimate: two mirrored curving purple projectile wings
 
 The Boss's large purple `Fan()` barrage has been strengthened with a **new two-wing curved bullet pattern**. Instead of firing straight radial rays, each purple projectile moves along an actual left- or right-curving trajectory for the first ~1.3–1.55s (39–56° of rotation), then continues along the resulting tangent. A short ~0.36s violet tail makes the path legible. **Both position and hit detection** follow the curve at the existing .07-unit collision substep, not just the visual sprite. This applies to its near, mid, far, and retreat fan patterns automatically; odd-sized volleys alternate the extra bullet's side.
