@@ -33,7 +33,6 @@ namespace TaninSokuJigoku
 
         private HellEnemyHealth health;
         private HellRusherCombat combat;
-        private HellRusherBrain brain;
         private Transform lookTarget;
         private Camera view;
         private Transform pivot;
@@ -44,6 +43,7 @@ namespace TaninSokuJigoku
         private Color32[] pixels;
         private int lastPose = -1;
         private int lastTint = -1;
+        private bool meleeGlowAcquired;
 
         private static Color32 Rgb(byte r, byte g, byte b)
         {
@@ -54,8 +54,9 @@ namespace TaninSokuJigoku
         {
             health = hp;
             combat = melee;
-            brain = GetComponent<HellRusherBrain>();
             lookTarget = target;
+            HellMeleeArcFx.Acquire();
+            meleeGlowAcquired = true;
             var motor = target != null ? target.GetComponent<HellPlayerMotor>() : null;
             view = motor != null ? motor.View : Camera.main;
 
@@ -299,9 +300,7 @@ namespace TaninSokuJigoku
                     Vector2 arcCenter = new Vector2(
                         center, top + projectedHeight * .38f);
                     HellMeleeArcFx.DrawRusher(
-                        arcCenter, projectedWidth,
-                        brain != null ? brain.SwingSide : 1,
-                        combat.SwingOpacity);
+                        arcCenter, projectedWidth, combat.SwingOpacity);
                 }
             }
 
@@ -356,6 +355,11 @@ namespace TaninSokuJigoku
 
         private void OnDestroy()
         {
+            if (meleeGlowAcquired)
+            {
+                HellMeleeArcFx.Release();
+                meleeGlowAcquired = false;
+            }
             if (spriteMaterial != null) Destroy(spriteMaterial);
             if (spriteTexture != null) Destroy(spriteTexture);
             if (ownedMesh != null) Destroy(ownedMesh);
