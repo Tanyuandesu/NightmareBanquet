@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 namespace TaninSokuJigoku
 {
     /// <summary>
-    /// Zero-manual-setup Phase 1-4 prototype entry point. Runs on the existing SampleScene
+    /// Zero-manual-setup Phase 1-5 prototype entry point. Runs on the existing SampleScene
     /// without changing its serialized YAML or the project's RenderPipeline assets.
     /// </summary>
     public sealed class HellGameBootstrap : MonoBehaviour
@@ -18,6 +18,8 @@ namespace TaninSokuJigoku
         private HellSchoolGeometry geometry;
         private HellRuntimeNavigation navigation;
         private HellRusherTrial rushers;
+        private HellRangedEnemyTrial rangedTrial;
+        private HellEnemyProjectileField enemyProjectiles;
         private HellPlayerMotor player;
         private HellPlayerHealth health;
         private HellWeaponController weapon;
@@ -68,11 +70,15 @@ namespace TaninSokuJigoku
             practice.Initialize(school, player);
             rushers = gameObject.AddComponent<HellRusherTrial>();
             rushers.Initialize(school, navigation, player, health);
+            enemyProjectiles = gameObject.AddComponent<HellEnemyProjectileField>();
+            enemyProjectiles.Initialize(school, health);
+            rangedTrial = gameObject.AddComponent<HellRangedEnemyTrial>();
+            rangedTrial.Initialize(school, navigation, player, health, enemyProjectiles);
             revolverView = gameObject.AddComponent<HellRevolverView>();
             revolverView.Bind(weapon);
             gameObject.AddComponent<HellPrototypeHud>().Bind(
                 health, () => seed, () => school != null ? school.Size : DefaultMapSize,
-                () => dead, weapon, practice, rushers);
+                () => dead, weapon, practice, rushers, rangedTrial, enemyProjectiles);
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
@@ -92,6 +98,8 @@ namespace TaninSokuJigoku
             // interfere with the new run or the CharacterController teleport.
             if (practice != null) practice.Clear();
             if (rushers != null) rushers.Clear();
+            if (rangedTrial != null) rangedTrial.Clear();
+            if (enemyProjectiles != null) enemyProjectiles.Clear();
             if (navigation != null) navigation.Release();
             if (geometry != null) geometry.Release();
 
@@ -104,6 +112,8 @@ namespace TaninSokuJigoku
             if (weapon != null) weapon.ResetForRun(school);
             if (practice != null) practice.ResetForRun(school);
             if (rushers != null) rushers.ResetForRun(school, navigation);
+            if (enemyProjectiles != null) enemyProjectiles.ResetForRun(school);
+            if (rangedTrial != null) rangedTrial.ResetForRun(school, navigation);
             if (revolverView != null) revolverView.ResetView();
             dead = false;
         }
