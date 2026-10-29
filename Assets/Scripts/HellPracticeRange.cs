@@ -41,6 +41,9 @@ namespace TaninSokuJigoku
         {
             if (Keyboard.current != null && Keyboard.current.f4Key.wasPressedThisFrame)
             {
+                // Debug targets cannot be introduced during a formal run.
+                HellRunDirector run = GetComponent<HellRunDirector>();
+                if (run != null && run.HasStarted) return;
                 if (LiveTargetCount > 0) Clear();
                 else SpawnTestTargets();
             }
