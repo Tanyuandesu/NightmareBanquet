@@ -69,6 +69,11 @@ namespace TaninSokuJigoku
             aimRemaining = meleeRemaining = swingRemaining = ShotFlash = 0f;
         }
 
+        public void SetDecoyCooldown(float seconds)
+        {
+            cooldown = Mathf.Max(0f, seconds);
+        }
+
         public void Cancel()
         {
             aimRemaining = meleeRemaining = swingRemaining = ShotFlash = 0f;
