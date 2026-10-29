@@ -286,7 +286,7 @@ namespace TaninSokuJigoku
                 } // no minimap: original full-size formal scoreboard
             }
 
-            const string help = "M MAP · F7 EASY · F8 NORMAL · F9 HARD\nR NEW · T SAME · RMB SWITCH · SHIFT DASH";
+            const string help = "F3 TUNE · M MAP · F10 CHECK\nF4-6 TEST · F7/8/9 RUN · R/T RESTART";
             GUI.Label(new Rect(16, Screen.height - 45,
                                Mathf.Max(100f, Screen.width * .43f), 40f), help, small);
 
