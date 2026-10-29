@@ -21,6 +21,8 @@ namespace TaninSokuJigoku
             internal Transform Core;
             internal Transform Tip;
             internal HellEnemyProjectileField.HellShotKind Kind;
+            internal TrailRenderer ArcTrail;
+            internal bool TrailStarted;
 
             public void Release()
             {
@@ -105,6 +107,38 @@ namespace TaninSokuJigoku
                         ? bossGlow : cyanGlow;
                 visual.Halo = AddLayer(root.transform, "Soft radial halo", mat);
                 visual.Core = AddLayer(root.transform, "Luminous core", mat);
+                if (kind == HellEnemyProjectileField.HellShotKind.Boss)
+                {
+                    // Violet path trail follows only Boss ultimate bullets.
+                    // Physics/collision stay exclusively in the shot field.
+                    var trail = root.AddComponent<TrailRenderer>();
+                    trail.sharedMaterial = bossRailHalo;
+                    trail.time = .36f;
+                    trail.startWidth = .125f;
+                    trail.endWidth = 0f;
+                    trail.minVertexDistance = .045f;
+                    trail.numCornerVertices = 2;
+                    trail.numCapVertices = 2;
+                    trail.alignment = LineAlignment.View;
+                    trail.textureMode = LineTextureMode.Stretch;
+                    trail.shadowCastingMode = ShadowCastingMode.Off;
+                    trail.receiveShadows = false;
+                    trail.emitting = false;
+                    trail.colorGradient = new Gradient
+                    {
+                        colorKeys = new[]
+                        {
+                            new GradientColorKey(new Color(.92f,.58f,1f),0f),
+                            new GradientColorKey(new Color(.47f,.14f,.85f),1f)
+                        },
+                        alphaKeys = new[]
+                        {
+                            new GradientAlphaKey(.85f,0f),
+                            new GradientAlphaKey(0f,1f)
+                        }
+                    };
+                    visual.ArcTrail = trail;
+                }
             }
             return visual;
         }
@@ -114,6 +148,17 @@ namespace TaninSokuJigoku
         {
             if (visual == null || visual.Root == null) return;
             Vector3 head = new Vector3(planarPosition.x, ProjectileHeight, planarPosition.z);
+            if (visual.ArcTrail != null)
+            {
+                // No spurious segment connecting origin to initial spawn.
+                visual.Root.transform.position = head;
+                if (!visual.TrailStarted)
+                {
+                    visual.ArcTrail.Clear();
+                    visual.ArcTrail.emitting = true;
+                    visual.TrailStarted = true;
+                }
+            }
             Vector3 forward = new Vector3(planarVelocity.x, 0f, planarVelocity.z).normalized;
             Vector3 toViewer = view != null ? view.transform.position - head : Vector3.back;
             Quaternion facing = toViewer.sqrMagnitude > .0001f
