@@ -129,7 +129,8 @@ namespace TaninSokuJigoku
                                      speed,
                                      13f * profile.Damage,
                                      HellEnemyProjectileField.HellShotKind.Orb);
-                    cooldown = (1.65f + (float)rng.NextDouble() * .55f) * Cadence;
+                    cooldown = (1.65f + (float)rng.NextDouble() * .55f) *
+                               Cadence * HellEnemyArchetypes.BlueOrbCooldownMultiplier;
                     ShotFlash = .12f;
                 }
             }
