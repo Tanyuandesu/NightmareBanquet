@@ -1,0 +1,518 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace TaninSokuJigoku
+{
+    /// <summary>
+    /// v7.4 aiBoss(), bossRetreatRoute(), bossBlinkPoint() and bossFan().
+    /// Boss is its own AI archetype (not a powered-up Rusher or Warden).
+    /// Two thresholds at 2/3 and 1/3 HP trigger 12s path-based withdrawal.
+    /// Trapped Boss blinks after .42s and leaves a live regular enemy decoy.
+    /// </summary>
+    [RequireComponent(typeof(HellEnemyHealth))]
+    [RequireComponent(typeof(HellEnemyPerception))]
+    [RequireComponent(typeof(HellEnemyMovement))]
+    public sealed class HellBossBrain : MonoBehaviour
+    {
+        private const float BossBaseHp=430f;
+        private const float BossBaseSpeed=1.05f;
+        private const float BossBaseDamage=34f;
+        private const float BossRadius=.207f;
+        private HellEnemyHealth health;
+        private HellEnemyPerception perception;
+        private HellEnemyMovement movement;
+        private HellEnemyProjectileField projectiles;
+        private HellPlayerHealth playerHealth;
+        private HellBossVisual visual;
+        private HellMapGenerator map;
+        private HellRuntimeNavigation navigation;
+        private Transform player;
+        private System.Random rng;
+        private Action<Vector3> createDecoy;
+        private HellRunProfile profile=HellRunProfile.Hard;
+        private Func<float> getPressure;
+        private readonly List<Vector3> retreatPath=new List<Vector3>();
+        private int waypoint;
+        private int retreatCount;
+        private int side;
+        private float retreatTime, retreatRepath, retreatStuck;
+        private float blinkCooldown, blinkFlash, burstCooldown;
+        private float cooldown, aimRemaining, aimMaximum, meleeRemaining, meleeMaximum;
+        private float swingTime, shotFlash, strafeTime;
+        private Vector3 aimDirection, lockedTarget, previousPosition;
+        private Vector3 previousPlayerPosition, playerVelocity;
+        private bool firstHit;
+
+        public bool Alive => health!=null&&health.Alive;
+        public bool Retreating => retreatTime>0;
+        public int RetreatCount => retreatCount;
+        public float BlinkFlash => blinkFlash;
+        public float ShotFlash => shotFlash;
+        public bool IsAiming => aimRemaining>0f;
+        public bool IsMeleeWarning => meleeRemaining>0f;
+        public float AimProgress => aimMaximum>0f&&IsAiming?
+            Mathf.Clamp01(1f-aimRemaining/aimMaximum):0;
+        public float MeleeProgress => meleeMaximum>0f&&IsMeleeWarning?
+            Mathf.Clamp01(1f-meleeRemaining/meleeMaximum):0;
+        public bool AwakeToPlayer => perception!=null&&perception.AwakeToPlayer;
+        public float Hp => health==null?0:health.Hp;
+        public float MaxHp => health==null?1:health.MaxHp;
+
+        private float Pressure => getPressure!=null?getPressure():0f;
+        private float Cadence => profile.PressureCadence(Pressure);
+        private float ProjectileFactor => profile.ProjectileFactor(Pressure);
+        private float CurrentSpeed => BossBaseSpeed*profile.MovementFactor(Pressure);
+        private float Damage(float multiplier) => BossBaseDamage*multiplier*profile.Damage;
+        private float Next() => (float)rng.NextDouble();
+
+        public void Initialize(HellMapGenerator school,HellRuntimeNavigation nav,
+                               HellPlayerMotor motor,HellPlayerHealth hp,
+                               HellEnemyProjectileField shots,Action<Vector3> decoy,
+                               int seed)
+        {
+            map=school;navigation=nav;player=motor.transform;playerHealth=hp;
+            projectiles=shots;createDecoy=decoy;rng=new System.Random(seed);
+            firstHit=false;side=rng.Next(2)==0?-1:1;
+            previousPosition=transform.position;
+            previousPlayerPosition=player.position;
+            health=GetComponent<HellEnemyHealth>();
+            health.Initialize(Mathf.RoundToInt(BossBaseHp*HellRunProfile.Hard.EnemyHp));
+            perception=GetComponent<HellEnemyPerception>();
+            perception.Initialize(map,player,23f);
+            movement=GetComponent<HellEnemyMovement>();
+            movement.Initialize(map,nav,seed^0x312AF,BossRadius);
+            cooldown=(.4f+Next()*1.2f)*profile.AttackCadence;
+            visual=gameObject.AddComponent<HellBossVisual>();
+            visual.Initialize(health,this,player);
+            health.Damaged+=OnDamaged;
+            health.Died+=OnDied;
+        }
+
+        public void Configure(HellRunProfile run,Func<float> pressureGetter)
+        {
+            profile=run;getPressure=pressureGetter;
+            health.Configure(run,BossBaseHp);
+            perception.Configure(run,pressureGetter);
+        }
+
+        public void Alert(Vector3 lastKnown)
+        {
+            if(Alive)perception.Alert(lastKnown);
+        }
+        public bool HasWallBetween(Vector3 from,Vector3 to)
+        {
+            return !perception.HasLineOfSight(from,to);
+        }
+        private void OnDamaged(float damage,bool headshot)
+        {
+            if(!firstHit)firstHit=true;
+            perception.Alert(player.position);
+            // HTML hit knockback / short strafe, suppressed during withdrawal.
+            if(!Retreating)
+            {
+                side*=-1;strafeTime=.8f+Next()*.4f;
+            }
+            float d=Vector3.Distance(transform.position,player.position);
+            float kick=.13f*(1f-d/24f);
+            if(kick>0)movement.Lunge(transform.position+
+                (transform.position-player.position),kick);
+
+            // Trigger only when still alive, just like HTML hurtEnemy().
+            if(!Alive)return;
+            if(retreatCount==0&&Hp<=MaxHp*(2f/3f))BeginRetreat();
+            else if(retreatCount==1&&Hp<=MaxHp/3f)BeginRetreat();
+        }
+
+        private void OnDied()
+        {
+            Cancel();movement.Disable();
+            if(visual!=null)visual.DisableHitboxes();
+            Destroy(gameObject,.62f);
+        }
+        public void Cancel()
+        {
+            aimRemaining=meleeRemaining=swingTime=shotFlash=0f;
+            retreatTime=0f;
+        }
+
+        private void Update()
+        {
+            if(!Alive||player==null||playerHealth==null)return;
+            if(playerHealth.IsDead){Cancel();movement.Stop();return;}
+            float dt=Time.deltaTime;
+            previousPosition.y=0;
+            Vector3 now=transform.position;
+            now.y=0;
+            float travel=(now-previousPosition).magnitude;
+            previousPosition=now;
+            if(dt>.0001f)
+            {
+                Vector3 raw=(player.position-previousPlayerPosition)/dt;raw.y=0;
+                playerVelocity=playerVelocity*.55f+raw*.45f;
+            }
+            previousPlayerPosition=player.position;
+            cooldown-=dt;
+            shotFlash=Mathf.Max(0f,shotFlash-dt);
+            blinkFlash=Mathf.Max(0f,blinkFlash-dt);
+            blinkCooldown=Mathf.Max(0f,blinkCooldown-dt);
+            burstCooldown=Mathf.Max(0f,burstCooldown-dt);
+            swingTime=Mathf.Max(0f,swingTime-dt);
+            strafeTime=Mathf.Max(0f,strafeTime-dt);
+
+            perception.Observe();
+            float distance=perception.DistanceToPlayer;
+            if(!perception.Pursuing&&!Retreating)
+            {
+                movement.Wander(CurrentSpeed*.28f);
+                return;
+            }
+
+            if(meleeRemaining>0f)
+            {
+                meleeRemaining=Mathf.Max(0f,meleeRemaining-dt);
+                movement.Stop();
+                if(meleeRemaining<=0f)ResolveMelee();
+                return;
+            }
+
+            if(Retreating)
+            {
+                TickRetreat(dt,distance,travel);
+                if(perception.PlayerVisible&&cooldown<=0)
+                {
+                    if(burstCooldown<=0f)
+                    {
+                        Fan(7,.82f,2.3f,Damage(.28f));
+                        burstCooldown=(1.15f/.12625f)*Cadence;
+                        cooldown=.72f*Cadence;
+                    }
+                    else OrdinaryShot(distance<7f);
+                }
+                return;
+            }
+
+            if(aimRemaining>0f)
+            {
+                aimRemaining=Mathf.Max(0f,aimRemaining-dt);
+                movement.Stop();
+                if(aimRemaining<=0f)Rail();
+                return;
+            }
+
+            if(strafeTime>0f&&distance>1.1f)
+            {
+                movement.Strafe(player.position,CurrentSpeed*1.2f,side);
+                return;
+            }
+            if(!perception.PlayerVisible)
+            {
+                movement.Pursue(perception.LastKnownPosition,CurrentSpeed);
+                return;
+            }
+
+            if(distance<1.25f)
+            {
+                movement.Stop();
+                if(cooldown<=0f)StartMelee();
+                return;
+            }
+            if(distance<4.8f)
+            {
+                if(cooldown<=0f)
+                {
+                    if(burstCooldown<=0f)
+                    {
+                        Fan(9,1.05f,2.55f,Damage(.24f));
+                        burstCooldown=(1.05f/.12625f)*Cadence;
+                        cooldown=.72f*Cadence;
+                    }
+                    else OrdinaryShot(true);
+                }
+                RetreatFromPlayer(CurrentSpeed*.62f);
+                return;
+            }
+            if(distance<9.5f)
+            {
+                if(cooldown<=0f)
+                {
+                    if(burstCooldown<=0f)
+                    {
+                        Fan(7,.72f,2.75f,Damage(.24f));
+                        Fan(5,1.35f,1.9f,Damage(.18f));
+                        burstCooldown=(1.35f/.12625f)*Cadence;
+                        cooldown=.78f*Cadence;
+                    }
+                    else OrdinaryShot(Next()<.45f);
+                }
+                movement.Strafe(player.position,CurrentSpeed*.72f,side);
+                return;
+            }
+            if(distance<20f)
+            {
+                if(cooldown<=0f)
+                {
+                    if(burstCooldown<=0f&&Next()<.28f)
+                    {
+                        Fan(5,.58f,2.45f,Damage(.21f));
+                        burstCooldown=(1.5f/.12625f)*Cadence;
+                        cooldown=.8f*Cadence;
+                    }
+                    else if(Next()<.58f)AimRail();
+                    else OrdinaryShot(false);
+                }
+                if(distance<12f)RetreatFromPlayer(CurrentSpeed*.55f);
+                else if(distance>16f)movement.Pursue(player.position,CurrentSpeed*.7f);
+                else movement.Strafe(player.position,CurrentSpeed*.55f,side);
+                return;
+            }
+            movement.Pursue(player.position,CurrentSpeed);
+        }
+
+        private Vector3 TowardPlayer()
+        {
+            Vector3 d=player.position-transform.position;d.y=0;
+            return d.sqrMagnitude>.0001f?d.normalized:transform.forward;
+        }
+        private void RetreatFromPlayer(float speed)
+        {
+            movement.Pursue(transform.position-TowardPlayer()*3f,speed);
+        }
+        private void Fire(Vector3 dir,float speed,float damage,
+                          HellEnemyProjectileField.HellShotKind kind)
+        {
+            projectiles.Fire(transform.position,dir,speed*ProjectileFactor,damage,kind);
+            shotFlash=.12f;
+        }
+        private void Fan(int count,float angularSpread,float speed,float damage)
+        {
+            Vector3 forward=TowardPlayer();
+            for(int i=0;i<count;i++)
+            {
+                float t=count==1?0f:(float)i/(count-1)-.5f;
+                float randomSpeed=.94f+Next()*.12f;
+                Vector3 dir=Quaternion.AngleAxis(t*angularSpread*Mathf.Rad2Deg,
+                                                 Vector3.up)*forward;
+                Fire(dir,speed*randomSpeed,damage,
+                     HellEnemyProjectileField.HellShotKind.Boss);
+            }
+        }
+
+        private void OrdinaryShot(bool warden)
+        {
+            Vector3 forward=TowardPlayer();
+            if(warden)
+            {
+                Fire(Quaternion.AngleAxis(-.12f*Mathf.Rad2Deg,Vector3.up)*forward,
+                     2.05f,Damage(.24f),HellEnemyProjectileField.HellShotKind.Warden);
+                Fire(forward,2.20f,Damage(.28f),
+                     HellEnemyProjectileField.HellShotKind.Warden);
+                Fire(Quaternion.AngleAxis(.12f*Mathf.Rad2Deg,Vector3.up)*forward,
+                     2.05f,Damage(.24f),HellEnemyProjectileField.HellShotKind.Warden);
+                cooldown=(1.35f+Next()*.25f)*Cadence;
+            }
+            else
+            {
+                float distance=perception.DistanceToPlayer;
+                float speed=2.8f*ProjectileFactor;
+                float lead=Mathf.Min(.75f,distance/speed)*.42f;
+                Vector3 target=player.position+playerVelocity*lead;
+                Vector3 direction=target-transform.position;direction.y=0;
+                if(direction.sqrMagnitude<.0001f)direction=forward;
+                else direction.Normalize();
+                float spread=(Next()-.5f)*.035f;
+                direction=Quaternion.AngleAxis(spread*Mathf.Rad2Deg,Vector3.up)*direction;
+                // This mode already calculates scaled projectile speed.
+                projectiles.Fire(transform.position,direction,speed,Damage(.34f),
+                                 HellEnemyProjectileField.HellShotKind.Orb);
+                shotFlash=.12f;
+                cooldown=(1.05f+Next()*.28f)*Cadence;
+            }
+        }
+
+        private void AimRail()
+        {
+            aimMaximum=Mathf.Max(.34f,profile.PrefectWindup*.9f);
+            aimRemaining=aimMaximum;
+            aimDirection=TowardPlayer(); // target direction frozen at LOCK start
+            cooldown=(1.75f+Next()*.35f)*Cadence;
+            movement.Stop();
+        }
+        private void Rail()
+        {
+            // HTML bossRail uses 1.08x Prefect rail speed and .78 base damage.
+            Fire(aimDirection,profile.RailSpeed*1.08f,Damage(.78f),
+                 HellEnemyProjectileField.HellShotKind.BossRail);
+            shotFlash=.16f;
+        }
+
+        private void StartMelee()
+        {
+            meleeMaximum=profile.WardenWindup*.82f;
+            meleeRemaining=meleeMaximum;
+            lockedTarget=player.position;
+            cooldown=.8f*Cadence;
+            movement.Stop();
+        }
+        private void ResolveMelee()
+        {
+            if(playerHealth.IsDead)return;
+            movement.Lunge(lockedTarget,.28f);
+            swingTime=.23f;
+            Vector3 delta=player.position-transform.position;delta.y=0;
+            if(delta.magnitude<=1.35f&&
+               perception.HasLineOfSight(transform.position,player.position))
+                playerHealth.TakeDamage(Damage(1.15f));
+        }
+
+        private void BeginRetreat()
+        {
+            retreatCount++;
+            retreatTime=12f;
+            retreatStuck=0f;
+            strafeTime=0f;
+            aimRemaining=meleeRemaining=swingTime=0f;
+            retreatRepath=.9f;
+            RebuildRetreatRoute();
+            perception.Alert(player.position);
+            cooldown=Mathf.Min(cooldown,.35f);
+            Debug.Log("HELL Boss: withdrawing (HP threshold "+retreatCount+"/2)");
+        }
+
+        /// <summary>
+        /// BFS over the actual seeded walkable school grid. Scores each
+        /// reachable cell by player distance, route depth and concealment,
+        /// then reconstructs ordered waypoints rather than teleporting away.
+        /// Exactly the objective from HTML bossRetreatRoute().
+        /// </summary>
+        private void RebuildRetreatRoute()
+        {
+            retreatPath.Clear();waypoint=0;
+            int size=map.Size,total=size*size;
+            int x=Mathf.Clamp(Mathf.FloorToInt(transform.position.x),1,size-2);
+            int y=Mathf.Clamp(Mathf.FloorToInt(-transform.position.z),1,size-2);
+            int start=y*size+x;
+            var prev=new int[total];
+            var depths=new int[total];
+            var visited=new bool[total];
+            var queue=new int[total];
+            for(int i=0;i<total;i++)prev[i]=-1;
+            int front=0,back=0;
+            queue[back++]=start;visited[start]=true;
+            int best=start;float bestScore=-1e9f;
+            int[] dx={1,-1,0,0},dy={0,0,1,-1};
+            while(front<back)
+            {
+                int index=queue[front++];
+                int gx=index%size,gy=index/size;
+                int depth=depths[index];
+                if(depth>0)
+                {
+                    Vector3 p=HellMapGenerator.CellCenter(gx,gy);
+                    float pd=Vector3.Distance(p,player.position);
+                    bool hidden=!perception.HasLineOfSight(player.position,p);
+                    float score=pd*2.3f+depth*.20f+(hidden?5.5f:0f);
+                    if(pd>8f&&score>bestScore){bestScore=score;best=index;}
+                }
+                for(int k=0;k<4;k++)
+                {
+                    int nx=gx+dx[k],ny=gy+dy[k];
+                    if(nx<=0||ny<=0||nx>=size-1||ny>=size-1||
+                       map.IsWall(nx,ny))continue;
+                    int next=ny*size+nx;
+                    if(visited[next])continue;
+                    visited[next]=true;prev[next]=index;depths[next]=depth+1;
+                    queue[back++]=next;
+                }
+            }
+            int current=best,guard=0;
+            while(current!=start&&current>=0&&guard++<total)
+            {
+                retreatPath.Add(HellMapGenerator.CellCenter(current%size,current/size));
+                current=prev[current];
+            }
+            retreatPath.Reverse();
+            if(retreatPath.Count==0)
+                retreatPath.Add(ChooseBlinkPoint(false));
+        }
+
+        private void TickRetreat(float dt,float distance,float moved)
+        {
+            retreatTime=Mathf.Max(0f,retreatTime-dt);
+            if(retreatTime<=0f){retreatPath.Clear();return;}
+            retreatRepath-=dt;
+            if(retreatRepath<=0f||waypoint>=retreatPath.Count||distance<4.2f)
+            {
+                RebuildRetreatRoute();
+                retreatRepath=distance<4.2f?.55f:1.15f;
+            }
+            if(waypoint<retreatPath.Count)
+            {
+                if(Vector3.Distance(transform.position,retreatPath[waypoint])<.34f)
+                    waypoint++;
+                if(waypoint<retreatPath.Count)
+                    movement.Pursue(retreatPath[waypoint],CurrentSpeed*1.85f,.11f);
+            }
+            if(moved<CurrentSpeed*dt*.22f)
+                retreatStuck+=dt;
+            else retreatStuck=Mathf.Max(0f,retreatStuck-dt*3f);
+            if(retreatStuck>=.42f)
+            {
+                if(BlinkEscape())return;
+                retreatRepath=0f;
+            }
+        }
+
+        private Vector3 ChooseBlinkPoint(bool requireFar)
+        {
+            Vector3 best=transform.position;
+            float scoreMax=-1e9f;
+            foreach(Vector2Int cell in map.WalkableCells)
+            {
+                Vector3 p=HellMapGenerator.CellCenter(cell.x,cell.y);
+                float pd=Vector3.Distance(p,player.position);
+                float bd=Vector3.Distance(p,transform.position);
+                if(requireFar&&(pd<7f||bd<5f))continue;
+                if(!navigation.TryProject(p,out Vector3 navPoint))continue;
+                bool hidden=!perception.HasLineOfSight(player.position,p);
+                float score=pd*2.2f+Mathf.Min(bd,14f)*.35f+(hidden?7f:0f);
+                if(score>scoreMax){scoreMax=score;best=navPoint;}
+            }
+            return best;
+        }
+
+        private bool BlinkEscape()
+        {
+            if(blinkCooldown>0f||!movement.Ready)return false;
+            Vector3 from=transform.position;
+            Vector3 destination=ChooseBlinkPoint(true);
+            if(Vector3.Distance(destination,from)<4.95f)
+                destination=ChooseBlinkPoint(false);
+            NavMeshAgent agent=GetComponent<NavMeshAgent>();
+            if(agent==null||!agent.enabled||!agent.isOnNavMesh||
+               !agent.Warp(destination))return false;
+
+            // Decoy has REAL HP, movement, projectile/melee AI and counts for
+            // victory, just as HTML spawnBossDecoy() adds an enemy to enemies[].
+            createDecoy?.Invoke(from);
+            blinkCooldown=8f;
+            blinkFlash=.45f;
+            retreatStuck=0f;
+            RebuildRetreatRoute();
+            retreatRepath=.75f;
+            perception.Alert(player.position);
+            cooldown=Mathf.Max(cooldown,.38f);
+            previousPosition=destination; // no false stuck impulse next frame
+            Debug.Log("HELL Boss: PHASE SHIFT - live decoy left behind");
+            return true;
+        }
+
+        private void OnDestroy()
+        {
+            if(health==null)return;
+            health.Damaged-=OnDamaged;
+            health.Died-=OnDied;
+        }
+    }
+}
