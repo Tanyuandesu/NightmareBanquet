@@ -2,7 +2,7 @@
 
 This is the Unity migration of the verified HTML prototype **tanin_fps_work_v7_4_revolver_restart_crashfix.html**. The HTML file remains the authoritative behavioral reference. Avoid importing mechanics from the V7.5 pathfinding experiment.
 
-## Current milestone: Phase 10 — minimap and exploration fog (pending Unity playtest)
+## Current milestone: Phase 10.5 — HTML F3 tuning menu (pending Unity playtest)
 
 - Unity **6000.0.61f1**, URP 17.0.4, Input System 1.14.2, AI Navigation 2.0.9.
 - **Open Assets/Scenes/SampleScene.unity and press Play.** The bootstrap creates the whole temporary world at runtime. No scene setup, prefabs, imported art, or Inspector wiring is required.
@@ -23,6 +23,51 @@ The previous oversized 3D block-built humanoid was removed. `HellRusherVisual.cs
 - Temporary damage/regen tint and eight-stage wind-up arms are driven from the same events as the original test enemy. The HTML-style overhead STRIKE warning and wounded HP bar are drawn separately from the sprite to avoid making the character itself bigger.
 - Compare the same seed at 16:9 to the original HTML prototype. Rectangles/colors and nominal projection are directly ported; subtle perspective and near-camera clamp differences between a 2D software renderer and Unity's 3D camera still require an Editor visual check.
 - Only `HellRusherVisual.cs` was changed for this visual revision.
+
+## Phase 10.5: HTML F3 / NEXT RUN in-game tuning
+
+**Press F3 at any time** in SampleScene to display the translucent original-style debug panel. Its opening restores the cursor, releases mouse lock, and **pauses the entire battle** (`Time.timeScale = 0`). AI and projectiles explicitly ignore input while F3 is open; FPS movement, weapon fire, debug F4/F5/F6 spawns, R/T, difficulty F7/F8/F9 and minimap M toggles are blocked. **F3 or Esc closes the panel**, restoring the previous time scale. Re-click the Game View to recapture the mouse.
+
+The prototype now has actual *wired tuning values*, not decorative GUI fields. `HellTuneSettings.cs` stores the 18 original editable entries with exact HTML defaults and clamps. `HellTunePanel.cs` shows number boxes plus a dedicated **mouse sensitivity slider**. The **mouse sensitivity ratio is immediately previewed** when editing its numeric field or moving the slider, and survives CLOSE (the user-requested convenience; the HTML original applied every parameter only when restarting). All other tuning values take effect **only after APPLY / SAME or APPLY / NEW**; simply pressing CLOSE discards their draft edits.
+
+| HTML field | Default | Allowed | Where Unity consumes it |
+| --- | ---: | ---: | --- |
+| Easy HP | 220 | 50–1000 | `HellRunProfile` player HP at next Easy run |
+| Normal HP | 150 | 50–1000 | player HP at next Normal run |
+| Hard HP | 150 | 50–1000 | player HP at next Hard run |
+| Movement speed | 3.8 | 1–10 | `HellPlayerMotor` |
+| **Mouse sensitivity** | **1.0** | **0.2–3.0** | `HellPlayerMotor` yaw **and** pitch immediately |
+| Revolver damage | 44 | 1–300 | `HellWeaponController` |
+| Revolver spread start | 8 | 0–40 | `HellRevolverBallistics` |
+| Revolver spread per unit (deg) | .10 | 0–.5 | `HellRevolverBallistics` |
+| Revolver max spread (deg) | 2.4 | 0–12 | `HellRevolverBallistics` |
+| Shotgun damage / pellet | 16 | 1–100 | `HellWeaponController` |
+| Shotgun capacity | 3 | 1–8 (integer) | magazine/recharge **and gun-side ammo display** |
+| Easy enemy count | 30 | 4–80 (integer) | formal Easy spawn deck |
+| Normal enemy count | 36 | 4–80 (integer) | formal Normal spawn deck |
+| Hard enemies | 36 | **fixed, read-only** | Hard includes its two Bosses |
+| Enemy speed multiplier | 1.0 | .3–3 | multiplies the existing difficulty-specific enemy speed/Pressure profile |
+| Enemy damage multiplier | 1.0 | .2–4 | multiplies the existing difficulty-specific enemy damage |
+| Regeneration delay (sec) | 18 | 0–120 | **Easy** enemy regen (Normal/Hard retain their difficulty profiles, as in HTML `prof()`) |
+| Regeneration / max HP / sec | .04 | 0–.3 | **Easy** enemy regen rate |
+| Map size | 50 | 36–72 (integer) | `HellMapGenerator.Build`, runtime geometry, navigation, minimap |
+
+The panel also has a separate **Seed** text input (unsigned 32-bit integer, not one of the editable settings fields). **APPLY / SAME** reads that Seed, applies clamped values and restarts on that seed. **APPLY / NEW** applies the values and starts on a random new seed. Both preserve the current formal difficulty (F7/F8/F9); if still in the original debug playground they rebuild the debug playground without starting unwanted waves. **R/T** continue to reuse the current applied values and select fresh/same seeds respectively.
+
+The enemy deck was made count-safe using the HTML `deck(count)` overflow trimming rule, so changing Easy/Normal to 4 or 80 enemies will schedule *exactly* that requested amount rather than inadvertently exceeding it because minimum class quotas are larger than the count. Hard stays fixed at 36. The new settings, GUI and two `.meta` files require no manual project configuration or imported assets. F3 settings reset to the original HTML defaults when a new Unity Play session starts; persistent settings storage is not yet implemented.
+
+### F3 acceptance tests (Unity Editor not yet run here)
+
+1. Pull → Play → **F3**: original panel with **18 editable values**, disabled Hard 36 and a Seed input. Check the 1.00× mouse sensitivity slider, 0.20× minimum and 3.00× maximum. The cursor should unlock and **all projectiles/enemies stop**.
+2. Change sensitivity to **0.25×**, press CLOSE or F3, re-click Game View to lock cursor, and compare rotation. Reopen, change to **2.00×**, close and verify yaw and pitch are both faster. Neither change should require restarting.
+3. Enter `Shotgun capacity = 8`, `Easy enemies = 4`, `Map size = 36`, `Revolver damage = 100` and press **APPLY / SAME**. Confirm same displayed Seed; map geometry actually becomes 36×36; shotgun has 8 shell cells; F7 starts with exactly four scheduled enemies.
+4. Change Easy HP to 500 and enemy damage multiplier to 2.0, press APPLY / NEW then F7. Confirm HP=500; damage received increases. In Normal, custom enemy speed and damage multiply the existing Normal difficulty values, not replace them.
+5. **Hard remains 36** even after changing Easy/Normal counts. Normal/Hard regen delay/rate remains difficulty-defined; Easy follows the two F3 regen values.
+6. While F3 is open, press movement/fire/debug/mode keys and click UI: no movement, weapon switch, Dash, map toggle, AI chase, projectile impact or spawning. F3/ESC closes without resetting the current run. R/T after closing continues to use the new applied values.
+7. During a Hard Boss fight, open/close F3 repeatedly, then APPLY / SAME during retreat or purple rail flight. No old enemies/projectiles, wrong NavMesh, or dangling UI objects should survive.
+8. Verify in Unity Console for compile/runtime errors. This was tested by static source/contract inspection only; actual Unity Editor build and playthrough are still required.
+
+---
 
 ## Phase 10: minimap and explored-only school map (HTML v7.4)
 
