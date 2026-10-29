@@ -66,6 +66,60 @@ namespace TaninSokuJigoku
             damageFlash = guarded ? .10f : .24f;
         }
 
+        // HTML v7.4 #resourceBars2: right:20px, bottom:82px, two
+        // 53x11 charge cells, 10px spacing and a cyan filling strip.
+        // The first cell refills when both charges are gone; the second
+        // refills while one charge remains. This replaces the old left bar.
+        private void DrawDashPips()
+        {
+            if (dash == null) return;
+            const float pipWidth = 53f, pipHeight = 11f;
+            const float gap = 10f, labelWidth = 85f;
+            const float right = 20f, bottom = 82f;
+            float startX = Screen.width - right -
+                           (labelWidth + gap * 2f + pipWidth * 2f);
+            float y = Screen.height - bottom - pipHeight;
+            Color prior = GUI.color;
+            var style = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 14, alignment = TextAnchor.MiddleRight,
+                fontStyle = FontStyle.Bold,
+                padding = new RectOffset(0,0,0,0)
+            };
+            style.normal.textColor = dash.Guarded
+                ? new Color32(171, 230, 234, 255)
+                : new Color32(155, 184, 190, 255);
+            GUI.color = Color.white;
+            GUI.Label(new Rect(startX, y - 4f, labelWidth, 20f),
+                      "DASH " + dash.Charges + "/2", style);
+            float recharge = Mathf.Clamp01(dash.RechargeProgress);
+            float first = dash.Charges >= 1 ? 1f : recharge;
+            float second = dash.Charges >= 2 ? 1f :
+                           dash.Charges == 1 ? recharge : 0f;
+            float pipsX = startX + labelWidth + gap;
+            for (int i = 0; i < 2; i++)
+            {
+                float x = pipsX + i * (pipWidth + gap);
+                GUI.color = new Color32(109, 98, 91, 255);
+                GUI.DrawTexture(new Rect(x, y, pipWidth, pipHeight),
+                                Texture2D.whiteTexture);
+                GUI.color = new Color32(21, 19, 21, 255);
+                GUI.DrawTexture(new Rect(x + 1f, y + 1f,
+                                         pipWidth - 2f, pipHeight - 2f),
+                                Texture2D.whiteTexture);
+                float fill = i == 0 ? first : second;
+                if (fill > 0f)
+                {
+                    GUI.color = dash.Guarded ? new Color32(137, 212, 224, 255)
+                                             : new Color32(110, 157, 165, 255);
+                    GUI.DrawTexture(new Rect(x + 1f, y + 1f,
+                                    (pipWidth - 2f) * fill, pipHeight - 2f),
+                                    Texture2D.whiteTexture);
+                }
+            }
+            GUI.color = prior;
+        }
+
         private void Update()
         {
             damageFlash = Mathf.Max(0f, damageFlash - Time.deltaTime);
@@ -87,7 +141,7 @@ namespace TaninSokuJigoku
 
             Color before = GUI.color;
             GUI.color = new Color(0.025f, .027f, .03f, .9f);
-            GUI.Box(new Rect(11, 11, 330, 244), GUIContent.none);
+            GUI.Box(new Rect(11, 11, 330, 200), GUIContent.none);
             GUI.color = before;
             string difficultyName = run != null && run.HasStarted
                 ? run.Profile.Name : "EASY · DEBUG";
@@ -129,22 +183,7 @@ namespace TaninSokuJigoku
                           "F6 TYPES: " + ranged.AliveCount + "  KILLS: " +
                           ranged.Kills + "  BULLETS: " + (bullets != null ? bullets.ActiveCount : 0),
                           small);
-            if (dash != null)
-            {
-                GUI.Label(new Rect(20, 196, 313, 18),
-                          "DASH  " + dash.Charges + " / 2" +
-                          (dash.Guarded ? "   GUARD 90%" : ""), small);
-                GUI.color = new Color(.14f, .18f, .21f, 1);
-                GUI.DrawTexture(new Rect(20, 217, 300, 8), Texture2D.whiteTexture);
-                GUI.color = dash.Guarded
-                    ? new Color(.47f, .82f, .89f, 1)
-                    : new Color(.38f, .59f, .67f, 1);
-                GUI.DrawTexture(new Rect(20, 217,
-                    300f * ((dash.Charges + (dash.Charges < 2
-                        ? dash.RechargeProgress : 0f)) / 2f), 8f),
-                    Texture2D.whiteTexture);
-                GUI.color = before;
-            }
+            DrawDashPips();
             if (weapon != null)
             {
                 GUIStyle right = new GUIStyle(text)
@@ -154,7 +193,7 @@ namespace TaninSokuJigoku
                 };
                 right.normal.textColor = new Color32(224, 216, 196, 255);
                 bool shotgun = weapon.SelectedWeapon == HellWeaponKind.Shotgun;
-                GUI.Label(new Rect(Screen.width - 340, Screen.height - 94, 322, 23),
+                GUI.Label(new Rect(Screen.width - 340, Screen.height - 55, 322, 23),
                           shotgun ? "02 · SHOTGUN" : "01 · REVOLVER", right);
                 right.fontSize = 11;
                 // HTML v7.4: ammo bars/count live beside the shotgun,
@@ -164,9 +203,9 @@ namespace TaninSokuJigoku
                         ? weapon.ShellSecondsRemaining.ToString("F1") + "s AUTO-LOAD"
                         : "AUTO-LOAD READY")
                     : "INFINITE · 44 DMG · PRECISE LONG RANGE";
-                GUI.Label(new Rect(Screen.width - 340, Screen.height - 71, 322, 20),
+                GUI.Label(new Rect(Screen.width - 340, Screen.height - 33, 322, 20),
                           details, right);
-                GUI.Label(new Rect(Screen.width - 340, Screen.height - 50, 322, 18),
+                GUI.Label(new Rect(Screen.width - 340, Screen.height - 16, 322, 16),
                           "HITS " + weapon.HitCount + " / SHOTS " + weapon.ShotCount,
                           right);
                 if (practice != null && practice.LiveTargetCount > 0)
