@@ -37,6 +37,7 @@ namespace TaninSokuJigoku
         public uint CurrentSeed => seed;
         private uint seed;
         private bool dead;
+        private int suppressHotkeysFrame = -1;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Install()
@@ -121,7 +122,7 @@ namespace TaninSokuJigoku
         private void Update()
         {
             Keyboard keyboard = Keyboard.current;
-            if (!HellGameFlow.IsPlaying ||
+            if (!HellGameFlow.IsPlaying || Time.frameCount <= suppressHotkeysFrame ||
                 HellTunePanel.IsOpen || keyboard == null || school == null) return;
             if (keyboard.rKey.wasPressedThisFrame) Restart(false);
             else if (keyboard.tKey.wasPressedThisFrame) Restart(true);
@@ -155,6 +156,9 @@ namespace TaninSokuJigoku
         public void StartMenuRun(HellRunDifficulty difficulty, bool sameSeed = false)
         {
             if (run == null) return;
+            // Results R/T is also a legacy in-game restart shortcut. Prevent
+            // its key-down from starting a second new run in this same frame.
+            suppressHotkeysFrame = Time.frameCount;
             run.Clear();
             Restart(sameSeed);
             StartFullRun(difficulty);
@@ -169,6 +173,7 @@ namespace TaninSokuJigoku
         public void StartTestRange()
         {
             if (run == null) return;
+            suppressHotkeysFrame = Time.frameCount;
             run.Clear();
             Restart(false);
             // Restart deliberately silences the player while on Title.
