@@ -2,7 +2,7 @@
 
 This is the Unity migration of the verified HTML prototype **tanin_fps_work_v7_4_revolver_restart_crashfix.html**. The HTML file remains the authoritative behavioral reference. Avoid importing mechanics from the V7.5 pathfinding experiment.
 
-## Current milestone: Phase 10.5 — HTML F3 tuning menu (pending Unity playtest)
+## Current milestone: Phase 11 — spawn safety and runtime QA (pending Unity playtest)
 
 - Unity **6000.0.61f1**, URP 17.0.4, Input System 1.14.2, AI Navigation 2.0.9.
 - **Open Assets/Scenes/SampleScene.unity and press Play.** The bootstrap creates the whole temporary world at runtime. No scene setup, prefabs, imported art, or Inspector wiring is required.
@@ -23,6 +23,21 @@ The previous oversized 3D block-built humanoid was removed. `HellRusherVisual.cs
 - Temporary damage/regen tint and eight-stage wind-up arms are driven from the same events as the original test enemy. The HTML-style overhead STRIKE warning and wounded HP bar are drawn separately from the sprite to avoid making the character itself bigger.
 - Compare the same seed at 16:9 to the original HTML prototype. Rectangles/colors and nominal projection are directly ported; subtle perspective and near-camera clamp differences between a 2D software renderer and Unity's 3D camera still require an Editor visual check.
 - Only `HellRusherVisual.cs` was changed for this visual revision.
+
+## Phase 11: first full-run stability and QA pass
+
+This phase prioritizes **finishing an entire Easy/Normal/Hard playthrough without false victory, stuck spawns or restart corruption**, rather than adding new combat mechanics. It repairs two source-confirmed ways for the formal queue to become unwinnable or inaccurate:
+
+1. **Failed NavMesh placement no longer consumes an enemy**. `HellRunDirector.SpawnDue` now peeks at the pending queue; `Spawn` reports actual success. If placement fails, its enemy request is retained, a 0.5-second retry is scheduled and the retry count is reported. `Spawned` increments only on success. The game must never give ALL QUIET just because enemies silently failed to spawn.
+2. **Disconnected grid pockets cannot hide unreachable enemies**. The production deck builds a BFS from the player's actual start cell and selects enemy floor positions only from accessible cells. The randomly generated school, its visible geometry, its walls and Seed are not modified.
+
+**F10** now prints a read-only runtime health check in Unity's Console (no scene setup needed): NavMesh state, map determinism, reachable cell count, player position/HP, weapon magazine, Dash charges, scheduled/spawned/alive enemies, Bosses/decoys, and failed-spawn retry count. Look for `HELL F10 SMOKE PASS` or `HELL F10 SMOKE WARN`, then share the complete Console line if a failure appears. F10 does not change the play session and is ignored while F3 is open.
+
+**Full step-by-step Play-mode tests:** see [docs/PHASE11_TEST_PLAN.md](docs/PHASE11_TEST_PLAN.md) for a 20-case matrix covering Easy 30, Normal 36, Hard 36/2 Bosses, F3 parameters, M map, R/T, death/win, high 80-enemy counts and graphics/performance.
+
+**Verification limit:** source logic and cross-file contracts have been checked; this environment does not have Unity 6000 Editor, so the project **has not yet passed Unity compilation, complete real-time playthrough or Profiler benchmarking**. Runtime F10 reports will make the remaining failures reproducible rather than speculative.
+
+---
 
 ## Phase 10.5: HTML F3 / NEXT RUN in-game tuning
 
