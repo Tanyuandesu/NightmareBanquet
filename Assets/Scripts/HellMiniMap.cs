@@ -102,7 +102,7 @@ namespace TaninSokuJigoku
 
         private void Update()
         {
-            if (map == null || motor == null) return;
+            if (HellTunePanel.IsOpen || map == null || motor == null) return;
             Keyboard keyboard = Keyboard.current;
             if (keyboard != null && keyboard.mKey.wasPressedThisFrame &&
                 motor.IsAlive && (health == null || !health.IsDead))
