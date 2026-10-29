@@ -14,6 +14,16 @@ This is the Unity migration of the verified HTML prototype **tanin_fps_work_v7_4
 - Temporary gun UI, muzzle flash, hit markers and shot/hit counters. **F4** toggles optional stationary test dummies (head/body hitboxes, 134 HP, no AI or enemy count). No test objects spawn automatically.
 - Original scene/assets are preserved. Map, materials, player, view and all test objects are created at runtime.
 
+## Visual parity checkpoint: HTML Rusher
+
+The previous oversized 3D block-built humanoid was removed. `HellRusherVisual.cs` now draws the **same normalized colored rectangles from v7.4 `drawEnemy(e,p)`** into a 45×100 point-filtered runtime texture, shown as a camera-facing billboard. Its colors, hat, face, two dark eyes, red uniform, arm poses, pants and uniform trim come from the HTML's actual Rusher branch. It uses `project(e)`'s **0.86-cell sprite height and 0.45 width/height ratio**, accounting for the screen-space close-up clamp, instead of arbitrary 3D body proportions.
+
+- This is still generated **without external art**. No image asset, sprite importer, or prefab is required.
+- The head/body **hitboxes stay exactly the same size and world location** as before; gameplay and AI scripts are untouched.
+- Temporary damage/regen tint and eight-stage wind-up arms are driven from the same events as the original test enemy. The HTML-style overhead STRIKE warning and wounded HP bar are drawn separately from the sprite to avoid making the character itself bigger.
+- Compare the same seed at 16:9 to the original HTML prototype. Rectangles/colors and nominal projection are directly ported; subtle perspective and near-camera clamp differences between a 2D software renderer and Unity's 3D camera still require an Editor visual check.
+- Only `HellRusherVisual.cs` was changed for this visual revision.
+
 ## Phase 4: Rusher integration
 
 **Use SampleScene / Play. Press F5 to spawn three temporary Rusher enemies.** F5 again while they are alive removes them; after they all die F5 starts a new trial wave. These are not the production staged 30/36-enemy deck: Phase 7 will own actual spawning, pressure, scoring and victory.
