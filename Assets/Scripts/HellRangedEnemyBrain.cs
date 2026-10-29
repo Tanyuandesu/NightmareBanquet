@@ -113,7 +113,7 @@ namespace TaninSokuJigoku
 
         private void Update()
         {
-            if (HellTunePanel.IsOpen) return;
+            if (HellGameFlow.BlocksGameplay || HellTunePanel.IsOpen) return;
             if (!Alive || player == null || playerHp == null) return;
             if (playerHp.IsDead)
             {
