@@ -52,7 +52,7 @@ namespace TaninSokuJigoku
         private void Update()
         {
             Keyboard k=Keyboard.current;
-            if(k==null)return;
+            if(k==null || HellGameFlow.IsResults)return;
             if(k.f3Key.wasPressedThisFrame)
             {
                 if(open) Close();
@@ -63,6 +63,9 @@ namespace TaninSokuJigoku
                 Close();
             }
         }
+
+        // Explicit title/pause Settings button entry, using the same F3 panel.
+        public void OpenFromMenu() { Open(); }
 
         private void Open()
         {
