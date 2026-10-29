@@ -24,6 +24,14 @@ The previous oversized 3D block-built humanoid was removed. `HellRusherVisual.cs
 - Compare the same seed at 16:9 to the original HTML prototype. Rectangles/colors and nominal projection are directly ported; subtle perspective and near-camera clamp differences between a 2D software renderer and Unity's 3D camera still require an Editor visual check.
 - Only `HellRusherVisual.cs` was changed for this visual revision.
 
+### Phase 6 UI correction: HTML shotgun ammunition beside the gun
+
+The original `shotgunAmmoUI(gunY)` was ported to `HellRevolverView.DrawShotgunAmmo`. The ammo display now appears **immediately to the right of the visible shotgun**, not only in the lower-right screen HUD. For the 3-shell Easy capacity it draws three narrow vertical cells, gold for fully loaded rounds and muted bronze filling upward while the next shell automatically recharges. The numeric label changes with the current count (`3/3`, `2/3`, `1/3`, `0/3`; red while empty).
+
+Exact HTML layout values at the 640×360 reference resolution: slot 6×14px, 3px gap, start at `W/2+35` and `gunY-3`; widget follows the gun's existing recoil and scales with the weapon drawing. The right-side HUD now retains only the HTML-style `AUTO-LOAD READY` or `X.Xs AUTO-LOAD` status instead of duplicating ammo count. The bottom help legend occupies the left corner to avoid covering the gun-side display. This UI-only change does not touch capacity, recharge timing, shooting or saved state.
+
+**Quick check:** Play → press `2` or RMB → confirm three gold cells beside the gun; shoot one shell → one cell empties and begins filling bottom-up; switch to revolver → the cells disappear, while auto-load continues; switch back → the correct count is displayed. Test R/T reset to 3/3.
+
 ## Phase 6: Shotgun, weapon switching, and Dash (Easy profile)
 
 **Existing Phase 3 revolver and Phase 4-5 F4/F5/F6 trials remain available.**
