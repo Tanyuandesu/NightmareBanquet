@@ -24,6 +24,22 @@ The previous oversized 3D block-built humanoid was removed. `HellRusherVisual.cs
 - Compare the same seed at 16:9 to the original HTML prototype. Rectangles/colors and nominal projection are directly ported; subtle perspective and near-camera clamp differences between a 2D software renderer and Unity's 3D camera still require an Editor visual check.
 - Only `HellRusherVisual.cs` was changed for this visual revision.
 
+## Combat tuning: lower-right Dash, safe enemy spawns and +60% blue-orb cadence
+
+This patch addresses three pieces of playtest feedback without changing weapon damage, projectile velocity, level generation, or difficulty counts.
+
+1. The Dash HUD follows the HTML v7.4 lower-right layout: **two independently filling cyan charge pips**, 53×11 pixels, 10px spacing, at `right:20px; bottom:82px`, with the weapon status below. The old left-side long Dash bar is removed. Shotgun shells remain anchored to the gun.
+2. **Formal enemy spawns and Boss blink decoys must begin at least 9 cells from the player's *current* position**, not merely the location captured when the spawn deck was queued. Eligible positions are connected to the player start, separated from other alive enemies, projected to NavMesh, and selected by preference: **behind a wall → outside forward FOV → distant visible fallback**. If no position is available, the existing 0.5s retry retains the pending enemy and prevents false ALL QUIET. Explicit F4/F5/F6 close-range debug spawns are unchanged.
+3. **Blue Shooter and Boss ordinary blue Orb** now fire 1.6× as frequently in sustained blue-attack mode. Cooldown is multiplied by `1/1.6 = .625` from **1.65–2.20s to ~1.03–1.38s** (Shooter), and **1.05–1.33s to ~.66–.83s** (Boss blue Orb), before difficulty/Pressure scaling. Both continue to fire the same deliberately **slow** projectile with identical size, damage and velocity. Other Boss abilities and Purple/Grove/Warden attacks are unchanged.
+
+Press **F10** during a formal run to see `lastSpawnDist` and `spawnRelocated` and verify the latest successful enemy spawn passed the nine-cell safety check. This is an observational runtime check, not a substitute for a Unity Play-mode test.
+
+See [docs/SPAWN_HUD_BLUE_ORB_BALANCE.md](docs/SPAWN_HUD_BLUE_ORB_BALANCE.md) for exact source parameters, fallback policies, and visual/regression test steps.
+
+**Status:** source and cross-file static checks passed; still needs Unity Editor compile, Game View inspection and repeated live-play validation.
+
+---
+
 ## Phase 12: real title screen, difficulty selection, pause and return to title
 
 The game now opens to a **real title menu** rather than the always-live F4/F5/F6 test lobby. It does not require a new Unity scene, UI prefab or imported textures: `HellGameMenu.cs` draws a dark red/black 640×360-scaled title UI and a temporary procedural pixel-art abandoned-school corridor background. This is the first **functional** title design; final art and localization can be substituted later.
