@@ -1,14 +1,15 @@
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace TaninSokuJigoku
 {
     /// <summary>
     /// Phase 9.5 camera visual shake. Restore the camera's rest position in
     /// early Update BEFORE player input, physics rays or shooting; apply tiny
-    /// translation only in late LateUpdate AFTER HellWeaponController has traced
-    /// the shot. This does not modify the actual aim/recoil, damage or hitboxes.
+    /// translation only DURING URP camera rendering, then restores immediately.
+    /// This does not modify the actual aim/recoil, damage or hitboxes.
     /// </summary>
-    [DefaultExecutionOrder(900)]
+    [DefaultExecutionOrder(-900)]
     public sealed class HellCombatCameraShake : MonoBehaviour
     {
         private Camera view;
@@ -62,11 +63,11 @@ namespace TaninSokuJigoku
             remaining = duration = strength = 0f;
         }
 
-        // Updating early is important: physics/camera aim always see the
-        // exact unshaken pose. Execution order for Update is independent from
-        // the late drawing order. No camera yaw or pitch is modified.
-        [DefaultExecutionOrder(-900)]
-        private sealed class EarlyRestoreMarker : MonoBehaviour { }
+        private void OnEnable()
+        {
+            RenderPipelineManager.beginCameraRendering += BeginCameraRendering;
+            RenderPipelineManager.endCameraRendering += EndCameraRendering;
+        }
 
         private void Update()
         {
@@ -78,9 +79,9 @@ namespace TaninSokuJigoku
             }
         }
 
-        private void LateUpdate()
+        private void BeginCameraRendering(ScriptableRenderContext context, Camera camera)
         {
-            if (view == null || remaining <= 0f) return;
+            if (view == null || camera != view || remaining <= 0f) return;
             float fade = duration > 0f ? remaining / duration : 0f;
             float t = Time.time;
             float jitterX = Mathf.Sin(t * 123.73f) * .72f +
@@ -92,6 +93,11 @@ namespace TaninSokuJigoku
             view.transform.localPosition = rest +
                 new Vector3(jitterX, jitterY, 0f) * strength * fade;
             displaced = true;
+        }
+
+        private void EndCameraRendering(ScriptableRenderContext context, Camera camera)
+        {
+            if (camera == view) Restore();
         }
 
         private void Restore()
@@ -111,7 +117,12 @@ namespace TaninSokuJigoku
             }
         }
 
-        private void OnDisable() { ResetForRun(); }
+        private void OnDisable()
+        {
+            RenderPipelineManager.beginCameraRendering -= BeginCameraRendering;
+            RenderPipelineManager.endCameraRendering -= EndCameraRendering;
+            ResetForRun();
+        }
 
         private void OnDestroy()
         {
