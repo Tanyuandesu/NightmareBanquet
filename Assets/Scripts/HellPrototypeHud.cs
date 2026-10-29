@@ -181,7 +181,7 @@ namespace TaninSokuJigoku
                           "   SPAWNED " + run.Spawned, small);
                 if(run.Profile.HasBosses)
                     GUI.Label(new Rect(rightX + 210f, 19f, 96f, 22f),
-                              "BOSS " + run.BossesAlive + "/2", small);
+                              "BOSS " + run.BossesRemaining + "/2", small);
                 GUI.Label(new Rect(rightX + 10f, 67f, 295f, 19f),
                           "KILLS " + run.Kills + "   SCORE " + run.Score +
                           "   COMBO ×" + Mathf.Max(1, run.Combo), small);
