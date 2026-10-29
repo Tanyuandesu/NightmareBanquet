@@ -157,6 +157,9 @@ namespace TaninSokuJigoku
                 {
                     Vector3 angle = HorizontalDirection(transform.position, player.position);
                     float damage = 27f * profile.Damage * (profile.PressureEnabled ? .42f : .58f);
+                    // Give every lane a distinct launch beat; independent
+                    // random delays previously clustered and looked instant.
+                    bool reverseRelease = rng.Next(2) == 0;
                     if (profile.PressureEnabled)
                     {
                         // HTML Normal: five amber shots at [-.18,-.09,0,.09,.18].
@@ -166,7 +169,8 @@ namespace TaninSokuJigoku
                                 transform.position, RotateYaw(angle, spread[i]),
                                 (i == 2 ? 2.18f : 2.05f) *
                                 profile.ProjectileFactor(Pressure), damage,
-                                NextAmberDelay(), angle, i, spread.Length);
+                                StaggeredAmberDelay(i, spread.Length, reverseRelease),
+                                angle, i, spread.Length);
                     }
                     else
                     {
@@ -176,7 +180,8 @@ namespace TaninSokuJigoku
                                 transform.position, RotateYaw(angle, spread[i]),
                                 (i == 1 ? 2.18f : 2.05f) *
                                 profile.ProjectileFactor(Pressure), damage,
-                                NextAmberDelay(), angle, i, spread.Length);
+                                StaggeredAmberDelay(i, spread.Length, reverseRelease),
+                                angle, i, spread.Length);
                     }
                     cooldown = (3.1f + (float)rng.NextDouble() * .65f) *
                                Cadence * HellEnemyArchetypes.AmberCooldownMultiplier;
@@ -185,11 +190,14 @@ namespace TaninSokuJigoku
             }
         }
 
-        private float NextAmberDelay()
+        private static float StaggeredAmberDelay(int lane, int count,
+                                                 bool reverse)
         {
+            if (count <= 1) return HellEnemyArchetypes.AmberMinDelay;
+            int order = reverse ? count - 1 - lane : lane;
             return Mathf.Lerp(HellEnemyArchetypes.AmberMinDelay,
                               HellEnemyArchetypes.AmberMaxDelay,
-                              (float)rng.NextDouble());
+                              order / (float)(count - 1));
         }
 
         private bool CanStartPrefectLock()
