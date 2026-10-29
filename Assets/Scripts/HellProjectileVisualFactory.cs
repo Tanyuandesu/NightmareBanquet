@@ -63,6 +63,9 @@ namespace TaninSokuJigoku
             railCore = CreateMaterial("Rail white-hot spine",
                 MakeBeamTexture("Red rail core", new Color(1f, .16f, .23f),
                                 new Color(1f, .94f, .82f), true));
+            // Stable transparent order: outer beam, inner spine, hot tip.
+            railCore.renderQueue = (int)RenderQueue.Transparent + 1;
+            rubyGlow.renderQueue = (int)RenderQueue.Transparent + 2;
         }
 
         public Visual Create(HellEnemyProjectileField.HellShotKind kind, Transform parent)
@@ -107,7 +110,10 @@ namespace TaninSokuJigoku
                 float pulse = 1f + Mathf.Sin(Time.time * (heavy ? 9f : 13f)) * .045f;
                 SetLayer(visual.Halo, head, facing, (heavy ? .42f : .33f) * pulse,
                          (heavy ? .42f : .33f) * pulse);
-                SetLayer(visual.Core, head, facing, heavy ? .205f : .165f,
+                // Nudge the brighter core toward the camera so transparent
+                // layers have deterministic far-to-near sorting without Z-fight.
+                Vector3 bias = facing * Vector3.forward * .006f;
+                SetLayer(visual.Core, head + bias, facing, heavy ? .205f : .165f,
                          heavy ? .205f : .165f);
                 return;
             }
