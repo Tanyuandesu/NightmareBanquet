@@ -30,6 +30,7 @@ namespace TaninSokuJigoku
         private int lastPose = -1;
         private int lastTint = -1;
         private bool lastShotFlash;
+        private bool heavyFxAcquired;
 
         private static Color32 C(int r, int g, int b) =>
             new Color32((byte)r, (byte)g, (byte)b, 255);
@@ -49,6 +50,11 @@ namespace TaninSokuJigoku
             float scale = kind == HellEnemyKind.Warden ? 1.14f : 1f;
             height = .86f * scale;
             width = height * (kind == HellEnemyKind.Warden ? .56f : .45f);
+            if (kind == HellEnemyKind.Warden)
+            {
+                HellHeavyMeleeArcFx.Acquire();
+                heavyFxAcquired = true;
+            }
 
             var root = new GameObject("Original HTML " + kind + " billboard");
             root.transform.SetParent(transform, false);
@@ -247,7 +253,8 @@ namespace TaninSokuJigoku
         {
             if (Event.current.type != EventType.Repaint || health == null ||
                 !health.Alive || cameraView == null || quad == null) return;
-            if (health.Hp >= health.MaxHp && (combat == null || !combat.BlocksMovement))
+            if (health.Hp >= health.MaxHp &&
+                (combat == null || (!combat.BlocksMovement && !combat.IsSwinging)))
                 return;
 
             Vector3 top = quad.position + Vector3.up * quad.lossyScale.y * .5f;
@@ -270,6 +277,19 @@ namespace TaninSokuJigoku
                 (2f * Mathf.Tan(cameraView.fieldOfView * Mathf.Deg2Rad * .5f) *
                 Mathf.Max(screen.z, .1f)), 13f * pscale, 72f * pscale);
             Color old = GUI.color;
+            if (kind == HellEnemyKind.Warden && combat != null && combat.IsSwinging)
+            {
+                // Anchor to HTML drawEnemy: p.sx, top + h*.38.
+                Vector3 bottom = quad.position - Vector3.up * quad.lossyScale.y * .5f;
+                Vector3 bottomScreen = cameraView.WorldToScreenPoint(bottom);
+                if (bottomScreen.z > 0f)
+                {
+                    float projectedHeight = Mathf.Max(0f, screen.y - bottomScreen.y);
+                    HellHeavyMeleeArcFx.Draw(
+                        new Vector2(px, py + projectedHeight * .38f),
+                        w, combat.SwingOpacity, false, 1.06f);
+                }
+            }
             if (health.Hp < health.MaxHp)
             {
                 Draw(px-w*.5f, py - 6f*pscale, w, 3f*pscale, C(12,8,9));
@@ -339,6 +359,11 @@ namespace TaninSokuJigoku
 
         private void OnDestroy()
         {
+            if (heavyFxAcquired)
+            {
+                HellHeavyMeleeArcFx.Release();
+                heavyFxAcquired = false;
+            }
             if (material != null) Destroy(material);
             if (texture != null) Destroy(texture);
             if (mesh != null) Destroy(mesh);
