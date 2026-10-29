@@ -16,6 +16,12 @@ namespace TaninSokuJigoku
         // Projectile velocity, damage, size and appearance are unchanged.
         public const float BlueOrbFrequencyMultiplier = 1.6f;
         public const float BlueOrbCooldownMultiplier = 1f / BlueOrbFrequencyMultiplier;
+        // +20% attack rate means original amber volley cooldown * (1/1.2).
+        // Both Warden and Boss amber borrowed ability use this one factor.
+        public const float AmberFrequencyMultiplier = 1.2f;
+        public const float AmberCooldownMultiplier = 1f / AmberFrequencyMultiplier;
+        public const float AmberMinDelay = .2f;
+        public const float AmberMaxDelay = .6f;
         public const float EasyPrefectWindup = .75f;
         public const float EasyWardenWindup = .58f;
 
