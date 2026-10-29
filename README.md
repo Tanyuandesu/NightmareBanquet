@@ -2,7 +2,7 @@
 
 This is the Unity migration of the verified HTML prototype **tanin_fps_work_v7_4_revolver_restart_crashfix.html**. The HTML file remains the authoritative behavioral reference. Avoid importing mechanics from the V7.5 pathfinding experiment.
 
-## Current milestone: Phase 4 — Rusher combat trial (pending Unity playtest)
+## Current milestone: Phase 5 — Shooter / Prefect / Warden (pending Unity playtest)
 
 - Unity **6000.0.61f1**, URP 17.0.4, Input System 1.14.2, AI Navigation 2.0.9.
 - **Open Assets/Scenes/SampleScene.unity and press Play.** The bootstrap creates the whole temporary world at runtime. No scene setup, prefabs, imported art, or Inspector wiring is required.
@@ -23,6 +23,38 @@ The previous oversized 3D block-built humanoid was removed. `HellRusherVisual.cs
 - Temporary damage/regen tint and eight-stage wind-up arms are driven from the same events as the original test enemy. The HTML-style overhead STRIKE warning and wounded HP bar are drawn separately from the sprite to avoid making the character itself bigger.
 - Compare the same seed at 16:9 to the original HTML prototype. Rectangles/colors and nominal projection are directly ported; subtle perspective and near-camera clamp differences between a 2D software renderer and Unity's 3D camera still require an Editor visual check.
 - Only `HellRusherVisual.cs` was changed for this visual revision.
+
+## Phase 5: three further enemy types (HTML v7.4 / Easy test)
+
+**F5 still spawns the original three Rusher test enemies. F6 now toggles a separate 3-enemy trial consisting of 1 Shooter, 1 Prefect, and 1 Warden.** No automatic full 30/36 wave is enabled yet; that is Phase 7.
+
+| Enemy | Base HP × 1.28 | Move speed × 1.18 | Damage × 1.35 | Vision | Behavior copied from HTML |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Shooter | 92 → 118 | .94 → 1.1092 | 13 → 17.55 / orb | 15 | Retreats within 4, strafes 4–7.5, seeks player at range, fires 2.55-unit/s orb under 13 units at 1.65–2.2s intervals |
+| Prefect | 126 → 161 | .82 → .9676 | 30 → 40.5 / rail | 17 | Retreats within 5, strafes 5–10, locks target for .75s at 3–17 units and fires fixed-angle 14-unit/s rail; next LOCK in 2.4–2.95s |
+| Warden | 285 → 365 | .72 → .8496 | 27 → 36.45 / melee | 18 | .58s CRUSH windup at under 1.12 distance, .18 lunge, 1.22 hit reach; otherwise a three-pellet volley (-.12, 0, +.12 radians) at 2.05/2.18 speed, each pellet dealing 21.141 on Easy |
+
+- All three have the existing shared **18-second damage-free regen wait and 4% maximum HP per second** and 6.25s Easy sight memory. First hit wakes nearby sleepers in the F6 trial under the same Easy rules.
+- `HellEnemyProjectileField` replicates HTML planar projectile lifetime/radius/speed, stepping no more than .07 units per movement sample, checking the logical map and player hit circle. Rail lifetime 1.65s; orb and warden shots 6s. The rendered test projectiles are temporary unlit shapes, not final sprite art.
+- `HellEnemyPixelVisual` transcribes the **actual HTML drawEnemy() normalized color rectangles** for each type. Standard enemy sprite height is .86 world units and width .45 × height; Warden height is ×1.14 and width .56 × height. The sprites face the player and are point-filtered at runtime, with no imported assets or 3D humanoid placeholders.
+- LOCK and CRUSH warnings, test HP bars and Prefect's muzzle flash are presentation-only. Damage, movement and shot logic do not depend on visual components.
+- `HellEnemyRangedCombat` handles attacks; `HellRangedEnemyBrain` handles pursuit and strafe decisions; existing `HellEnemyHealth`, `HellEnemyPerception` and `HellEnemyMovement` are reused. `HellEnemyArchetypes` holds per-type HTML numbers. `HellRangedEnemyTrial` is the isolated F6 diagnostic entry.
+- All R/T restarts clear trial enemies **and projectiles before** retiring the old NavMesh and geometry. Player death stops further attacks via player-health checks and stops active projectiles.
+
+### Phase 5 Unity acceptance test
+
+1. Pull from GitHub, open `SampleScene`, Play. Verify no **red** Unity Console errors and regular F5 Rusher behavior remains available.
+2. Press **F6** in an open area. HUD should show `F6 TYPES: 3` when three reachable cells exist. A blue Shooter, dark gray Prefect, and brown Warden should appear, using slim HTML pixel silhouettes rather than 3D blocks.
+3. Shooter: it launches small cyan orbs toward you, retreats when close, and sidesteps at medium range. Check orb collision with walls and with the player.
+4. Prefect: under the right distance and visible conditions, a red **LOCK** telegraph charges ~.75 sec, then a fast red rail flies along the direction frozen at the start of the lock. Moving aside during the charge should evade it.
+5. Warden: at distance fires three amber pellets in a fan; at under 1.12 units it shows **CRUSH**, lunges and checks whether you are within 1.22 units and not behind a wall.
+6. Revolver: 44 body damage, 79.2 head damage. Check death/regen and 6-HP close-kill restoration, as in the existing F5 test.
+7. F6 again while enemies are alive clears F6 enemies and outstanding shots; F5 continues to work independently. R and T should clear F4/F5/F6 targets, shots and regenerate a valid NavMesh with no ghosts or exceptions.
+8. Die while projectiles are active; verify the game stops cleanly and R/T can restart again.
+
+**Accuracy caveats:** Phase 5 is the **Easy-only isolated test** of three types. Normal/Hard pressure modifiers, target-leading, shotgun/dash evasion, global wake/soft-cap interactions, formal deck/cadence, scoring and whole-run victory still require their scheduled phases. In HTML, the entire game shares one PRNG; the Unity trial uses per-entity diagnostic RNG, so individual shot random sequences need not match an HTML run at the same seed. The HTML 2D-raycast uses software projection and screen-space z-buffer occlusion; pixel rectangles/world scales are transcribed directly, but Unity 3D rendering may differ subtly. Unity Editor verification is still necessary.
+
+---
 
 ## Phase 4: Rusher integration
 
@@ -62,6 +94,7 @@ The previous oversized 3D block-built humanoid was removed. `HellRusherVisual.cs
 | Left click / hold after locking | Revolver manual / 70%-speed held firing |
 | F4 | Create or remove stationary test targets (none by default) |
 | F5 | Toggle a 3-Rusher active combat trial (none by default) |
+| F6 | Toggle a mixed Shooter, Prefect and Warden trial (none by default) |
 | Esc | Release mouse |
 | R | New seed and new school (even on death) |
 | T | Replay the same seed/layout (even on death) |
