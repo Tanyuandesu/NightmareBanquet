@@ -18,7 +18,7 @@ namespace TaninSokuJigoku
             public HellProjectileVisualFactory.Visual View;
             public HellShotKind Kind;
         }
-        public enum HellShotKind { Orb, Rail, Warden }
+        public enum HellShotKind { Orb, Rail, Warden, Boss, BossRail }
         private readonly List<Shot> shots = new List<Shot>();
         private HellMapGenerator map;
         private HellPlayerHealth player;
@@ -44,8 +44,9 @@ namespace TaninSokuJigoku
             flatDirection.y = 0;
             if (flatDirection.sqrMagnitude < .00001f) return;
             Vector3 direction = flatDirection.normalized;
-            bool rail = kind == HellShotKind.Rail;
-            float radius = rail ? .075f : kind == HellShotKind.Warden ? .14f : .11f;
+            bool rail = kind == HellShotKind.Rail || kind == HellShotKind.BossRail;
+            float radius = rail ? .075f : kind == HellShotKind.Warden ? .14f :
+                           kind == HellShotKind.Boss ? .12f : .11f;
             Vector3 position = from + direction * .38f;
             position.y = 0;
 
