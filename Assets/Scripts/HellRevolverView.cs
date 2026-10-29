@@ -130,7 +130,7 @@ namespace TaninSokuJigoku
 
         private void OnGUI()
         {
-            if (Event.current.type != EventType.Repaint || weapon == null) return;
+            if (!HellGameFlow.IsPlaying || Event.current.type != EventType.Repaint || weapon == null) return;
 
             float s = Mathf.Min(Screen.width / 640f, Screen.height / 360f);
             float cx = Screen.width * .5f;
