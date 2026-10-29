@@ -102,7 +102,7 @@ namespace TaninSokuJigoku
 
         private void Update()
         {
-            if (HellTunePanel.IsOpen || map == null || motor == null) return;
+            if (HellGameFlow.BlocksGameplay || HellTunePanel.IsOpen || map == null || motor == null) return;
             Keyboard keyboard = Keyboard.current;
             if (keyboard != null && keyboard.mKey.wasPressedThisFrame &&
                 motor.IsAlive && (health == null || !health.IsDead))
@@ -226,7 +226,7 @@ namespace TaninSokuJigoku
 
         private void OnGUI()
         {
-            if (!visible || map == null || texture == null ||
+            if (!HellGameFlow.IsPlaying || !visible || map == null || texture == null ||
                 motor == null || Event.current.type != EventType.Repaint) return;
             float s=GuiScale;
             float cell=CellPixels*s;
