@@ -35,6 +35,7 @@ namespace TaninSokuJigoku
         private bool lockedLastFrame;
         private bool active;
         private int shells = HellShotgunBallistics.Capacity;
+        private int capacity = HellShotgunBallistics.Capacity;
         private float shellRecharge;
         private float shellRechargeSeconds = HellShotgunBallistics.ShellRechargeSeconds;
 
@@ -45,7 +46,7 @@ namespace TaninSokuJigoku
 
         public HellWeaponKind SelectedWeapon { get; private set; }
         public int Shells => shells;
-        public int ShellCapacity => HellShotgunBallistics.Capacity;
+        public int ShellCapacity => capacity;
         public float ShellRechargeProgress => shells == ShellCapacity
             ? 1f : Mathf.Clamp01(shellRecharge / shellRechargeSeconds);
         public float ShellSecondsRemaining => shells == ShellCapacity
@@ -73,7 +74,8 @@ namespace TaninSokuJigoku
             map = world;
             random = new HellShotRandom(world.Seed);
             lastRevolver = lastShotgun = -1000f;
-            shells = HellShotgunBallistics.Capacity;
+            capacity = HellTuning.Current.ShotgunCapacity;
+            shells = capacity;
             shellRecharge = 0f;
             SelectedWeapon = HellWeaponKind.Revolver;
             ShotCount = HitCount = ManualShots = HeldShots = 0;
@@ -105,20 +107,20 @@ namespace TaninSokuJigoku
 
         private void Update()
         {
-            if (!active || motor == null || !motor.IsAlive) return;
+            if (HellTunePanel.IsOpen || !active || motor == null || !motor.IsAlive) return;
 
             // HTML reloads the shotgun even while the revolver is equipped.
-            if (shells < HellShotgunBallistics.Capacity)
+            if (shells < capacity)
             {
                 shellRecharge += Time.deltaTime;
                 while (shellRecharge >= shellRechargeSeconds &&
-                       shells < HellShotgunBallistics.Capacity)
+                       shells < capacity)
                 {
                     shellRecharge -= shellRechargeSeconds;
                     shells++;
                     HellCombatAudio.Play(HellSfx.ShellReady);
                 }
-                if (shells >= HellShotgunBallistics.Capacity) shellRecharge = 0f;
+                if (shells >= capacity) shellRecharge = 0f;
             }
 
             Keyboard keyboard = Keyboard.current;
@@ -144,7 +146,7 @@ namespace TaninSokuJigoku
         private void LateUpdate()
         {
             Mouse mouse = Mouse.current;
-            if (mouse == null || motor == null || !active || !motor.IsAlive) return;
+            if (HellTunePanel.IsOpen || mouse == null || motor == null || !active || !motor.IsAlive) return;
 
             bool held = mouse.leftButton.isPressed;
             bool locked = Cursor.lockState == CursorLockMode.Locked;
@@ -187,7 +189,7 @@ namespace TaninSokuJigoku
                 return;
             }
             lastShotgun = time;
-            if (shells == HellShotgunBallistics.Capacity) shellRecharge = 0f;
+            if (shells == capacity) shellRecharge = 0f;
             shells--;
             RecordTrigger(manual);
             FireShotgun(manual);
@@ -221,7 +223,7 @@ namespace TaninSokuJigoku
                 EndPoint = view.position + direction * HellRevolverBallistics.Range
             };
             TracePellet(view.position, direction, HellRevolverBallistics.Range,
-                        HellRevolverBallistics.Damage, false, ref result);
+                        HellTuning.Current.RevolverDamage, false, ref result);
             LastShot = result;
             ShotFired?.Invoke(result);
         }
@@ -255,7 +257,7 @@ namespace TaninSokuJigoku
                     view.up * (vertical / HellShotgunBallistics.VirtualProjection)).normalized;
 
                 TracePellet(view.position, direction, HellShotgunBallistics.Range,
-                            HellShotgunBallistics.PelletDamage, true, ref result);
+                            HellTuning.Current.ShotgunDamage, true, ref result);
             }
 
             LastShot = result;
