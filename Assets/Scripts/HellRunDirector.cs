@@ -18,6 +18,13 @@ namespace TaninSokuJigoku
     {
         private enum EnemyType { Rusher, Shooter, Prefect, Warden, Boss }
 
+        // World-space units correspond to the HTML grid's one-cell scale.
+        // Recheck the player's CURRENT position each time a queued enemy
+        // actually spawns; a preselected cell can become unsafe during play.
+        public const float SafeSpawnDistance = 9f;
+        private const float SpawnSpacing = 1.6f;
+        private const int RandomSpawnAttempts = 48;
+
         private struct SpawnRequest
         {
             public Vector3 Position;
@@ -402,23 +409,95 @@ namespace TaninSokuJigoku
             }
         }
 
+        private bool TrySafeSpawn(Vector3 requested, out Vector3 projected)
+        {
+            projected = requested;
+            if (player == null || navigation == null || !navigation.IsReady ||
+                school == null || reachableSpawnFloors.Count == 0)
+                return false;
+
+            // Two-pass selection: hidden locations first. If the map's shape
+            // offers no hidden spawn at least nine cells away, preserve
+            // progress by using an equally distant visible one.
+            for (int pass = 0; pass < 2; pass++)
+            {
+                bool hiddenOnly = pass == 0;
+                if (TrySpawnCell(requested, hiddenOnly, out projected)) return true;
+
+                int count = reachableSpawnFloors.Count;
+                for (int i = 0; i < Mathf.Min(RandomSpawnAttempts, count); i++)
+                {
+                    Vector3 trial = reachableSpawnFloors[random.Next(count)];
+                    if (TrySpawnCell(trial, hiddenOnly, out projected)) return true;
+                }
+
+                // Exhaustive search prevents unlucky random sampling from
+                // stalling the last spawn on cramped or narrow layouts.
+                int offset = random.Next(count);
+                for (int i = 0; i < count; i++)
+                {
+                    Vector3 trial = reachableSpawnFloors[(offset + i) % count];
+                    if (TrySpawnCell(trial, hiddenOnly, out projected)) return true;
+                }
+            }
+            // No spawn inside the safe radius, even in the fallback. The
+            // pending enemy remains queued and retries, never falsely dies.
+            return false;
+        }
+
+        private bool TrySpawnCell(Vector3 cell, bool hiddenOnly,
+                                  out Vector3 projected)
+        {
+            projected = cell;
+            Vector3 hero = player.transform.position;
+            Vector3 flat = cell - hero;
+            flat.y = 0f;
+            if (flat.sqrMagnitude < SafeSpawnDistance * SafeSpawnDistance)
+                return false;
+
+            foreach (Combatant other in enemies)
+            {
+                if (!other.Alive) continue;
+                Vector3 delta = other.Root.transform.position - cell;
+                delta.y = 0f;
+                if (delta.sqrMagnitude < SpawnSpacing * SpawnSpacing)
+                    return false;
+            }
+
+            if (!navigation.TryProject(cell, out projected)) return false;
+            Vector3 toPlayer = projected - hero;
+            toPlayer.y = 0f;
+            float distance = toPlayer.magnitude;
+            if (distance < SafeSpawnDistance) return false;
+
+            if (hiddenOnly)
+            {
+                float wall = school.WallRayDistance(hero,
+                                    toPlayer / distance, distance);
+                if (wall >= distance - .15f) return false;
+            }
+
+            foreach (Combatant other in enemies)
+            {
+                if (!other.Alive) continue;
+                Vector3 delta = other.Root.transform.position - projected;
+                delta.y = 0f;
+                if (delta.sqrMagnitude < SpawnSpacing * SpawnSpacing)
+                    return false;
+            }
+            return true;
+        }
+
         private bool Spawn(SpawnRequest q)
         {
-            Vector3 at = q.Position;
-            if (!navigation.TryProject(at, out Vector3 projected))
-            {
-                // Keep the planned deck count instead of silently dropping
-                // an enemy whose random floor center is too far from NavMesh.
-                // Original position may miss a narrow path. Test other
-                // walkable cells before reporting a failed spawn.
-                var all = new List<Vector3>(reachableSpawnFloors);
-                Shuffle(all);
-                bool placed = false;
-                for (int i = 0; i < all.Count; i++)
-                    if (navigation.TryProject(all[i], out projected))
-                    { placed = true; break; }
-                if (!placed) return false;
-            }
+            // Do not spawn at a queued location if the player has since moved
+            // near it. Prefer a distant cell BEHIND a wall, then fall back
+            // to a distant but visible cell only if no hidden cell exists.
+            // Boss blink decoys use this guard too, preventing materialization
+            // next to the player without changing their combat abilities.
+            if (!TrySafeSpawn(q.Position, out Vector3 projected))
+                return false;
+
             var root = new GameObject("RUN " + q.Kind);
             root.transform.position = projected;
             var agent = root.AddComponent<NavMeshAgent>();
