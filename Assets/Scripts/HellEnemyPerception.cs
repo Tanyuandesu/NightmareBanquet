@@ -10,6 +10,7 @@ namespace TaninSokuJigoku
     {
         private HellMapGenerator map;
         private Transform player;
+        private float visionRadius = HellEnemyTuning.RusherVision;
         public bool AwakeToPlayer { get; private set; }
         public float LastSeenTime { get; private set; }
         public Vector3 LastKnownPosition { get; private set; }
@@ -21,10 +22,11 @@ namespace TaninSokuJigoku
                 new Vector3(transform.position.x, 0, transform.position.z),
                 new Vector3(player.position.x, 0, player.position.z));
 
-        public void Initialize(HellMapGenerator world, Transform target)
+        public void Initialize(HellMapGenerator world, Transform target, float vision = HellEnemyTuning.RusherVision)
         {
             map = world;
             player = target;
+            visionRadius = vision;
             AwakeToPlayer = false;
             LastSeenTime = float.NegativeInfinity;
             LastKnownPosition = transform.position;
@@ -33,7 +35,7 @@ namespace TaninSokuJigoku
         public void Observe()
         {
             if (player == null || map == null) return;
-            PlayerVisible = DistanceToPlayer < HellEnemyTuning.RusherVision &&
+            PlayerVisible = DistanceToPlayer < visionRadius &&
                 HasLineOfSight(transform.position, player.position);
             if (!PlayerVisible) return;
             Alert(player.position);
