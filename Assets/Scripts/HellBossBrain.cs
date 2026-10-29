@@ -25,6 +25,7 @@ namespace TaninSokuJigoku
         private HellEnemyMovement movement;
         private HellEnemyProjectileField projectiles;
         private HellPlayerHealth playerHealth;
+        private HellPlayerDash playerDash;
         private HellBossVisual visual;
         private HellMapGenerator map;
         private HellRuntimeNavigation navigation;
@@ -50,6 +51,8 @@ namespace TaninSokuJigoku
         private Tactic lastTactic = Tactic.None;
         private Tactic priorTactic = Tactic.None;
         private int decisions;
+        private bool playerWasDashing;
+        private float recentDashWindow;
         public string CurrentTactic => lastTactic.ToString();
         public int TacticalDecisions => decisions;
         // Odd fan sizes alternate which wing carries the extra projectile.
@@ -86,11 +89,14 @@ namespace TaninSokuJigoku
                                int seed)
         {
             map=school;navigation=nav;player=motor.transform;playerHealth=hp;
+            playerDash=motor.GetComponent<HellPlayerDash>();
             projectiles=shots;createDecoy=decoy;rng=new System.Random(seed);
             firstHit=false;side=rng.Next(2)==0?-1:1;
             extraFanBulletOnRight=false;
             lastTactic=priorTactic=Tactic.None;
             decisions=0;
+            recentDashWindow=0f;
+            playerWasDashing=false;
             previousPosition=transform.position;
             previousPlayerPosition=player.position;
             health=GetComponent<HellEnemyHealth>();
@@ -170,6 +176,12 @@ namespace TaninSokuJigoku
                 playerVelocity=playerVelocity*.55f+raw*.45f;
             }
             previousPlayerPosition=player.position;
+            // Respond to a dash that was visibly used, not future input.
+            // Do not cancel a player's active guard or cheat a hit.
+            bool dashing=playerDash!=null&&playerDash.IsDashing;
+            if(dashing&&!playerWasDashing)recentDashWindow=1.7f;
+            playerWasDashing=dashing;
+            recentDashWindow=Mathf.Max(0f,recentDashWindow-dt);
             cooldown-=dt;
             shotFlash=Mathf.Max(0f,shotFlash-dt);
             blinkFlash=Mathf.Max(0f,blinkFlash-dt);
@@ -286,11 +298,13 @@ namespace TaninSokuJigoku
             float purple=(burstCooldown<=0f?2.25f:-1000f)
                 +evade*1.2f+(distance<9.5f?.55f:0f);
             float amber=1.35f+closing*.95f+evade*.75f+
-                        (distance<8.5f?.65f:0f);
+                        (distance<8.5f?.65f:0f)+
+                        (recentDashWindow>0f?1.05f:0f);
             float blue=1.20f+Mathf.Clamp01(speed/3f)*.85f+
                        (distance>=9f?.55f:0f);
             float rail=distance>=6.5f&&!retreat?
-                       1.15f+standStill*1.55f+(distance>11f?.65f:0f)
+                       1.15f+standStill*1.55f+(distance>11f?.65f:0f)-
+                       ((playerDash!=null&&playerDash.IsDashing?1.5f:0f))
                        :-1000f;
 
             // A hard Boss constructs combinations instead of repeating the
