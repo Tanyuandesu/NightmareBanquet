@@ -58,9 +58,11 @@ namespace TaninSokuJigoku
         {
             if (!Alive) return;
             Hp = Mathf.Max(0, Hp - amount);
+            HellCombatAudio.Play(HellSfx.Hit);
             hitFlash = .12f;
             if (!Alive)
             {
+                HellCombatAudio.Play(HellSfx.Kill);
                 // Immediate deactivation ensures the next hitscan cannot hit a
                 // dead target within Unity's deferred Destroy lifecycle.
                 gameObject.SetActive(false);
