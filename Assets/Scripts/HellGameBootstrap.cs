@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 namespace TaninSokuJigoku
 {
     /// <summary>
-    /// Zero-manual-setup Phase 1-10 prototype entry point. Runs on the existing SampleScene
+    /// Zero-manual-setup Phase 1-10.5 prototype entry point. Runs on the existing SampleScene
     /// without changing its serialized YAML or the project's RenderPipeline assets.
     /// </summary>
     public sealed class HellGameBootstrap : MonoBehaviour
@@ -30,6 +30,9 @@ namespace TaninSokuJigoku
         private HellKillBurstFx killFx;
         private HellCombatCameraShake cameraShake;
         private HellMiniMap miniMap;
+        private HellTunePanel tunePanel;
+
+        public uint CurrentSeed => seed;
         private uint seed;
         private bool dead;
 
@@ -62,7 +65,7 @@ namespace TaninSokuJigoku
             // Awake() prepares its clips before any gameplay can emit sounds.
             gameObject.AddComponent<HellCombatAudio>();
             seed = NewSeed();
-            school = HellMapGenerator.Build(DefaultMapSize, seed);
+            school = HellMapGenerator.Build(HellTuning.Current.MapSize, seed);
             geometry = HellSchoolGeometry.Create(school);
             navigation = HellRuntimeNavigation.Build(school);
 
@@ -72,7 +75,7 @@ namespace TaninSokuJigoku
             health = playerObject.AddComponent<HellPlayerHealth>();
             health.Died += OnPlayerDied;
             player.Initialize(school.PlayerSpawn, school.PlayerYaw);
-            health.ResetHealth(EasyHp);
+            health.ResetHealth(HellTuning.Current.EasyHp);
             weapon = playerObject.AddComponent<HellWeaponController>();
             weapon.Initialize(player, school);
             cameraShake = playerObject.AddComponent<HellCombatCameraShake>();
@@ -99,6 +102,8 @@ namespace TaninSokuJigoku
                 health, () => seed, () => school != null ? school.Size : DefaultMapSize,
                 () => dead, weapon, practice, rushers, rangedTrial,
                 enemyProjectiles, dash, run, miniMap);
+            tunePanel = gameObject.AddComponent<HellTunePanel>();
+            tunePanel.Initialize(this);
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
@@ -106,7 +111,7 @@ namespace TaninSokuJigoku
         private void Update()
         {
             Keyboard keyboard = Keyboard.current;
-            if (keyboard == null || school == null) return;
+            if (HellTunePanel.IsOpen || keyboard == null || school == null) return;
             if (keyboard.rKey.wasPressedThisFrame) Restart(false);
             else if (keyboard.tKey.wasPressedThisFrame) Restart(true);
             else if (keyboard.f7Key.wasPressedThisFrame) StartFullRun(HellRunDifficulty.Easy);
@@ -126,9 +131,15 @@ namespace TaninSokuJigoku
             if (miniMap != null) miniMap.ResetForRun(school);
         }
 
-        private void Restart(bool sameSeed)
+        /// <summary>F3 APPLY / SAME or APPLY / NEW.</summary>
+        public void ApplyTuning(bool sameSeed, uint? specifiedSeed)
         {
-            uint nextSeed = sameSeed ? seed : NewSeed();
+            Restart(sameSeed, specifiedSeed);
+        }
+
+        private void Restart(bool sameSeed, uint? specifiedSeed = null)
+        {
+            uint nextSeed = sameSeed ? (specifiedSeed ?? seed) : NewSeed();
             bool wasFormalRun = run != null && run.HasStarted;
             HellRunDifficulty formalDifficulty = wasFormalRun
                 ? run.Profile.Difficulty : HellRunDifficulty.Easy;
@@ -145,11 +156,11 @@ namespace TaninSokuJigoku
             if (geometry != null) geometry.Release();
 
             seed = nextSeed;
-            school = HellMapGenerator.Build(DefaultMapSize, seed);
+            school = HellMapGenerator.Build(HellTuning.Current.MapSize, seed);
             geometry = HellSchoolGeometry.Create(school);
             navigation = HellRuntimeNavigation.Build(school);
             player.ResetAt(school.PlayerSpawn, school.PlayerYaw);
-            health.ResetHealth(EasyHp);
+            health.ResetHealth(HellTuning.Current.EasyHp);
             if (dash != null) dash.ResetForRun();
             if (weapon != null) weapon.ResetForRun(school);
             if (practice != null) practice.ResetForRun(school);
