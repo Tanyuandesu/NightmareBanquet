@@ -39,7 +39,7 @@ namespace TaninSokuJigoku
 
         private void Update()
         {
-            if (Keyboard.current != null && Keyboard.current.f4Key.wasPressedThisFrame)
+            if (!HellTunePanel.IsOpen && Keyboard.current != null && Keyboard.current.f4Key.wasPressedThisFrame)
             {
                 // Debug targets cannot be introduced during a formal run.
                 HellRunDirector run = GetComponent<HellRunDirector>();
