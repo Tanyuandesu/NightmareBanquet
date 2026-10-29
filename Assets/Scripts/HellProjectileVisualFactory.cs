@@ -43,6 +43,9 @@ namespace TaninSokuJigoku
         private readonly Material rubyGlow;
         private readonly Material railHalo;
         private readonly Material railCore;
+        private readonly Material bossGlow;
+        private readonly Material bossRailHalo;
+        private readonly Material bossRailCore;
         private bool disposed;
 
         public HellProjectileVisualFactory()
@@ -66,6 +69,16 @@ namespace TaninSokuJigoku
             // Stable transparent order: outer beam, inner spine, hot tip.
             railCore.renderQueue = (int)RenderQueue.Transparent + 1;
             rubyGlow.renderQueue = (int)RenderQueue.Transparent + 2;
+            bossGlow = CreateMaterial("Boss violet energy",
+                MakeOrbTexture("Boss purple orb", new Color(.36f,.02f,.50f),
+                    new Color(.74f,.19f,1f),new Color(.98f,.82f,1f)));
+            bossRailHalo = CreateMaterial("Boss violet rail halo",
+                MakeBeamTexture("Boss purple rail halo", new Color(.39f,.01f,.60f),
+                    new Color(.76f,.23f,1f),false));
+            bossRailCore = CreateMaterial("Boss violet rail spine",
+                MakeBeamTexture("Boss purple rail core", new Color(.72f,.18f,.97f),
+                    new Color(.99f,.92f,1f),true));
+            bossRailCore.renderQueue = (int)RenderQueue.Transparent + 1;
         }
 
         public Visual Create(HellEnemyProjectileField.HellShotKind kind, Transform parent)
@@ -75,16 +88,21 @@ namespace TaninSokuJigoku
             root.transform.SetParent(parent, false);
             var visual = new Visual { Root = root, Kind = kind };
 
-            if (kind == HellEnemyProjectileField.HellShotKind.Rail)
+            if (kind == HellEnemyProjectileField.HellShotKind.Rail ||
+                kind == HellEnemyProjectileField.HellShotKind.BossRail)
             {
-                visual.Halo = AddLayer(root.transform, "Red outer beam", railHalo);
-                visual.Core = AddLayer(root.transform, "White hot red core", railCore);
-                visual.Tip = AddLayer(root.transform, "Rail head", rubyGlow);
+                bool violet = kind == HellEnemyProjectileField.HellShotKind.BossRail;
+                visual.Halo = AddLayer(root.transform, violet ? "Violet outer beam" : "Red outer beam",
+                                      violet ? bossRailHalo : railHalo);
+                visual.Core = AddLayer(root.transform, violet ? "Violet rail core" : "White hot red core",
+                                      violet ? bossRailCore : railCore);
+                visual.Tip = AddLayer(root.transform, "Rail head", violet ? bossGlow : rubyGlow);
             }
             else
             {
                 Material mat = kind == HellEnemyProjectileField.HellShotKind.Warden
-                    ? amberGlow : cyanGlow;
+                    ? amberGlow : kind == HellEnemyProjectileField.HellShotKind.Boss
+                        ? bossGlow : cyanGlow;
                 visual.Halo = AddLayer(root.transform, "Soft radial halo", mat);
                 visual.Core = AddLayer(root.transform, "Luminous core", mat);
             }
@@ -102,9 +120,11 @@ namespace TaninSokuJigoku
                 ? Quaternion.LookRotation(toViewer.normalized, Vector3.up)
                 : Quaternion.identity;
 
-            if (visual.Kind != HellEnemyProjectileField.HellShotKind.Rail)
+            if (visual.Kind != HellEnemyProjectileField.HellShotKind.Rail &&
+                visual.Kind != HellEnemyProjectileField.HellShotKind.BossRail)
             {
-                bool heavy = visual.Kind == HellEnemyProjectileField.HellShotKind.Warden;
+                bool heavy = visual.Kind == HellEnemyProjectileField.HellShotKind.Warden ||
+                             visual.Kind == HellEnemyProjectileField.HellShotKind.Boss;
                 // The soft halo is larger than the collision radius on purpose.
                 // It is non-interactive and cannot change hit detection.
                 float pulse = 1f + Mathf.Sin(Time.time * (heavy ? 9f : 13f)) * .045f;
