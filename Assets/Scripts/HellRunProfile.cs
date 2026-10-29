@@ -3,10 +3,9 @@ using UnityEngine;
 namespace TaninSokuJigoku
 {
     /// <summary>
-    /// Exact non-Boss v7.4 Easy and Normal profiles. Hard includes two
-    /// Bosses and deliberately remains unavailable until Phase 8.
+    /// Verified v7.4 Easy, Normal and Hard profiles, including two Hard Bosses.
     /// </summary>
-    public enum HellRunDifficulty { Easy, Normal }
+    public enum HellRunDifficulty { Easy, Normal, Hard }
 
     public struct HellRunProfile
     {
@@ -17,14 +16,16 @@ namespace TaninSokuJigoku
         public float ShellTime, DashTime, Heal;
         public int Count, WakeMin, WakeMax, HunterCap;
 
-        public bool PressureEnabled => Difficulty == HellRunDifficulty.Normal;
-        public string Name => Difficulty == HellRunDifficulty.Normal ? "NORMAL" : "EASY";
+        public bool PressureEnabled => Difficulty != HellRunDifficulty.Easy;
+        public bool HasBosses => Difficulty == HellRunDifficulty.Hard;
+        public string Name => Difficulty == HellRunDifficulty.Hard ? "HARD" :
+            Difficulty == HellRunDifficulty.Normal ? "NORMAL" : "EASY";
         public float PressureCadence(float pressure) =>
-            AttackCadence * (PressureEnabled ? 1f - pressure * .0028f : 1f);
+            AttackCadence * (PressureEnabled ? 1f - pressure * (HasBosses ? .0034f : .0028f) : 1f);
         public float ProjectileFactor(float pressure) =>
-            ProjectileScale * (PressureEnabled ? 1f + pressure * .001f : 1f);
+            ProjectileScale * (PressureEnabled ? 1f + pressure * (HasBosses ? .00135f : .001f) : 1f);
         public float MovementFactor(float pressure) =>
-            Speed * (PressureEnabled ? 1f + pressure * .0012f : 1f);
+            Speed * (PressureEnabled ? 1f + pressure * (HasBosses ? .0016f : .0012f) : 1f);
         public float VisionBonus(float pressure) =>
             PressureEnabled ? pressure * .03f : 0f;
 
@@ -48,5 +49,16 @@ namespace TaninSokuJigoku
             ShellTime=2.8f, DashTime=1.45f, Heal=3f, Count=36,
             WakeMin=3, WakeMax=3, HunterCap=7
         };
+        public static HellRunProfile Hard => new HellRunProfile
+        {
+            Difficulty = HellRunDifficulty.Hard, PlayerHp=150, EnemyHp=1.595f,
+            Speed=1.43f, Damage=1.815f, AttackCadence=.70f,
+            ProjectileScale=1.45f, RailSpeed=18.5f,
+            PrefectWindup=.44f, RusherWindup=.24f, WardenWindup=.36f,
+            Memory=13f, WakeRadius=15f, RegenDelay=6f, RegenRate=.08f,
+            ShellTime=2.8f, DashTime=1.45f, Heal=3f, Count=36,
+            WakeMin=3, WakeMax=3, HunterCap=8
+        };
+
     }
 }
