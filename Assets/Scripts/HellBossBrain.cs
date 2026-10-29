@@ -52,6 +52,8 @@ namespace TaninSokuJigoku
         public float ShotFlash => shotFlash;
         public bool IsAiming => aimRemaining>0f;
         public bool IsMeleeWarning => meleeRemaining>0f;
+        public bool IsSwinging => swingTime > 0f;
+        public float SwingOpacity => Mathf.Clamp01(swingTime / .23f);
         public float AimProgress => aimMaximum>0f&&IsAiming?
             Mathf.Clamp01(1f-aimRemaining/aimMaximum):0;
         public float MeleeProgress => meleeMaximum>0f&&IsMeleeWarning?
