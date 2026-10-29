@@ -56,6 +56,25 @@ namespace TaninSokuJigoku
             Current=new HellTuneSettings();
         }
 
+        public static HellRunProfile TuneProfile(HellRunProfile original)
+        {
+            HellTuneSettings t=Current;
+            original.PlayerHp=original.Difficulty==HellRunDifficulty.Hard ? t.HardHp :
+                original.Difficulty==HellRunDifficulty.Normal ? t.NormalHp : t.EasyHp;
+            original.Count=original.Difficulty==HellRunDifficulty.Hard ? 36 :
+                original.Difficulty==HellRunDifficulty.Normal ? t.EnemyCountNormal :
+                t.EnemyCountEasy;
+            original.Speed*=t.EnemySpeedMul;
+            original.Damage*=t.EnemyDamageMul;
+            // Original HTML prof(): F3 regeneration affects Easy only.
+            if(original.Difficulty==HellRunDifficulty.Easy)
+            {
+                original.RegenDelay=t.RegenDelay;
+                original.RegenRate=t.RegenRate;
+            }
+            return original;
+        }
+
         public static void Apply(HellTuneSettings next)
         {
             if(next==null)return;
