@@ -2,7 +2,7 @@
 
 This is the Unity migration of the verified HTML prototype **tanin_fps_work_v7_4_revolver_restart_crashfix.html**. The HTML file remains the authoritative behavioral reference. Avoid importing mechanics from the V7.5 pathfinding experiment.
 
-## Current milestone: Phase 8 — Hard 36 / 2 Bosses (pending Unity playtest)
+## Current milestone: Phase 9 — combat audio / hit feedback (pending Unity playtest)
 
 - Unity **6000.0.61f1**, URP 17.0.4, Input System 1.14.2, AI Navigation 2.0.9.
 - **Open Assets/Scenes/SampleScene.unity and press Play.** The bootstrap creates the whole temporary world at runtime. No scene setup, prefabs, imported art, or Inspector wiring is required.
@@ -23,6 +23,46 @@ The previous oversized 3D block-built humanoid was removed. `HellRusherVisual.cs
 - Temporary damage/regen tint and eight-stage wind-up arms are driven from the same events as the original test enemy. The HTML-style overhead STRIKE warning and wounded HP bar are drawn separately from the sprite to avoid making the character itself bigger.
 - Compare the same seed at 16:9 to the original HTML prototype. Rectangles/colors and nominal projection are directly ported; subtle perspective and near-camera clamp differences between a 2D software renderer and Unity's 3D camera still require an Editor visual check.
 - Only `HellRusherVisual.cs` was changed for this visual revision.
+
+## Phase 9: original HTML combat sound and hit feedback
+
+The prototype's combat now has a **procedural sound bank**, generated once at runtime by `HellCombatAudio.cs` and shared through one 2D Unity `AudioSource`. No imported samples, prefab, external package, WebAudio, AudioMixer, ShaderGraph or scene editing is required.
+
+### Original HTML `tone()` / `noise()` palette
+
+| Cue | Trigger | WebAudio shape recreated |
+| --- | --- | --- |
+| Revolver | Every legal trigger pull | 88 Hz sawtooth with downward glide + low-passed noise |
+| Shotgun | Every legal eight-pellet blast | 61 Hz descending sawtooth + stronger low noise |
+| Hit | Enemy or practice target takes damage | short square-wave ping |
+| Kill | Enemy or practice target dies | 148 Hz descending sawtooth |
+| Hurt | Player takes damage, including guarded hits | low triangle with soft noise |
+| Dash | A charge is spent | rising sawtooth with high-cut noise |
+| Orb / Rail | Ranged enemy shot, including Boss variants | original sine orb or brighter rail |
+| Warn | Prefect LOCK, Boss phase retreat/blink/VOID LOCK | short high square alarm |
+| Melee / Slash | Rusher/Warden/Boss begins or resolves a strike | low warning tone and separate sweeping noise |
+| Step | Actual non-Dash player walking every .3s | low quiet triangle |
+| Dry | Empty shotgun trigger | dry click, throttled |
+| ShellReady / DashReady | One shell or charge recharges | original short rising sine |
+| Victory | ALL QUIET only | .7-second descending sine |
+
+Cues are synthesized as cached short **22,050 Hz mono PCM clips**; a quiet master level is applied through the single `AudioSource`. The original HTML waveform, duration, base frequency, pitch slide, tone/noise gain and filter cutoff were transcribed into `SoundProfile`; Unity's playback mixing and envelopes may differ slightly from browser WebAudio. There is a small per-cue cooldown to prevent eight shotgun pellets or multi-shot volleys from producing an uncomfortably loud pile-up. Every cue is **presentation-only**: actual damage callbacks, reload counters, projectile positions, attack timers and AI logic remain authoritative.
+
+The crosshair now displays a small transient **white hit confirmation** when an enemy is hit, or **gold confirmation** for a headshot. One `ShotFired` event occurs after all eight shotgun rays; marker/UI updates do not trigger extra attacks. This visual change is independent of the existing player-damage flash.
+
+### Phase 9 audio acceptance test
+
+1. Pull → Play in `SampleScene`. Fire the revolver and shotgun: each should have a different short retro sound, with no audio file import or script errors.
+2. F4 dummy shooting: hit pings, a kill cue and centered white/gold hit markers should work. Shotgun hit cue must not play eight deafening overlapping pings.
+3. Press Shift and then wait for recharge; listen for the Dash start and ready notes. Run into a wall with WASD: no continuous footsteps. Running on clear floor should emit gentle steps every ~0.3 seconds.
+4. Use F5: red Rusher should sound a warning during STRIKE, then a separate slash as both glowing arcs appear. Damage to the player plays a hurt tone.
+5. Use F6: cyan/amber orb shots play an Orb cue; Prefect LOCK alerts, and red rail has a sharper sound. Normal/Hard and purple Boss attacks use the same bank.
+6. Run F7/F8/F9 and kill the final enemy: hear the victory tone. On death, no victory tone should play.
+7. R/T repeatedly before and during audio events. Sound playback should not spawn orphaned audio objects, change cooldowns or prevent restart. The bank persists once per Scene Play session and is destroyed when the bootstrap leaves the scene.
+
+**Status:** source/contract regression checks have been performed; actual audible mix, relative cue loudness and frame-perfect alignment require testing inside Unity Editor. If sounds feel too loud/quiet, `HellCombatAudio.MasterVolume` controls the shared level; individual cues can be adjusted in `SoundProfile`.
+
+---
 
 ### Rusher melee FX: dual red glowing arcs (visual only)
 
