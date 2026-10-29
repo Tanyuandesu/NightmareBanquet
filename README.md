@@ -24,6 +24,18 @@ The previous oversized 3D block-built humanoid was removed. `HellRusherVisual.cs
 - Compare the same seed at 16:9 to the original HTML prototype. Rectangles/colors and nominal projection are directly ported; subtle perspective and near-camera clamp differences between a 2D software renderer and Unity's 3D camera still require an Editor visual check.
 - Only `HellRusherVisual.cs` was changed for this visual revision.
 
+## Boss ultimate: two mirrored curving purple projectile wings
+
+The Boss's large purple `Fan()` barrage has been strengthened with a **new two-wing curved bullet pattern**. Instead of firing straight radial rays, each purple projectile moves along an actual left- or right-curving trajectory for the first ~1.3–1.55s (39–56° of rotation), then continues along the resulting tangent. A short ~0.36s violet tail makes the path legible. **Both position and hit detection** follow the curve at the existing .07-unit collision substep, not just the visual sprite. This applies to its near, mid, far, and retreat fan patterns automatically; odd-sized volleys alternate the extra bullet's side.
+
+Original projectile count (5/7/9 per `Fan`), speed, damage, lifetime, attack cooldowns and collision radius are preserved. Boss's *blue* slow orbs, red/violet rails, amber Warden shots and all non-Boss enemy projectiles are unchanged. No homing or extra hits are introduced.
+
+In Play, use **F10** during a Boss fan to check `purpleArcs` (alive curving Boss bullets). Full test procedure: [docs/BOSS_CURVED_ULTIMATE.md](docs/BOSS_CURVED_ULTIMATE.md).
+
+**Verification:** static source checks only. Unity Editor compilation and visual dodge tests remain pending.
+
+---
+
 ## Combat tuning: lower-right Dash, safe enemy spawns and +60% blue-orb cadence
 
 This patch addresses three pieces of playtest feedback without changing weapon damage, projectile velocity, level generation, or difficulty counts.
