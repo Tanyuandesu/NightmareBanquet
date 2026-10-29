@@ -511,11 +511,6 @@ namespace TaninSokuJigoku
             if (!TrySafeSpawn(q.Position, out Vector3 projected))
                 return false;
 
-            LastSpawnDistance = Vector3.Distance(
-                new Vector3(projected.x, 0f, projected.z),
-                new Vector3(player.transform.position.x, 0f, player.transform.position.z));
-            if ((projected - q.Position).sqrMagnitude > .25f)
-                SpawnRelocations++;
             var root = new GameObject("RUN " + q.Kind);
             root.transform.position = projected;
             var agent = root.AddComponent<NavMeshAgent>();
@@ -571,6 +566,13 @@ namespace TaninSokuJigoku
             actor.Health.Damaged += actor.OnDamage;
             actor.Health.Died += actor.OnDeath;
             enemies.Add(actor);
+            // Statistics must update only after NavMesh placement and enemy
+            // initialization BOTH succeed; failed attempts are not spawns.
+            LastSpawnDistance = Vector3.Distance(
+                new Vector3(projected.x, 0f, projected.z),
+                new Vector3(player.transform.position.x, 0f, player.transform.position.z));
+            if ((projected - q.Position).sqrMagnitude > .25f)
+                SpawnRelocations++;
             return true;
         }
 
