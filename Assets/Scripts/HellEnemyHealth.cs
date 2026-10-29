@@ -11,6 +11,8 @@ namespace TaninSokuJigoku
     {
         public event Action<float, bool> Damaged;
         public event Action Died;
+        // Visual-only notification; no score or damage logic subscribes here.
+        public static event Action<Vector3, bool> KilledVisual;
         public float MaxHp { get; private set; }
         public float Hp { get; private set; }
         public bool Alive => Hp > 0;
@@ -50,6 +52,7 @@ namespace TaninSokuJigoku
             if (!Alive)
             {
                 HellCombatAudio.Play(HellSfx.Kill);
+                KilledVisual?.Invoke(transform.position + Vector3.up * .57f, headshot);
                 Died?.Invoke();
             }
         }
