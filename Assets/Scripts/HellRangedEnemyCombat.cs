@@ -171,9 +171,9 @@ namespace TaninSokuJigoku
 
         private static Vector3 RotateYaw(Vector3 flatDirection, float angleRadians)
         {
-            // HTML coordinates are X / -Z; clockwise XY angles become minus
-            // Unity yaw. Positive HTML spread turns toward negative world Z.
-            float degrees = -angleRadians * Mathf.Rad2Deg;
+            // HTML +angle rotates +X toward +Y; Unity maps HTML +Y to
+            // -Z, which is positive Quaternion yaw around world up from +X.
+            float degrees = angleRadians * Mathf.Rad2Deg;
             return Quaternion.AngleAxis(degrees, Vector3.up) * flatDirection;
         }
     }
