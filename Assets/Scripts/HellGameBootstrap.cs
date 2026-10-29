@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 namespace TaninSokuJigoku
 {
     /// <summary>
-    /// Zero-manual-setup Phase 1-5 prototype entry point. Runs on the existing SampleScene
+    /// Zero-manual-setup Phase 1-6 prototype entry point. Runs on the existing SampleScene
     /// without changing its serialized YAML or the project's RenderPipeline assets.
     /// </summary>
     public sealed class HellGameBootstrap : MonoBehaviour
@@ -21,6 +21,7 @@ namespace TaninSokuJigoku
         private HellRangedEnemyTrial rangedTrial;
         private HellEnemyProjectileField enemyProjectiles;
         private HellPlayerMotor player;
+        private HellPlayerDash dash;
         private HellPlayerHealth health;
         private HellWeaponController weapon;
         private HellPracticeRange practice;
@@ -59,6 +60,7 @@ namespace TaninSokuJigoku
             navigation = HellRuntimeNavigation.Build(school);
 
             GameObject playerObject = new GameObject("Player");
+            dash = playerObject.AddComponent<HellPlayerDash>();
             player = playerObject.AddComponent<HellPlayerMotor>();
             health = playerObject.AddComponent<HellPlayerHealth>();
             health.Died += OnPlayerDied;
@@ -78,7 +80,7 @@ namespace TaninSokuJigoku
             revolverView.Bind(weapon);
             gameObject.AddComponent<HellPrototypeHud>().Bind(
                 health, () => seed, () => school != null ? school.Size : DefaultMapSize,
-                () => dead, weapon, practice, rushers, rangedTrial, enemyProjectiles);
+                () => dead, weapon, practice, rushers, rangedTrial, enemyProjectiles, dash);
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
@@ -109,6 +111,7 @@ namespace TaninSokuJigoku
             navigation = HellRuntimeNavigation.Build(school);
             player.ResetAt(school.PlayerSpawn, school.PlayerYaw);
             health.ResetHealth(EasyHp);
+            if (dash != null) dash.ResetForRun();
             if (weapon != null) weapon.ResetForRun(school);
             if (practice != null) practice.ResetForRun(school);
             if (rushers != null) rushers.ResetForRun(school, navigation);
@@ -124,6 +127,7 @@ namespace TaninSokuJigoku
             dead = true;
             player.SetAlive(false);
             if (weapon != null) weapon.SetActive(false);
+            if (dash != null) dash.Stop();
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
