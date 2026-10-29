@@ -335,6 +335,7 @@ namespace TaninSokuJigoku
         {
             aimMaximum=Mathf.Max(.34f,profile.PrefectWindup*.9f);
             aimRemaining=aimMaximum;
+            HellCombatAudio.Play(HellSfx.Warn);
             aimDirection=TowardPlayer(); // target direction frozen at LOCK start
             cooldown=(1.75f+Next()*.35f)*Cadence;
             movement.Stop();
@@ -354,6 +355,7 @@ namespace TaninSokuJigoku
         {
             meleeMaximum=profile.WardenWindup*.82f;
             meleeRemaining=meleeMaximum;
+            HellCombatAudio.Play(HellSfx.Melee);
             lockedTarget=player.position;
             cooldown=.8f*Cadence;
             movement.Stop();
@@ -363,6 +365,7 @@ namespace TaninSokuJigoku
             if(playerHealth.IsDead)return;
             movement.Lunge(lockedTarget,.28f);
             swingTime=.23f;
+            HellCombatAudio.Play(HellSfx.Slash);
             Vector3 delta=player.position-transform.position;delta.y=0;
             if(delta.magnitude<=1.35f&&
                perception.HasLineOfSight(transform.position,player.position))
@@ -372,6 +375,7 @@ namespace TaninSokuJigoku
         private void BeginRetreat()
         {
             retreatCount++;
+            HellCombatAudio.Play(HellSfx.Warn);
             retreatTime=12f;
             retreatStuck=0f;
             strafeTime=0f;
@@ -499,6 +503,7 @@ namespace TaninSokuJigoku
             // Decoy has REAL HP, movement, projectile/melee AI and counts for
             // victory, just as HTML spawnBossDecoy() adds an enemy to enemies[].
             createDecoy?.Invoke(from);
+            HellCombatAudio.Play(HellSfx.Warn);
             blinkCooldown=8f;
             blinkFlash=.45f;
             retreatStuck=0f;
