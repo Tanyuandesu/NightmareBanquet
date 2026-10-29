@@ -73,6 +73,8 @@ namespace TaninSokuJigoku
         private float comboEnds;
         private float lastKill;
         private float damageTaken;
+        private int spawnRetries;
+        public int SpawnRetries => spawnRetries;
 
         public event Action<bool> Finished;
         public bool HasStarted { get; private set; }
@@ -223,6 +225,7 @@ namespace TaninSokuJigoku
             spawnTimer = 1.5f;
             spawnStarted = false;
             spawned = 0;
+            spawnRetries = 0;
             clear = false;
 
             random = new System.Random(unchecked((int)(school.Seed ^ 0x749C13B1u)));
@@ -339,23 +342,35 @@ namespace TaninSokuJigoku
             spawnTimer -= dt;
             while (spawnTimer <= 0f && pending.Count > 0)
             {
-                SpawnRequest request = pending.Dequeue();
-                Spawn(request);
+                // A failed NavMesh placement must NOT consume the request:
+                // otherwise Remaining could reach zero and falsely win.
+                SpawnRequest request = pending.Peek();
+                if (!Spawn(request))
+                {
+                    spawnRetries++;
+                    spawnTimer = .5f; // Try again next frame(s), never spin.
+                    if (spawnRetries == 1 || spawnRetries % 5 == 0)
+                        Debug.LogWarning("HELL Run: spawn retry " + spawnRetries +
+                            " (" + request.Kind + "), queue preserved. " +
+                            "R or T rebuilds the map if navigation remains blocked.");
+                    break;
+                }
+                pending.Dequeue();
                 spawned++;
                 // HTML first 10 spawns are spaced 1.5 sec, then .75 sec.
                 spawnTimer += spawned < 10 ? 1.5f : .75f;
             }
         }
 
-        private void Spawn(SpawnRequest q)
+        private bool Spawn(SpawnRequest q)
         {
             Vector3 at = q.Position;
             if (!navigation.TryProject(at, out Vector3 projected))
             {
                 // Keep the planned deck count instead of silently dropping
                 // an enemy whose random floor center is too far from NavMesh.
-                Debug.LogWarning("HELL Run: NavMesh projection failed for " +
-                                 q.Kind + " at " + at + ", retrying nearby.");
+                // Original position may miss a narrow path. Test other
+                // walkable cells before reporting a failed spawn.
                 var all = new List<Vector3>();
                 foreach (Vector2Int cell in school.WalkableCells)
                     all.Add(HellMapGenerator.CellCenter(cell.x, cell.y));
@@ -364,7 +379,7 @@ namespace TaninSokuJigoku
                 for (int i = 0; i < all.Count; i++)
                     if (navigation.TryProject(all[i], out projected))
                     { placed = true; break; }
-                if (!placed) { Debug.LogError("HELL Run: no NavMesh floor to spawn enemy."); return; }
+                if (!placed) return false;
             }
             var root = new GameObject("RUN " + q.Kind);
             root.transform.position = projected;
@@ -374,10 +389,9 @@ namespace TaninSokuJigoku
             agent.height = .72f;
             if (!agent.isOnNavMesh && !agent.Warp(projected))
             {
-                Debug.LogError("HELL Run: could not place agent " + q.Kind);
                 root.SetActive(false);
                 Destroy(root);
-                return;
+                return false;
             }
 
             root.AddComponent<HellEnemyHealth>();
@@ -422,6 +436,7 @@ namespace TaninSokuJigoku
             actor.Health.Damaged += actor.OnDamage;
             actor.Health.Died += actor.OnDeath;
             enemies.Add(actor);
+            return true;
         }
 
 
@@ -436,9 +451,7 @@ namespace TaninSokuJigoku
             EnemyType[] pool={EnemyType.Rusher,EnemyType.Shooter,
                               EnemyType.Prefect,EnemyType.Warden};
             EnemyType kind=pool[random.Next(pool.Length)];
-            int prior=enemies.Count;
-            Spawn(new SpawnRequest {Position=origin,Kind=kind});
-            if(enemies.Count>prior)
+            if(Spawn(new SpawnRequest {Position=origin,Kind=kind}))
             {
                 Combatant decoy=enemies[enemies.Count-1];
                 decoy.FirstHit=true;
@@ -657,6 +670,7 @@ namespace TaninSokuJigoku
             enemies.Clear();
             pending.Clear();
             spawned = total = 0;
+            spawnRetries = 0;
             HasStarted = false;
             clear = false;
         }
