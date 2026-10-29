@@ -2,7 +2,7 @@
 
 This is the Unity migration of the verified HTML prototype **tanin_fps_work_v7_4_revolver_restart_crashfix.html**. The HTML file remains the authoritative behavioral reference. Avoid importing mechanics from the V7.5 pathfinding experiment.
 
-## Current milestone: Phase 9 — combat audio / hit feedback (pending Unity playtest)
+## Current milestone: Phase 9.5 — visual combat feedback (pending Unity playtest)
 
 - Unity **6000.0.61f1**, URP 17.0.4, Input System 1.14.2, AI Navigation 2.0.9.
 - **Open Assets/Scenes/SampleScene.unity and press Play.** The bootstrap creates the whole temporary world at runtime. No scene setup, prefabs, imported art, or Inspector wiring is required.
@@ -23,6 +23,33 @@ The previous oversized 3D block-built humanoid was removed. `HellRusherVisual.cs
 - Temporary damage/regen tint and eight-stage wind-up arms are driven from the same events as the original test enemy. The HTML-style overhead STRIKE warning and wounded HP bar are drawn separately from the sprite to avoid making the character itself bigger.
 - Compare the same seed at 16:9 to the original HTML prototype. Rectangles/colors and nominal projection are directly ported; subtle perspective and near-camera clamp differences between a 2D software renderer and Unity's 3D camera still require an Editor visual check.
 - Only `HellRusherVisual.cs` was changed for this visual revision.
+
+## Phase 9.5: combat visual feedback (procedural, no balance changes)
+
+This iteration adds three **purely visual** feedback layers to the existing Phase 9 sound/combat systems. All generated assets are runtime-local; no ShaderGraph, manually imported PNG, prefab or serialized Unity scene changes are needed.
+
+**1. Heavy melee slashes.** `HellHeavyMeleeArcFx.cs` extends the dual-sided red Rusher slash design to the other two melee attackers:
+- **Warden:** two amber/gold arcs with light cores and moving tips. Its existing `.24s` swing remains the only timer; effects appear on attack resolution even when an attack misses.
+- **Boss:** two purple/violet arcs, slightly larger than the Warden effect. Its existing `.23s` swing remains the only timer.
+- Both are screen-space anchored to each enemy's actual pixel billboard at `top + h*.38`, and only draw if that enemy is visible and has clear wall line-of-sight. Rusher remains red and unchanged. No FX object is spawned on every swipe; the four procedural textures are shared between all heavy enemies and released with the last instance.
+
+**2. Small recoil and hurt camera shake.** `HellCombatCameraShake.cs` listens to the existing `HellWeaponController.ShotFired` and `HellPlayerHealth.Damaged` events, applies a tiny camera-local **positional** shake (revolver: 0.012 units / .085s, shotgun: .040 units / .17s, ordinary hurt: .027 units / .14s; guarded hurt is much lighter). It is restricted to `RenderPipelineManager.beginCameraRendering` and **always restored** in `endCameraRendering`, before the next gameplay update. This does NOT add aim rotation or modify projectile rays/hitboxes, and works with the project's URP setup. On R/T restart, formal run switch, death or successful completion, transient shake is cleared.
+
+**3. Enemy death burst.** `HellKillBurstFx.cs` uses one shared procedurally created 64x64 point-filtered spark sprite, transparent Unlit material and shared quad to produce a small camera-facing flash at each authentic enemy death. Normal kills appear warm red, headshots amber/gold. The flash expands and fades over **0.29s** and is tracked separately from dead enemies. No extra hitbox, damage, momentum or point light is created. The FX is spawned via the `HellEnemyHealth.KilledVisual` notification and cleaned up on run reset or scene destruction.
+
+Also fixes the **duplicate hit confirmation** from Phase 9: `HellPrototypeHud` remains the sole white/gold crosshair marker renderer, and `HellRevolverView` retains only weapon muzzle/recoil and gun-side shotgun ammunition UI.
+
+### Phase 9.5 regression checklist
+
+1. Pull → Play → F5: Rusher still shows **both red glowing arcs** with the original 0.18s timing and unchanged STRIKE damage.
+2. F6: Warden CRUSH windup ends with **both gold arcs**, which fade over 0.24s. Shooter cyan projectiles, Prefect red rail and their sound cues remain intact.
+3. F9: Boss CRUSH shows **both violet arcs** for 0.23s. Its 2/3 and 1/3 HP retreat, blink/decoy, purple projectiles and result logic should behave as before.
+4. Fire revolver and shotgun against F4/F5/F6 enemies: the **shotgun should induce more visible short camera shake** than revolver, but aiming and recoil numbers should not change. Only one center hit marker should appear after a shot; headshots remain gold.
+5. Killing an enemy should spawn a small **red or amber/gold pixel burst** at its actual location, even for the final enemy; bursts must be occluded by school walls, fade within .29s, and never become shootable targets.
+6. Start a new F7/F8/F9 run, press R/T repeatedly during recoil, enemy attacks, boss blink and active death flashes. The new school must have no old visual residue, duplicated glow overlays or stale camera displacement.
+7. Verify FPS performance, Unity Console and URP shader compatibility. These changes passed source/contract inspection only and **have not been Unity Editor compiled or Play-tested**.
+
+---
 
 ## Phase 9: original HTML combat sound and hit feedback
 
