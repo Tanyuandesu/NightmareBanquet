@@ -607,6 +607,7 @@ namespace TaninSokuJigoku
             if (!active) return;
             active = false;
             clear = success;
+            if (success) HellCombatAudio.Play(HellSfx.Victory);
             // Safe to stop enemy attacks now; never mutate the projectile
             // collection here. If a projectile damaged the player this frame,
             // its Update() loop must complete before any deferred shot cleanup.
