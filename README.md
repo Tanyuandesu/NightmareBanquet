@@ -24,6 +24,16 @@ The previous oversized 3D block-built humanoid was removed. `HellRusherVisual.cs
 - Compare the same seed at 16:9 to the original HTML prototype. Rectangles/colors and nominal projection are directly ported; subtle perspective and near-camera clamp differences between a 2D software renderer and Unity's 3D camera still require an Editor visual check.
 - Only `HellRusherVisual.cs` was changed for this visual revision.
 
+## Amber volley refinement: staggered formation and center release aim
+
+The 3- and 5-shot yellow/amber volleys now spawn **0.46 cells apart** rather than overlapping beside the enemy. All shots hold visibly for **0.45–0.85 seconds** with a growing amber charging glow and a short flash on release. Warden uses clearly staged left-to-right/right-to-left releases (three lanes at .45/.65/.85s; five lanes at .45/.55/.65/.75/.85s). Boss uses the three-shot stagger.
+
+**Exactly one shot, the center shot, re-aims once toward the player's current position at the instant its hold ends.** Its white-yellow center marker telegraphs that rule. The two/four outer shots retain their launch directions. After each shot begins moving, no projectile tracks the player, and damage, travel speed and the existing +20% amber attack cadence remain unchanged. In narrow passages, the formation reduces spacing to avoid placing bullets inside walls.
+
+Unity Play tests and detail: [docs/AMBER_DELAY_BOSS_AI.md](docs/AMBER_DELAY_BOSS_AI.md). F10 `amberHolding` counts currently suspended yellow projectiles. **Static checks passed; actual Unity Editor compile/gameplay verification is pending.**
+
+---
+
 ## Amber Touhou-style delayed bullets and smarter Boss tactics
 
 Yellow Warden-type projectiles now **appear and hang motionless for 0.2–0.6 seconds** before moving at their original speed and direction. Each projectile has its own short delay, and the waiting bullets are visible but unable to hit the player. Normal/Hard Warden's 5-shot and Easy Warden's 3-shot fans both use this behaviour; the Boss's borrowed 3-shot amber attack staggers at 0.2/0.4/0.6s.
