@@ -20,6 +20,7 @@ namespace TaninSokuJigoku
         private Camera view;
         private float pitch;
         private float verticalVelocity;
+        private float footstepTimer;
         private HellPlayerDash dash;
         private bool alive = true;
 
@@ -63,6 +64,7 @@ namespace TaninSokuJigoku
             controller.enabled = false;
             transform.SetPositionAndRotation(position, Quaternion.Euler(0, yaw, 0));
             verticalVelocity = 0;
+            footstepTimer = 0f;
             pitch = 0;
             if (dash != null) dash.ResetForRun();
             if (view != null) view.transform.localRotation = Quaternion.identity;
@@ -144,8 +146,9 @@ namespace TaninSokuJigoku
             if (controller.isGrounded && verticalVelocity < 0) verticalVelocity = -1f;
             else verticalVelocity += Physics.gravity.y * dt;
 
+            bool performingDash = dash != null && dash.IsDashing;
             Vector3 groundMovement;
-            if (dash != null && dash.IsDashing)
+            if (performingDash)
             {
                 // ConsumeMovement handles the last partial frame precisely.
                 // All movement still passes through CharacterController.Move,
@@ -162,7 +165,22 @@ namespace TaninSokuJigoku
                 groundMovement = (transform.right * input.x +
                                   transform.forward * input.y) * MoveSpeed * dt;
             }
+            Vector3 beforeMove = transform.position;
             controller.Move(groundMovement + Vector3.up * verticalVelocity * dt);
+            Vector3 actual = transform.position - beforeMove;
+            actual.y = 0f;
+            // HTML plays a very quiet footstep every .3s while walking.
+            // Require actual movement, not just WASD held against a wall.
+            if (!performingDash && actual.sqrMagnitude > .00001f)
+            {
+                footstepTimer -= dt;
+                if (footstepTimer <= 0f)
+                {
+                    footstepTimer = .30f;
+                    HellCombatAudio.Play(HellSfx.Step);
+                }
+            }
+            else footstepTimer = 0f;
         }
 
         private void LateUpdate()
