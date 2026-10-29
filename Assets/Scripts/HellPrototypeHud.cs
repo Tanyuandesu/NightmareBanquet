@@ -20,6 +20,7 @@ namespace TaninSokuJigoku
         private HellEnemyProjectileField bullets;
         private HellPlayerDash dash;
         private HellRunDirector run;
+        private HellMiniMap miniMap;
         private float damageFlash;
         private bool lastDamageGuarded;
         private float hitMarkerTime;
@@ -30,7 +31,7 @@ namespace TaninSokuJigoku
                          HellWeaponController revolver, HellPracticeRange debugRange,
                          HellRusherTrial rusherTrial, HellRangedEnemyTrial rangedTrial,
                          HellEnemyProjectileField projectileField, HellPlayerDash playerDash,
-                         HellRunDirector director)
+                         HellRunDirector director, HellMiniMap mapOverlay)
         {
             if (health != null) health.Damaged -= OnDamage;
             health = playerHealth;
@@ -47,6 +48,7 @@ namespace TaninSokuJigoku
             bullets = projectileField;
             dash = playerDash;
             run = director;
+            miniMap = mapOverlay;
         }
 
         private void OnWeaponShot(HellShotResult shot)
@@ -180,6 +182,65 @@ namespace TaninSokuJigoku
             // targets, so test kills can never count toward ALL QUIET.
             if (run != null && run.HasStarted)
             {
+                if (miniMap != null && miniMap.IsVisible)
+                {
+                    // The HTML minimap occupies the upper-right corner.
+                    // Condense the formal scoreboard BELOW it rather than
+                    // drawing another full-size box over the explored cells
+                    // or the bottom-right firearm readout.
+                    float rightX = Mathf.Max(10f, Screen.width - 325f);
+                    float panelY = miniMap.PanelBottom + 3f;
+                    bool pressureEnabled = run.Profile.PressureEnabled;
+                    float panelHeight = pressureEnabled ? 97f : 75f;
+                    GUI.color = new Color(.025f, .027f, .03f, .89f);
+                    GUI.Box(new Rect(rightX,panelY,313f,panelHeight), GUIContent.none);
+                    GUI.color = before;
+                    GUI.Label(new Rect(rightX+10f,panelY+5f,292f,20f),
+                              run.Profile.Name + "  ·  " +
+                              (run.IsFinished
+                                  ? (run.Won ? "ALL QUIET" : "CONSUMED")
+                                  : "HUNT"), text);
+                    if (run.Profile.HasBosses)
+                        GUI.Label(new Rect(rightX+210f,panelY+6f,94f,18f),
+                                  "BOSS " + run.BossesRemaining + "/2", small);
+                    GUI.Label(new Rect(rightX+10f,panelY+26f,295f,17f),
+                              "REMAIN " + run.Remaining + "/" + run.Total +
+                              "   SPAWN " + run.Spawned +
+                              "   HEAD " + run.Headshots, small);
+                    GUI.Label(new Rect(rightX+10f,panelY+44f,295f,17f),
+                              "KILLS " + run.Kills +
+                              "   SCORE " + run.Score +
+                              "   COMBO ×" + Mathf.Max(1,run.Combo), small);
+                    if (pressureEnabled)
+                    {
+                        GUI.Label(new Rect(rightX+10f,panelY+61f,295f,17f),
+                                  "PRESSURE " + run.Pressure.ToString("F0") + "%  " +
+                                  run.PressureState + "   HUNTERS " + run.ActiveHunters,
+                                  small);
+                        GUI.color = new Color(.22f,.15f,.15f);
+                        GUI.DrawTexture(new Rect(rightX+10f,panelY+82f,288f,8f),
+                                        Texture2D.whiteTexture);
+                        GUI.color = run.Pressure >= 85f
+                            ? new Color(.90f,.15f,.21f)
+                            : run.Pressure >= 65f
+                                ? new Color(.84f,.39f,.28f)
+                                : new Color(.76f,.52f,.31f);
+                        GUI.DrawTexture(new Rect(rightX+10f,panelY+82f,
+                            288f*Mathf.Clamp01(run.Pressure/100f),8f),
+                            Texture2D.whiteTexture);
+                        GUI.color = before;
+                    }
+                    else
+                    {
+                        GUI.Label(new Rect(rightX+10f,panelY+61f,295f,13f),
+                                  "TIME " +
+                                  Mathf.FloorToInt(run.TimeElapsed/60f).ToString("00") +
+                                  ":" + Mathf.FloorToInt(run.TimeElapsed%60f).ToString("00"),
+                                  small);
+                    }
+                }
+                else
+                {
                 float rightX = Mathf.Max(10f, Screen.width - 325f);
                 GUI.color = new Color(.025f, .027f, .03f, .89f);
                 GUI.Box(new Rect(rightX, 12f, 313f,
@@ -222,9 +283,10 @@ namespace TaninSokuJigoku
                                     Texture2D.whiteTexture);
                     GUI.color = before;
                 }
+                } // no minimap: original full-size formal scoreboard
             }
 
-            const string help = "F7 EASY · F8 NORMAL · F9 HARD · F4-F6 TEST\nR NEW · T SAME · RMB SWITCH · SHIFT DASH";
+            const string help = "M MAP · F7 EASY · F8 NORMAL · F9 HARD\nR NEW · T SAME · RMB SWITCH · SHIFT DASH";
             GUI.Label(new Rect(16, Screen.height - 45,
                                Mathf.Max(100f, Screen.width * .43f), 40f), help, small);
 
