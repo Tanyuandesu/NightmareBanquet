@@ -85,6 +85,8 @@ namespace TaninSokuJigoku
         private float damageTaken;
         private int spawnRetries;
         public int SpawnRetries => spawnRetries;
+        public float LastSpawnDistance { get; private set; }
+        public int SpawnRelocations { get; private set; }
 
         public event Action<bool> Finished;
         public bool HasStarted { get; private set; }
@@ -236,6 +238,8 @@ namespace TaninSokuJigoku
             spawnStarted = false;
             spawned = 0;
             spawnRetries = 0;
+            LastSpawnDistance = 0f;
+            SpawnRelocations = 0;
             clear = false;
 
             random = new System.Random(unchecked((int)(school.Seed ^ 0x749C13B1u)));
@@ -416,19 +420,18 @@ namespace TaninSokuJigoku
                 school == null || reachableSpawnFloors.Count == 0)
                 return false;
 
-            // Two-pass selection: hidden locations first. If the map's shape
-            // offers no hidden spawn at least nine cells away, preserve
-            // progress by using an equally distant visible one.
-            for (int pass = 0; pass < 2; pass++)
+            // Three-pass selection: behind walls first, then outside the
+            // camera's frontal view, and only as a LAST RESORT a location
+            // visible from at least nine cells away. Never break the radius.
+            for (int pass = 0; pass < 3; pass++)
             {
-                bool hiddenOnly = pass == 0;
-                if (TrySpawnCell(requested, hiddenOnly, out projected)) return true;
+                if (TrySpawnCell(requested, pass, out projected)) return true;
 
                 int count = reachableSpawnFloors.Count;
                 for (int i = 0; i < Mathf.Min(RandomSpawnAttempts, count); i++)
                 {
                     Vector3 trial = reachableSpawnFloors[random.Next(count)];
-                    if (TrySpawnCell(trial, hiddenOnly, out projected)) return true;
+                    if (TrySpawnCell(trial, pass, out projected)) return true;
                 }
 
                 // Exhaustive search prevents unlucky random sampling from
@@ -437,7 +440,7 @@ namespace TaninSokuJigoku
                 for (int i = 0; i < count; i++)
                 {
                     Vector3 trial = reachableSpawnFloors[(offset + i) % count];
-                    if (TrySpawnCell(trial, hiddenOnly, out projected)) return true;
+                    if (TrySpawnCell(trial, pass, out projected)) return true;
                 }
             }
             // No spawn inside the safe radius, even in the fallback. The
@@ -445,7 +448,7 @@ namespace TaninSokuJigoku
             return false;
         }
 
-        private bool TrySpawnCell(Vector3 cell, bool hiddenOnly,
+        private bool TrySpawnCell(Vector3 cell, int visibilityPolicy,
                                   out Vector3 projected)
         {
             projected = cell;
@@ -470,11 +473,21 @@ namespace TaninSokuJigoku
             float distance = toPlayer.magnitude;
             if (distance < SafeSpawnDistance) return false;
 
-            if (hiddenOnly)
+            if (visibilityPolicy < 2)
             {
                 float wall = school.WallRayDistance(hero,
                                     toPlayer / distance, distance);
-                if (wall >= distance - .15f) return false;
+                if (wall >= distance - .15f)
+                {
+                    if (visibilityPolicy == 0) return false;
+                    // No wall: still avoid creating a figure directly in
+                    // the player's horizontal camera FOV (~72 degrees).
+                    Vector3 forward = player.transform.forward;
+                    forward.y = 0f;
+                    if (forward.sqrMagnitude > .001f &&
+                        Vector3.Dot(forward.normalized, toPlayer / distance) > .82f)
+                        return false;
+                }
             }
 
             foreach (Combatant other in enemies)
@@ -498,6 +511,11 @@ namespace TaninSokuJigoku
             if (!TrySafeSpawn(q.Position, out Vector3 projected))
                 return false;
 
+            LastSpawnDistance = Vector3.Distance(
+                new Vector3(projected.x, 0f, projected.z),
+                new Vector3(player.transform.position.x, 0f, player.transform.position.z));
+            if ((projected - q.Position).sqrMagnitude > .25f)
+                SpawnRelocations++;
             var root = new GameObject("RUN " + q.Kind);
             root.transform.position = projected;
             var agent = root.AddComponent<NavMeshAgent>();
@@ -789,6 +807,8 @@ namespace TaninSokuJigoku
             reachableSpawnFloors.Clear();
             spawned = total = 0;
             spawnRetries = 0;
+            LastSpawnDistance = 0f;
+            SpawnRelocations = 0;
             HasStarted = false;
             clear = false;
         }
