@@ -41,7 +41,7 @@ namespace TaninSokuJigoku
         private void Update()
         {
             Keyboard keyboard=Keyboard.current;
-            if (HellTunePanel.IsOpen || keyboard==null ||
+            if (HellGameFlow.IsTitle || HellTunePanel.IsOpen || keyboard==null ||
                 !keyboard.f10Key.wasPressedThisFrame) return;
             Report();
         }
