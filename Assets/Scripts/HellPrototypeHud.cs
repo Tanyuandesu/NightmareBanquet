@@ -18,14 +18,19 @@ namespace TaninSokuJigoku
         private HellRusherTrial rushers;
         private HellRangedEnemyTrial ranged;
         private HellEnemyProjectileField bullets;
+        private HellPlayerDash dash;
+        private float damageFlash;
+        private bool lastDamageGuarded;
 
         public void Bind(HellPlayerHealth playerHealth, Func<uint> seedGetter,
                          Func<int> sizeGetter, Func<bool> deathGetter,
                          HellWeaponController revolver, HellPracticeRange debugRange,
                          HellRusherTrial rusherTrial, HellRangedEnemyTrial rangedTrial,
-                         HellEnemyProjectileField projectileField)
+                         HellEnemyProjectileField projectileField, HellPlayerDash playerDash)
         {
+            if (health != null) health.Damaged -= OnDamage;
             health = playerHealth;
+            if (health != null) health.Damaged += OnDamage;
             currentSeed = seedGetter;
             mapSize = sizeGetter;
             isDead = deathGetter;
@@ -34,6 +39,18 @@ namespace TaninSokuJigoku
             rushers = rusherTrial;
             ranged = rangedTrial;
             bullets = projectileField;
+            dash = playerDash;
+        }
+
+        private void OnDamage(float amount, bool guarded)
+        {
+            lastDamageGuarded = guarded;
+            damageFlash = guarded ? .10f : .24f;
+        }
+
+        private void Update()
+        {
+            damageFlash = Mathf.Max(0f, damageFlash - Time.deltaTime);
         }
 
         private void OnGUI()
@@ -51,7 +68,7 @@ namespace TaninSokuJigoku
 
             Color before = GUI.color;
             GUI.color = new Color(0.025f, .027f, .03f, .9f);
-            GUI.Box(new Rect(11, 11, 330, 210), GUIContent.none);
+            GUI.Box(new Rect(11, 11, 330, 244), GUIContent.none);
             GUI.color = before;
             GUI.Label(new Rect(20, 17, 310, 22), "EASY    HP " +
                       Mathf.CeilToInt(health.CurrentHp) + " / " + Mathf.CeilToInt(health.MaxHp), text);
@@ -65,7 +82,7 @@ namespace TaninSokuJigoku
 
             GUI.Label(new Rect(20, 61, 313, 18), "SEED " + currentSeed() +
                       "    MAP " + mapSize() + " x " + mapSize(), small);
-            GUI.Label(new Rect(20, 80, 310, 18), "PHASE 5  /  FOUR ENEMY TYPES", small);
+            GUI.Label(new Rect(20, 80, 310, 18), "PHASE 6  /  SHOTGUN + DASH", small);
             if (weapon != null)
             {
                 GUI.Label(new Rect(20, 100, 310, 16),
@@ -91,6 +108,22 @@ namespace TaninSokuJigoku
                           "F6 TYPES: " + ranged.AliveCount + "  KILLS: " +
                           ranged.Kills + "  BULLETS: " + (bullets != null ? bullets.ActiveCount : 0),
                           small);
+            if (dash != null)
+            {
+                GUI.Label(new Rect(20, 196, 313, 18),
+                          "DASH  " + dash.Charges + " / 2" +
+                          (dash.Guarded ? "   GUARD 90%" : ""), small);
+                GUI.color = new Color(.14f, .18f, .21f, 1);
+                GUI.DrawTexture(new Rect(20, 217, 300, 8), Texture2D.whiteTexture);
+                GUI.color = dash.Guarded
+                    ? new Color(.47f, .82f, .89f, 1)
+                    : new Color(.38f, .59f, .67f, 1);
+                GUI.DrawTexture(new Rect(20, 217,
+                    300f * ((dash.Charges + (dash.Charges < 2
+                        ? dash.RechargeProgress : 0f)) / 2f), 8f),
+                    Texture2D.whiteTexture);
+                GUI.color = before;
+            }
             if (weapon != null)
             {
                 GUIStyle right = new GUIStyle(text)
@@ -99,11 +132,21 @@ namespace TaninSokuJigoku
                     fontSize = 15
                 };
                 right.normal.textColor = new Color32(224, 216, 196, 255);
+                bool shotgun = weapon.SelectedWeapon == HellWeaponKind.Shotgun;
                 GUI.Label(new Rect(Screen.width - 340, Screen.height - 94, 322, 23),
-                          "01 · REVOLVER", right);
+                          shotgun ? "02 · SHOTGUN" : "01 · REVOLVER", right);
                 right.fontSize = 11;
+                string details = shotgun
+                    ? ("SHELLS " + weapon.Shells + " / " + weapon.ShellCapacity +
+                       (weapon.Shells < weapon.ShellCapacity
+                           ? "   NEXT " + weapon.ShellSecondsRemaining.ToString("F1") + "s"
+                           : "   AUTO-LOAD READY"))
+                    : "INFINITE · 44 DMG · PRECISE LONG RANGE";
                 GUI.Label(new Rect(Screen.width - 340, Screen.height - 71, 322, 20),
-                          "INFINITE · 44 DMG · HITS " + weapon.HitCount + "/" + weapon.ShotCount, right);
+                          details, right);
+                GUI.Label(new Rect(Screen.width - 340, Screen.height - 50, 322, 18),
+                          "HITS " + weapon.HitCount + " / SHOTS " + weapon.ShotCount,
+                          right);
                 if (practice != null && practice.LiveTargetCount > 0)
                 {
                     GUI.Label(new Rect(Screen.width - 340, Screen.height - 117, 322, 20),
@@ -111,9 +154,20 @@ namespace TaninSokuJigoku
                 }
             }
 
-            const string help = "CLICK Lock Mouse  ·  LMB Fire  ·  F4 Targets  ·  F5 Rushers  ·  F6 Ranged Types  ·  ESC Unlock  ·  WASD Move  ·  R New  ·  T Same";
+            const string help = "LMB FIRE · RMB SWITCH · 1/2 WEAPON · SHIFT DASH · F4/F5/F6 TEST · R/T RESTART · ESC";
             GUI.Label(new Rect(16, Screen.height - 30, Screen.width - 32, 24), help, small);
 
+            if (damageFlash > 0 && !isDead())
+            {
+                GUI.color = new Color(
+                    lastDamageGuarded ? .23f : .54f,
+                    lastDamageGuarded ? .68f : .09f,
+                    lastDamageGuarded ? .78f : .12f,
+                    Mathf.Clamp01(damageFlash * .38f));
+                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height),
+                                Texture2D.whiteTexture);
+                GUI.color = before;
+            }
             if (!isDead())
             {
                 GUIStyle crosshair = new GUIStyle(text) { alignment = TextAnchor.MiddleCenter, fontSize = 19 };
@@ -136,5 +190,9 @@ namespace TaninSokuJigoku
             }
         }
 
+        private void OnDestroy()
+        {
+            if (health != null) health.Damaged -= OnDamage;
+        }
     }
 }
