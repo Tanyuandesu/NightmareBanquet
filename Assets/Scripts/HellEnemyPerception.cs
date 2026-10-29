@@ -11,12 +11,22 @@ namespace TaninSokuJigoku
         private HellMapGenerator map;
         private Transform player;
         private float visionRadius = HellEnemyTuning.RusherVision;
+        private float memorySeconds = HellEnemyTuning.EasyMemorySeconds;
+        private System.Func<float> pressureGetter;
+        private HellRunProfile profile = HellRunProfile.Easy;
+
+        public void Configure(HellRunProfile run, System.Func<float> pressure)
+        {
+            profile = run;
+            memorySeconds = run.Memory;
+            pressureGetter = pressure;
+        }
         public bool AwakeToPlayer { get; private set; }
         public float LastSeenTime { get; private set; }
         public Vector3 LastKnownPosition { get; private set; }
         public bool PlayerVisible { get; private set; }
         public bool Pursuing => AwakeToPlayer &&
-            Time.time - LastSeenTime < HellEnemyTuning.EasyMemorySeconds;
+            Time.time - LastSeenTime < memorySeconds;
         public float DistanceToPlayer => player == null ? float.PositiveInfinity :
             Vector3.Distance(
                 new Vector3(transform.position.x, 0, transform.position.z),
@@ -35,7 +45,7 @@ namespace TaninSokuJigoku
         public void Observe()
         {
             if (player == null || map == null) return;
-            PlayerVisible = DistanceToPlayer < visionRadius &&
+            PlayerVisible = DistanceToPlayer < visionRadius + profile.VisionBonus(pressureGetter != null ? pressureGetter() : 0f) &&
                 HasLineOfSight(transform.position, player.position);
             if (!PlayerVisible) return;
             Alert(player.position);
