@@ -20,11 +20,11 @@ namespace TaninSokuJigoku
         private float regenDelay = HellEnemyTuning.EasyRegenDelay;
         private float regenRate = HellEnemyTuning.EasyRegenPerSecond;
 
-        public void Configure(HellRunProfile profile)
+        public void Configure(HellRunProfile profile, float htmlBaseHp)
         {
             // Initialize() has already set Easy HP in the F5/F6 path.
             float ratio = MaxHp > 0f ? Hp / MaxHp : 1f;
-            MaxHp = Mathf.RoundToInt(MaxHp * (profile.EnemyHp / 1.28f));
+            MaxHp = Mathf.RoundToInt(htmlBaseHp * profile.EnemyHp);
             Hp = MaxHp * ratio;
             regenDelay = profile.RegenDelay;
             regenRate = profile.RegenRate;
