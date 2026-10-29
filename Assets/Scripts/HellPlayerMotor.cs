@@ -20,10 +20,12 @@ namespace TaninSokuJigoku
         private Camera view;
         private float pitch;
         private float verticalVelocity;
+        private HellPlayerDash dash;
         private bool alive = true;
 
         public Camera View => view;
         public bool IsAlive => alive;
+        public HellPlayerDash Dash => dash;
 
         public void Initialize(Vector3 position, float yaw)
         {
@@ -37,6 +39,7 @@ namespace TaninSokuJigoku
             controller.stepOffset = .08f;
             controller.slopeLimit = 45f;
             controller.minMoveDistance = 0;
+            dash = GetComponent<HellPlayerDash>();
 
             var cameraObject = new GameObject("FPS Camera");
             cameraObject.tag = "MainCamera";
@@ -61,12 +64,17 @@ namespace TaninSokuJigoku
             transform.SetPositionAndRotation(position, Quaternion.Euler(0, yaw, 0));
             verticalVelocity = 0;
             pitch = 0;
+            if (dash != null) dash.ResetForRun();
             if (view != null) view.transform.localRotation = Quaternion.identity;
             alive = true;
             controller.enabled = true;
         }
 
-        public void SetAlive(bool value) { alive = value; }
+        public void SetAlive(bool value)
+        {
+            alive = value;
+            if (!alive && dash != null) dash.Stop();
+        }
 
         /// <summary>
         /// HTML fire(): player.pitch += .022 before tracing the revolver.
@@ -75,7 +83,15 @@ namespace TaninSokuJigoku
         public void ApplyRevolverKick()
         {
             if (!alive || view == null) return;
-            pitch = Mathf.Clamp(pitch + .022f * Mathf.Rad2Deg, -PitchLimit, PitchLimit);
+            ApplyPitchKick(.022f);
+        }
+
+        public void ApplyShotgunKick() { ApplyPitchKick(HellShotgunBallistics.RecoilRadians); }
+
+        private void ApplyPitchKick(float radians)
+        {
+            if (!alive || view == null) return;
+            pitch = Mathf.Clamp(pitch + radians * Mathf.Rad2Deg, -PitchLimit, PitchLimit);
             view.transform.localRotation = Quaternion.Euler(-pitch, 0, 0);
         }
 
@@ -113,18 +129,38 @@ namespace TaninSokuJigoku
             }
 
             if (keyboard == null) return;
-            float forward = (keyboard.wKey.isPressed ? 1f : 0f) -
-                            (keyboard.sKey.isPressed ? 1f : 0f);
-            float strafe = (keyboard.dKey.isPressed ? 1f : 0f) -
-                           (keyboard.aKey.isPressed ? 1f : 0f);
-            Vector2 input = Vector2.ClampMagnitude(new Vector2(strafe, forward), 1);
-            Vector3 movement = transform.right * input.x + transform.forward * input.y;
+            float dt = Time.deltaTime;
+            if (dash == null) dash = GetComponent<HellPlayerDash>();
+            if (dash != null)
+            {
+                dash.TickRecharge(dt);
+                if (keyboard.leftShiftKey.wasPressedThisFrame ||
+                    keyboard.rightShiftKey.wasPressedThisFrame)
+                    dash.TryStart(keyboard, transform);
+            }
 
             if (controller.isGrounded && verticalVelocity < 0) verticalVelocity = -1f;
-            else verticalVelocity += Physics.gravity.y * Time.deltaTime;
+            else verticalVelocity += Physics.gravity.y * dt;
 
-            movement = movement * MoveSpeed + Vector3.up * verticalVelocity;
-            controller.Move(movement * Time.deltaTime);
+            Vector3 groundMovement;
+            if (dash != null && dash.IsDashing)
+            {
+                // ConsumeMovement handles the last partial frame precisely.
+                // All movement still passes through CharacterController.Move,
+                // so the dash does not tunnel through school walls.
+                groundMovement = dash.ConsumeMovement(dt);
+            }
+            else
+            {
+                float forward = (keyboard.wKey.isPressed ? 1f : 0f) -
+                                (keyboard.sKey.isPressed ? 1f : 0f);
+                float strafe = (keyboard.dKey.isPressed ? 1f : 0f) -
+                               (keyboard.aKey.isPressed ? 1f : 0f);
+                Vector2 input = Vector2.ClampMagnitude(new Vector2(strafe, forward), 1);
+                groundMovement = (transform.right * input.x +
+                                  transform.forward * input.y) * MoveSpeed * dt;
+            }
+            controller.Move(groundMovement + Vector3.up * verticalVelocity * dt);
         }
 
         private void LateUpdate()
