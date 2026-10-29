@@ -146,7 +146,6 @@ namespace TaninSokuJigoku
             lastShotFlash = combat != null && combat.ShotFlash > 0;
             Array.Clear(pixels, 0, pixels.Length);
             Color32 body = tint == 1 ? C(239, 229, 217) :
-                           tint == 2 ? C(130, 155, 120) :
                            HellEnemyArchetypes.Body(kind);
             Color32 accent = tint == 0 ? HellEnemyArchetypes.Accent(kind) : body;
             switch (kind)
@@ -219,8 +218,7 @@ namespace TaninSokuJigoku
             int pose = combat != null && combat.IsSwinging ? 9 :
                 combat != null && combat.IsMeleeWarning
                     ? Mathf.Clamp(Mathf.CeilToInt(combat.MeleeProgress * 8f),1,8) : 0;
-            int tint = health != null && health.HitFlash > 0 ? 1 :
-                health != null && health.RegenFlash > 0 ? 2 : 0;
+            int tint = health != null && health.HitFlash > 0 ? 1 : 0;
             bool shootingFlash = combat != null && combat.ShotFlash > 0;
             if (pose != lastPose || tint != lastTint || shootingFlash != lastShotFlash)
                 Redraw(pose, tint);
@@ -295,7 +293,7 @@ namespace TaninSokuJigoku
                 Draw(px-w*.5f, py - 6f*pscale, w, 3f*pscale, C(12,8,9));
                 Draw(px-w*.5f, py - 6f*pscale,
                      w * Mathf.Clamp01(health.Hp / health.MaxHp),3f*pscale,
-                     health.RegenFlash > 0 ? C(110,139,104) :
+                     health.RegenBarBlinkOn ? C(132,220,146) :
                      HellEnemyArchetypes.Accent(kind));
             }
             if (combat != null && combat.BlocksMovement)
