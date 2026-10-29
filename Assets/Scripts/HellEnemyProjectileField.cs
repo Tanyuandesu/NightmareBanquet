@@ -161,7 +161,7 @@ namespace TaninSokuJigoku
                 }
                 shot.Life -= activeDt;
                 bool remove = shot.Life <= 0;
-                if (!remove)
+                if (!remove && activeDt > 0f)
                 {
                     float distance = shot.Velocity.magnitude * activeDt;
                     int steps = Mathf.Max(1, Mathf.CeilToInt(distance / .07f));
