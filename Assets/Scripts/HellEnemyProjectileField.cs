@@ -67,7 +67,7 @@ namespace TaninSokuJigoku
 
         private void Update()
         {
-            if (HellTunePanel.IsOpen) return;
+            if (HellGameFlow.BlocksGameplay || HellTunePanel.IsOpen) return;
             if (map == null || player == null || playerTransform == null) return;
             if (player.IsDead) { Clear(); return; }
             float dt = Time.deltaTime;
