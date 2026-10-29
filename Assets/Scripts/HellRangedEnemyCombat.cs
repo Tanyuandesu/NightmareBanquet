@@ -34,6 +34,8 @@ namespace TaninSokuJigoku
         private float meleeRemaining;
         private float meleeMax;
         private float swingRemaining;
+        private Vector3 previousPlayerPosition;
+        private Vector3 smoothedPlayerVelocity;
         private Vector3 lockedTarget;
         private Vector3 lockedDirection;
 
@@ -61,6 +63,8 @@ namespace TaninSokuJigoku
             player = target;
             map = school;
             rng = new System.Random(seed);
+            previousPlayerPosition = player.position;
+            smoothedPlayerVelocity = Vector3.zero;
             cooldown = (.4f + (float)rng.NextDouble() * 1.2f);
             aimRemaining = meleeRemaining = swingRemaining = ShotFlash = 0f;
         }
@@ -72,6 +76,15 @@ namespace TaninSokuJigoku
 
         public void Tick(float dt, float distance)
         {
+            // HTML updatePlayer(): velocity = velocity*.55 + raw*.45.
+            // Track this independently so the Normal Shooter can lead targets.
+            if (player != null && dt > .0001f)
+            {
+                Vector3 raw = (player.position - previousPlayerPosition) / dt;
+                raw.y = 0f;
+                smoothedPlayerVelocity = smoothedPlayerVelocity * .55f + raw * .45f;
+                previousPlayerPosition = player.position;
+            }
             cooldown -= dt;
             ShotFlash = Mathf.Max(0, ShotFlash - dt);
             swingRemaining = Mathf.Max(0, swingRemaining - dt);
@@ -99,11 +112,15 @@ namespace TaninSokuJigoku
             {
                 if (visible && cooldown <= 0 && distance < 13f)
                 {
-                    Vector3 aim = HorizontalDirection(transform.position, player.position);
+                    float speed = 2.55f * profile.ProjectileFactor(Pressure);
+                    float lead = profile.PressureEnabled
+                        ? Mathf.Min(.75f, distance / speed) * .45f : 0f;
+                    Vector3 target = player.position + smoothedPlayerVelocity * lead;
+                    Vector3 aim = HorizontalDirection(transform.position, target);
                     float spread = ((float)rng.NextDouble() - .5f) *
                         (profile.PressureEnabled ? .03f : .05f);
                     projectiles.Fire(transform.position, RotateYaw(aim, spread),
-                                     2.55f * profile.ProjectileFactor(Pressure),
+                                     speed,
                                      13f * profile.Damage,
                                      HellEnemyProjectileField.HellShotKind.Orb);
                     cooldown = (1.65f + (float)rng.NextDouble() * .55f) * Cadence;
@@ -112,7 +129,8 @@ namespace TaninSokuJigoku
             }
             else if (kind == HellEnemyKind.Prefect)
             {
-                if (visible && cooldown <= 0 && distance > 3f && distance < 17f)
+                if (visible && cooldown <= 0 && distance > 3f && distance < 17f &&
+                    CanStartPrefectLock())
                 {
                     aimRemaining = profile.PrefectWindup;
                     lockedDirection = HorizontalDirection(transform.position, player.position);
@@ -131,19 +149,47 @@ namespace TaninSokuJigoku
                 {
                     Vector3 angle = HorizontalDirection(transform.position, player.position);
                     float damage = 27f * profile.Damage * (profile.PressureEnabled ? .42f : .58f);
-                    projectiles.Fire(transform.position, RotateYaw(angle, -.12f),
-                                     2.05f * profile.ProjectileFactor(Pressure), damage,
-                                     HellEnemyProjectileField.HellShotKind.Warden);
-                    projectiles.Fire(transform.position, angle,
-                                     2.18f * profile.ProjectileFactor(Pressure), damage,
-                                     HellEnemyProjectileField.HellShotKind.Warden);
-                    projectiles.Fire(transform.position, RotateYaw(angle, .12f),
-                                     2.05f, damage,
-                                     HellEnemyProjectileField.HellShotKind.Warden);
+                    if (profile.PressureEnabled)
+                    {
+                        // HTML Normal: five amber shots at [-.18,-.09,0,.09,.18].
+                        float[] spread = { -.18f, -.09f, 0f, .09f, .18f };
+                        for (int i = 0; i < spread.Length; i++)
+                            projectiles.Fire(transform.position, RotateYaw(angle, spread[i]),
+                                (i == 2 ? 2.18f : 2.05f) *
+                                profile.ProjectileFactor(Pressure), damage,
+                                HellEnemyProjectileField.HellShotKind.Warden);
+                    }
+                    else
+                    {
+                        projectiles.Fire(transform.position, RotateYaw(angle, -.12f),
+                            2.05f * profile.ProjectileFactor(Pressure), damage,
+                            HellEnemyProjectileField.HellShotKind.Warden);
+                        projectiles.Fire(transform.position, angle,
+                            2.18f * profile.ProjectileFactor(Pressure), damage,
+                            HellEnemyProjectileField.HellShotKind.Warden);
+                        projectiles.Fire(transform.position, RotateYaw(angle, .12f),
+                            2.05f * profile.ProjectileFactor(Pressure), damage,
+                            HellEnemyProjectileField.HellShotKind.Warden);
+                    }
                     cooldown = (3.1f + (float)rng.NextDouble() * .65f) * Cadence;
                     ShotFlash = .12f;
                 }
             }
+        }
+
+        private bool CanStartPrefectLock()
+        {
+            if (!profile.PressureEnabled) return true;
+            int active = 0;
+            foreach (HellRangedEnemyCombat other in
+                     FindObjectsByType<HellRangedEnemyCombat>(FindObjectsSortMode.None))
+            {
+                if (other != null && other.kind == HellEnemyKind.Prefect &&
+                    other.IsAiming && other.gameObject.activeInHierarchy)
+                    active++;
+            }
+            // HTML Normal limits simultaneous Prefect LOCK warnings to two.
+            return active < 2;
         }
 
         private void StartMelee()
