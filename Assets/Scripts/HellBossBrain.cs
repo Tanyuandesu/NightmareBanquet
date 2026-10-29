@@ -429,8 +429,9 @@ namespace TaninSokuJigoku
             Vector3 forward=TowardPlayer();
             if(warden)
             {
-                // Visible three-step amber trap, .45–.85 second independent
-                // waits. Snapshot directions at release; do not chase players.
+                // Three spaced amber bullets, independently held for
+                // .45–.85s. The center snapshots player direction once at
+                // release; the outer two keep their original trajectories.
                 float lead=Mathf.Min(.35f,perception.DistanceToPlayer/3f)*.30f;
                 Vector3 predicted=player.position+playerVelocity*lead;
                 Vector3 aimed=predicted-transform.position;aimed.y=0f;
