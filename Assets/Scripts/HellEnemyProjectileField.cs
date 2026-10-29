@@ -15,6 +15,9 @@ namespace TaninSokuJigoku
         {
             public Vector3 Position, Velocity;
             public float Radius, Damage, Life;
+            // Boss purple fan only. Degrees rotate around Unity world-up
+            // every physics substep while RemainingTurnDegrees > 0.
+            public float TurnDegreesPerSecond, RemainingTurnDegrees;
             public HellProjectileVisualFactory.Visual View;
             public HellShotKind Kind;
         }
@@ -26,6 +29,17 @@ namespace TaninSokuJigoku
         private HellProjectileVisualFactory visuals;
         private Camera playerCamera;
         public int ActiveCount => shots.Count;
+        public int ActiveBossArcCount
+        {
+            get
+            {
+                int count = 0;
+                foreach (Shot shot in shots)
+                    if (shot.Kind == HellShotKind.Boss &&
+                        shot.TurnDegreesPerSecond != 0f) count++;
+                return count;
+            }
+        }
 
         public void Initialize(HellMapGenerator world, HellPlayerHealth hp)
         {
@@ -39,6 +53,36 @@ namespace TaninSokuJigoku
 
         public void Fire(Vector3 from, Vector3 flatDirection, float speed, float damage,
                          HellShotKind kind)
+        {
+            FireInternal(from, flatDirection, speed, damage, kind, 0f, 0f);
+        }
+
+        /// <summary>
+        /// Physically curved Boss purple fan. Side is encoded by the sign of
+        /// totalTurnRadians (+right / -left using world Y rotation).
+        /// The turn is completed over curveSeconds and then velocity remains
+        /// tangent to the arc; no player tracking, teleport or extra damage.
+        /// Other projectile types cannot accidentally inherit curvature.
+        /// </summary>
+        public void FireBossArc(Vector3 from, Vector3 flatDirection, float speed,
+                                float damage, float totalTurnRadians,
+                                float curveSeconds)
+        {
+            if (Mathf.Abs(totalTurnRadians) < .0001f)
+            {
+                Fire(from, flatDirection, speed, damage, HellShotKind.Boss);
+                return;
+            }
+            float degrees = Mathf.Abs(totalTurnRadians) * Mathf.Rad2Deg;
+            float degreesPerSecond = Mathf.Sign(totalTurnRadians) *
+                                      degrees / Mathf.Max(.1f, curveSeconds);
+            FireInternal(from, flatDirection, speed, damage,
+                         HellShotKind.Boss, degreesPerSecond, degrees);
+        }
+
+        private void FireInternal(Vector3 from, Vector3 flatDirection, float speed,
+                                  float damage, HellShotKind kind,
+                                  float degreesPerSecond, float degreesToTurn)
         {
             if (map == null || player == null || player.IsDead) return;
             flatDirection.y = 0;
@@ -54,7 +98,9 @@ namespace TaninSokuJigoku
             {
                 Position = position, Velocity = direction * speed,
                 Damage = damage, Radius = radius, Life = rail ? 1.65f : 6f,
-                Kind = kind
+                Kind = kind,
+                TurnDegreesPerSecond = kind == HellShotKind.Boss ? degreesPerSecond : 0f,
+                RemainingTurnDegrees = kind == HellShotKind.Boss ? degreesToTurn : 0f
             };
             // No collider/mesh/light is used for projectile gameplay.
             // Visual size/shape changes cannot modify collision radius.
@@ -81,10 +127,24 @@ namespace TaninSokuJigoku
                 {
                     float distance = shot.Velocity.magnitude * dt;
                     int steps = Mathf.Max(1, Mathf.CeilToInt(distance / .07f));
-                    Vector3 step = shot.Velocity * (dt / steps);
+                    float substepTime = dt / steps;
                     for (int j = 0; j < steps; j++)
                     {
-                        Vector3 candidate = shot.Position + step;
+                        // Rotate the ACTUAL velocity, not only the sprite,
+                        // before every <=.07-unit move. Wall/player checks
+                        // therefore follow the same curved path shown on
+                        // screen; no collision tunneling through corners.
+                        if (shot.RemainingTurnDegrees > 0f)
+                        {
+                            float turn = Mathf.Min(shot.RemainingTurnDegrees,
+                                Mathf.Abs(shot.TurnDegreesPerSecond) * substepTime);
+                            shot.Velocity = Quaternion.AngleAxis(
+                                Mathf.Sign(shot.TurnDegreesPerSecond) * turn,
+                                Vector3.up) * shot.Velocity;
+                            shot.RemainingTurnDegrees -= turn;
+                        }
+                        Vector3 candidate = shot.Position +
+                                            shot.Velocity * substepTime;
                         if (map.IsWall(Mathf.FloorToInt(candidate.x),
                                        Mathf.FloorToInt(-candidate.z)))
                         { remove = true; break; }
