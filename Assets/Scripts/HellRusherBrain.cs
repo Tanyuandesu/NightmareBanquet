@@ -44,6 +44,9 @@ namespace TaninSokuJigoku
         public float Hp => health == null ? 0 : health.Hp;
         public float MaxHp => health == null ? 1 : health.MaxHp;
         public bool WindingUp => combat != null && combat.WindingUp;
+        // HTML drawEnemy uses e.side to choose the stroke direction.
+        // Exposing this for rendering does not change the AI's strafe logic.
+        public int SwingSide => side;
 
         public void Initialize(HellMapGenerator map, HellRuntimeNavigation navigation,
                                HellPlayerMotor motor, HellPlayerHealth hp, int seed)
