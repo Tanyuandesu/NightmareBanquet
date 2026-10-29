@@ -34,6 +34,8 @@ namespace TaninSokuJigoku
         public float WarningProgress =>
             WindingUp ? 1f - remaining / Windup : 0f;
         public bool Swinging => swing > 0f;
+        // Visual read-only access to HTML e.swing / e.swingMax (.18s).
+        public float SwingOpacity => Mathf.Clamp01(swing / .18f);
 
         public void Initialize(HellEnemyPerception senses, HellEnemyMovement mover,
                                HellPlayerHealth targetHp, Transform target, int seed)
