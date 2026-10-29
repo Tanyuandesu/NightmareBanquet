@@ -179,6 +179,9 @@ namespace TaninSokuJigoku
                 GUI.Label(new Rect(rightX + 10f, 47f, 295f, 18f),
                           "REMAINING " + run.Remaining + " / " + run.Total +
                           "   SPAWNED " + run.Spawned, small);
+                if(run.Profile.HasBosses)
+                    GUI.Label(new Rect(rightX + 210f, 19f, 96f, 22f),
+                              "BOSS " + run.BossesAlive + "/2", small);
                 GUI.Label(new Rect(rightX + 10f, 67f, 295f, 19f),
                           "KILLS " + run.Kills + "   SCORE " + run.Score +
                           "   COMBO ×" + Mathf.Max(1, run.Combo), small);
@@ -207,7 +210,7 @@ namespace TaninSokuJigoku
                 }
             }
 
-            const string help = "F7 EASY RUN · F8 NORMAL RUN · F4-F6 TEST\nR NEW · T SAME · RMB SWITCH · SHIFT DASH";
+            const string help = "F7 EASY · F8 NORMAL · F9 HARD · F4-F6 TEST\nR NEW · T SAME · RMB SWITCH · SHIFT DASH";
             GUI.Label(new Rect(16, Screen.height - 45,
                                Mathf.Max(100f, Screen.width * .43f), 40f), help, small);
 
@@ -255,7 +258,7 @@ namespace TaninSokuJigoku
                           "    DAMAGE TAKEN " + run.DamageTaken.ToString("F0"), center);
                 GUI.Label(new Rect(Screen.width / 2f - 215f,
                                    Screen.height / 2f + 62f, 430f, 30f),
-                          "R NEW SEED    T SAME SEED    F7/F8 CHANGE MODE", center);
+                          "R NEW SEED    T SAME SEED    F7/F8/F9 MODE", center);
             }
             else if (!isDead())
             {
