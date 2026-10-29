@@ -91,7 +91,7 @@ namespace TaninSokuJigoku
             lastTint=tint;lastRetreat=retreat;lastAttack=flash;
             Array.Clear(pixels,0,pixels.Length);
             Color32 body=tint==3?C(233,184,255):tint==1?C(239,229,217):
-                tint==2?C(130,155,120):C(84,40,109);
+                C(84,40,109);
             Color32 accent=tint!=0?body:C(198,120,255);
             // HTML drawEnemy(e,p) exact boss branch.
             R(.30f,.035f,.40f,.18f,C(170,139,180));
@@ -118,8 +118,7 @@ namespace TaninSokuJigoku
                 if(d.sqrMagnitude>.001f)pivot.rotation=Quaternion.LookRotation(d);
             }
             int tint=boss!=null&&boss.BlinkFlash>0?3:
-                health!=null&&health.HitFlash>0?1:
-                health!=null&&health.RegenFlash>0?2:0;
+                health!=null&&health.HitFlash>0?1:0;
             bool retreat=boss!=null&&boss.Retreating;
             int flash=boss!=null&&boss.ShotFlash>0?1:0;
             if(tint!=lastTint||retreat!=lastRetreat||flash!=lastAttack)
@@ -176,7 +175,7 @@ namespace TaninSokuJigoku
             {
                 Draw(cx-w*.5f,y-6*s,w,3*s,C(12,8,9));
                 Draw(cx-w*.5f,y-6*s,w*health.Hp/health.MaxHp,3*s,
-                    health.RegenFlash>0?C(110,139,104):C(198,120,255));
+                    health.RegenBarBlinkOn?C(132,220,146):C(198,120,255));
             }
             if(boss.IsAiming||boss.IsMeleeWarning)
             {
