@@ -122,7 +122,9 @@ namespace TaninSokuJigoku
             }
 
             Mouse mouse = Mouse.current;
-            if (mouse == null || Cursor.lockState != CursorLockMode.Locked) return;
+            if (mouse == null) return;
+            // HTML also permits RMB switching before the pointer is locked;
+            // HellPlayerMotor requests the lock on that same click.
             if (mouse.rightButton.wasPressedThisFrame) Toggle();
 
             // Browser wheel down (deltaY>0) selects shotgun; Unity scroll.y
