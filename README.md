@@ -2,7 +2,7 @@
 
 This is the Unity migration of the verified HTML prototype **tanin_fps_work_v7_4_revolver_restart_crashfix.html**. The HTML file remains the authoritative behavioral reference. Avoid importing mechanics from the V7.5 pathfinding experiment.
 
-## Current milestone: Phase 5 — Shooter / Prefect / Warden (pending Unity playtest)
+## Current milestone: Phase 5.5 — procedural glowing projectiles (pending Unity playtest)
 
 - Unity **6000.0.61f1**, URP 17.0.4, Input System 1.14.2, AI Navigation 2.0.9.
 - **Open Assets/Scenes/SampleScene.unity and press Play.** The bootstrap creates the whole temporary world at runtime. No scene setup, prefabs, imported art, or Inspector wiring is required.
@@ -23,6 +23,28 @@ The previous oversized 3D block-built humanoid was removed. `HellRusherVisual.cs
 - Temporary damage/regen tint and eight-stage wind-up arms are driven from the same events as the original test enemy. The HTML-style overhead STRIKE warning and wounded HP bar are drawn separately from the sprite to avoid making the character itself bigger.
 - Compare the same seed at 16:9 to the original HTML prototype. Rectangles/colors and nominal projection are directly ported; subtle perspective and near-camera clamp differences between a 2D software renderer and Unity's 3D camera still require an Editor visual check.
 - Only `HellRusherVisual.cs` was changed for this visual revision.
+
+## Phase 5.5: no-cube projectile visual pass (awaiting Unity Play verification)
+
+The box-shaped F6 projectiles have been replaced by runtime-generated luminous effects, with **no gameplay tuning**:
+
+- **Shooter:** a cyan-blue soft radial energy orb with a bright icy center.
+- **Warden:** a slightly larger amber/orange energy orb with a warm center. Its existing 3-shot fan remains unchanged.
+- **Prefect:** a fast red rail made from a soft outer streak, thin white-hot core and glowing projectile head. The beam is **attached to the moving rail projectile**, not a new hitscan weapon.
+- **No external sprites, Unity ParticleSystem, additional point lights, Bloom settings, ShaderGraph or editor setup required.** The temporary effect uses transparent unlit procedural textures and billboarding. The quad has no colliders.
+- **Code separation:** `HellEnemyProjectileField` still owns each shot's planar position/velocity, original hit-circle radius, damage, wall checks, time-to-live and array cleanup. `HellProjectileVisualFactory` alone owns shared textures, transparent materials, FX quads, camera-facing alignment and disposal.
+- Projectile logic values remain: 2.55-unit/s Shooter orb, 2.05/2.18-unit/s Warden pellets, 14-unit/s Prefect rail; orb radius 0.11, Warden radius 0.14, rail radius 0.075; TTL 6 seconds for orbs/warden and 1.65 for rail; substeps at most 0.07 unit. Changing visual sizes does not change hitboxes or shot-wall collision.
+- On F6 clear, R/T restart or death, the FX roots are immediately disabled when logical shots are cleared. Shared textures/materials/quad mesh are released on `HellEnemyProjectileField.OnDestroy`.
+
+### Phase 5.5 visual and regression checks
+
+1. Pull, open `SampleScene` and press Play, then **F6**. Shooter projectiles should be cyan soft orbs and Warden's volley amber orbs, **not cubes**.
+2. Trigger a Prefect LOCK and watch for a **red tracer with bright core and hot tip**. It should move rapidly along the direction established at LOCK time.
+3. Try dodging blue/orange/red shots and hiding behind walls. Enemy damage and wall collision should behave exactly as before, even where the glow is visually larger than the invisible hit circle.
+4. Repeat F6 on/off, R new seed, T same seed and death/restart while a rail or volley is traveling. No ghost glow, frozen beams, Console errors or bullets continuing through the next run.
+5. If effects appear **solid white squares instead of transparent circles**, report your Unity Console messages and confirm the scene uses the existing URP render pipeline. The visuals rely on transparent unlit blend state; this has not been Editor-tested in this environment.
+
+---
 
 ## Phase 5: three further enemy types (HTML v7.4 / Easy test)
 
