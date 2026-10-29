@@ -11,17 +11,25 @@ namespace TaninSokuJigoku
         public bool IsDead => CurrentHp <= 0;
 
         public event Action Died;
+        public event Action<float, bool> Damaged;
+
+        private HellPlayerDash dash;
 
         public void ResetHealth(float maxHp)
         {
             MaxHp = Mathf.Max(1, maxHp);
             CurrentHp = MaxHp;
+            if (dash == null) dash = GetComponent<HellPlayerDash>();
         }
 
         public void TakeDamage(float amount)
         {
             if (IsDead || amount <= 0) return;
-            CurrentHp = Mathf.Max(0, CurrentHp - amount);
+            if (dash == null) dash = GetComponent<HellPlayerDash>();
+            bool guarded = dash != null && dash.Guarded;
+            float actual = amount * (guarded ? .1f : 1f);
+            CurrentHp = Mathf.Max(0, CurrentHp - actual);
+            Damaged?.Invoke(actual, guarded);
             if (IsDead) Died?.Invoke();
         }
 
