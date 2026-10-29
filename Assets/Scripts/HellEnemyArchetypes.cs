@@ -20,8 +20,12 @@ namespace TaninSokuJigoku
         // Both Warden and Boss amber borrowed ability use this one factor.
         public const float AmberFrequencyMultiplier = 1.2f;
         public const float AmberCooldownMultiplier = 1f / AmberFrequencyMultiplier;
-        public const float AmberMinDelay = .2f;
-        public const float AmberMaxDelay = .6f;
+        // Distinct, readable stationary formation before the staggered release.
+        public const float AmberMinDelay = .45f;
+        public const float AmberMaxDelay = .85f;
+        public const float AmberFormationForward = .76f;
+        public const float AmberFormationSpacing = .46f;
+        public const float AmberReleaseFlashSeconds = .14f;
         public const float EasyPrefectWindup = .75f;
         public const float EasyWardenWindup = .58f;
 
