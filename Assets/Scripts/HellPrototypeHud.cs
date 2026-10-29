@@ -136,11 +136,12 @@ namespace TaninSokuJigoku
                 GUI.Label(new Rect(Screen.width - 340, Screen.height - 94, 322, 23),
                           shotgun ? "02 · SHOTGUN" : "01 · REVOLVER", right);
                 right.fontSize = 11;
+                // HTML v7.4: ammo bars/count live beside the shotgun,
+                // while the right HUD only states the auto-load status.
                 string details = shotgun
-                    ? ("SHELLS " + weapon.Shells + " / " + weapon.ShellCapacity +
-                       (weapon.Shells < weapon.ShellCapacity
-                           ? "   NEXT " + weapon.ShellSecondsRemaining.ToString("F1") + "s"
-                           : "   AUTO-LOAD READY"))
+                    ? (weapon.Shells < weapon.ShellCapacity
+                        ? weapon.ShellSecondsRemaining.ToString("F1") + "s AUTO-LOAD"
+                        : "AUTO-LOAD READY")
                     : "INFINITE · 44 DMG · PRECISE LONG RANGE";
                 GUI.Label(new Rect(Screen.width - 340, Screen.height - 71, 322, 20),
                           details, right);
@@ -154,8 +155,11 @@ namespace TaninSokuJigoku
                 }
             }
 
-            const string help = "LMB FIRE · RMB SWITCH · 1/2 WEAPON · SHIFT DASH · F4/F5/F6 TEST · R/T RESTART · ESC";
-            GUI.Label(new Rect(16, Screen.height - 30, Screen.width - 32, 24), help, small);
+            // Keep the bottom-center area clear for shotgunAmmoUI(),
+            // which follows the gun's recoil at X=center+35 in the HTML.
+            const string help = "LMB FIRE · RMB SWITCH · SHIFT DASH\nF4-6 TEST · R/T RESTART · ESC";
+            GUI.Label(new Rect(16, Screen.height - 45,
+                               Mathf.Max(100f, Screen.width * .43f), 40f), help, small);
 
             if (damageFlash > 0 && !isDead())
             {
