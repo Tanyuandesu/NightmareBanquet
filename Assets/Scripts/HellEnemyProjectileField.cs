@@ -183,7 +183,7 @@ namespace TaninSokuJigoku
             };
             // No collider/mesh/light is used for projectile gameplay.
             // Visual size/shape changes cannot modify collision radius.
-            shot.View = visuals.Create(kind, transform);
+            shot.View = visuals.Create(kind, transform, shot.IsCenterAmber);
             visuals.Place(shot.View, shot.Position, shot.Velocity, playerCamera,
                           shot.HoldDuration > 0f ? 0f : -1f,
                           shot.IsCenterAmber);
