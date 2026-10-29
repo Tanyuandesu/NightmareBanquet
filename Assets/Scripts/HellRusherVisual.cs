@@ -29,7 +29,6 @@ namespace TaninSokuJigoku
         private static readonly Color32 Trousers = Rgb(0x1A, 0x18, 0x1C);
         private static readonly Color32 Eyes = Rgb(0x11, 0x11, 0x11);
         private static readonly Color32 HitTint = Rgb(0xEF, 0xE5, 0xD9);
-        private static readonly Color32 RegenTint = Rgb(0x82, 0x9B, 0x78);
 
         private HellEnemyHealth health;
         private HellRusherCombat combat;
@@ -164,7 +163,7 @@ namespace TaninSokuJigoku
             lastTint = tint;
             Array.Clear(pixels, 0, pixels.Length);
 
-            Color32 body = tint == 1 ? HitTint : tint == 2 ? RegenTint : Jacket;
+            Color32 body = tint == 1 ? HitTint : Jacket;
             Color32 accent = tint == 0 ? Trim : body;
 
             // Original HTML rusher drawEnemy() rectangles, SAME ORDER:
@@ -212,8 +211,7 @@ namespace TaninSokuJigoku
                 combat != null && combat.WindingUp
                     ? Mathf.Clamp(Mathf.CeilToInt(combat.WarningProgress * 8f), 1, 8)
                     : 0;
-            int tint = health != null && health.HitFlash > 0 ? 1 :
-                health != null && health.RegenFlash > 0 ? 2 : 0;
+            int tint = health != null && health.HitFlash > 0 ? 1 : 0;
             if (pose != lastPose || tint != lastTint) Redraw(pose, tint);
 
             // HTML clamps very close-up projection to 1.8 screen heights.
@@ -311,8 +309,8 @@ namespace TaninSokuJigoku
                     bw, 3f*pixelScale, new Color32(12, 8, 9, 224));
                 DrawRect(center - bw*.5f, top - 6f*pixelScale,
                     bw * Mathf.Clamp01(health.Hp / health.MaxHp), 3f*pixelScale,
-                    health.RegenFlash > 0
-                        ? new Color32(110, 139, 104, 255) : Trim);
+                    health.RegenBarBlinkOn
+                        ? new Color32(132, 220, 146, 255) : Trim);
             }
 
             if (attack)
