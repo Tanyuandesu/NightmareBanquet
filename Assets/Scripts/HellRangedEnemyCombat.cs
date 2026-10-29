@@ -26,6 +26,7 @@ namespace TaninSokuJigoku
 
         public void Configure(HellRunProfile run, System.Func<float> pressureGetter)
         {
+            cooldown *= run.AttackCadence / profile.AttackCadence;
             profile = run;
             pressure = pressureGetter;
         }
