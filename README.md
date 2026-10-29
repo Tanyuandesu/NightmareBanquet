@@ -2,14 +2,14 @@
 
 This is the Unity migration of the verified HTML prototype **tanin_fps_work_v7_4_revolver_restart_crashfix.html**. The HTML file remains the authoritative behavioral reference. Avoid importing mechanics from the V7.5 pathfinding experiment.
 
-## Current milestone: Phase 6 — Shotgun + Dash (pending Unity playtest)
+## Current milestone: Phase 7 — formal Easy/Normal runs + Pressure (pending Unity playtest)
 
 - Unity **6000.0.61f1**, URP 17.0.4, Input System 1.14.2, AI Navigation 2.0.9.
 - **Open Assets/Scenes/SampleScene.unity and press Play.** The bootstrap creates the whole temporary world at runtime. No scene setup, prefabs, imported art, or Inspector wiring is required.
 - CharacterController FPS at **3.8 units/sec**, collision with real 3D walls, vertical mouse look with HTML sensitivity and pitch clamp. **Eye at 0.5 cell, body height 0.88 cell, collision radius 0.2 cell**, matching the scale of the 2D raycast rather than assuming the player is 1.65 cells tall. No sprint/jump added.
 - HTML **72-degree horizontal FOV** (converted to Unity's vertical FOV based on the current aspect ratio).
 - Seeded **50×50** school grid reproducing the HTML's room/hub/corridor generation rules. The geometry uses coalesced cubes to keep the number of GameObjects manageable. One HTML tile = one Unity world unit. **Wall height = 1 unit**, as in the HTML projection (`wallHeightOnScreen = projection / distance`); the first version incorrectly used 3.1-unit walls with a 1.52-unit camera.
-- HP component starts at **220/220** on this temporary Easy-only playground. The player cannot take enemy damage until Phase 4; debug targets are shootable but harmless.
+- Player HP starts at **220/220** in Easy and **150/150** in Normal. Rusher and ranged enemies can damage the player. F4 diagnostic targets are shootable but harmless.
 - **Revolver**: 44 damage, unlimited ammo, single clicks up to 4 shots/sec, held automatic fire up to 2.8 shots/sec, max ray 48 cells, first 8 cells of line-of-sight to nearest wall perfectly accurate, then 0.10 degree of triangular yaw spread per extra cell, capped at 2.4 degrees. Player pitch increases 0.022 radians when firing (prototype recoil).
 - Temporary gun UI, muzzle flash, hit markers and shot/hit counters. **F4** toggles optional stationary test dummies (head/body hitboxes, 134 HP, no AI or enemy count). No test objects spawn automatically.
 - Original scene/assets are preserved. Map, materials, player, view and all test objects are created at runtime.
@@ -23,6 +23,62 @@ The previous oversized 3D block-built humanoid was removed. `HellRusherVisual.cs
 - Temporary damage/regen tint and eight-stage wind-up arms are driven from the same events as the original test enemy. The HTML-style overhead STRIKE warning and wounded HP bar are drawn separately from the sprite to avoid making the character itself bigger.
 - Compare the same seed at 16:9 to the original HTML prototype. Rectangles/colors and nominal projection are directly ported; subtle perspective and near-camera clamp differences between a 2D software renderer and Unity's 3D camera still require an Editor visual check.
 - Only `HellRusherVisual.cs` was changed for this visual revision.
+
+## Phase 7: playable full runs (Easy 30 / Normal 36)
+
+**F7 starts a new Easy run on the current generated school map. F8 starts a new Normal run.** The existing zero-setup SampleScene continues to start in a harmless debug playground so that F4/F5/F6 regression tests remain possible before entering a formal run.
+
+The production run director (`HellRunDirector`) is distinct from the existing debug spawners. Once a formal run begins, F4/F5/F6 spawning is disabled until returning to the debug playground (stop and replay the Unity scene). The game ends with **ALL QUIET** only when the pending enemy queue is empty **and** all live regular enemies have been defeated. Death gives **CONSUMED**. Both freeze the player's motion and unlock the cursor; R/T starts a fresh attempt in the same selected difficulty.
+
+### Exact HTML v7.4 queue and difficulty data
+
+| Parameter | Easy F7 | Normal F8 |
+| --- | --- | --- |
+| HP | 220 | 150 |
+| Enemy queue | 30 | 36 |
+| Deck mix: Rusher / Shooter / Prefect / Warden | 14 / 8 / 6 / 2 | 16 / 10 / 7 / 3 |
+| Enemy HP multipliers | 1.28 | 1.45 |
+| Enemy movement multipliers | 1.18 | 1.30 |
+| Enemy damage multipliers | 1.35 | 1.65 |
+| Enemy attack-cadence multipliers | 1.0 | .86, further modified by Pressure |
+| Last-seen memory | 6.25s | 10s |
+| HP regeneration after last hit | 18s, 4% max HP/sec | 10s, 6% max HP/sec |
+| Wake radius | 11 cells | 15 cells |
+| Extra awakened by a first hit | 1–2 (max 6 active hunters) | 3 (max 7 active hunters) |
+| Shotgun auto-load | 2.2s / shell | 2.8s / shell |
+| Dash recharge | 1.1s / charge | 1.45s / charge |
+| Close kill heal | +6 HP | +3 HP |
+| Pressure system | Off | On |
+
+The queue is seeded, shuffled and spaced at least **1.6 cells apart** where the random layout allows, with the same relaxed fallback for cramped layouts as HTML. The first enemy appears after **1.5 seconds**; the first 10 appear at 1.5-second cadence, then every **0.75 seconds** after that. Each entity is constructed with the already-tested NavMesh, damage, perception, AI and original HTML billboard graphics, not replacement gameplay.
+
+### Normal Pressure
+
+Normal Pressure starts at zero; firing increases it by **2**. With active hunters it rises each second by **1.5 + 0.22 × min(8, active)**, otherwise falls at **7/sec**. Kills lower it by **4**, or **8** for a close kill.
+
+- Tier **HUNT** at 35 wakes 1 additional sleeping hunter, **LOCKDOWN** at 65 wakes 2, **REDLINE** at 85 wakes 3, subject to the active-hunter cap.
+- At pressure above 25 with active hunters, remaining within **1.35 cells** of a point for **4.5 sec** triggers **PINNED**, adding 15 Pressure and waking up to two more hunters.
+- Pressure also increases enemy vision, movement and projectile speed while shortening attack cadence. Normal Shooter uses limited player motion leading, the Warden fires five amber pellets, and at most two Prefects can be charging a LOCK simultaneously.
+- There are no Bosses in Phase 7. **Hard is intentionally unavailable until Phase 8**, because the verified HTML Hard mode requires two unique Bosses and a separate combat profile.
+
+### Run stats and completion UI
+
+The formal HUD shows enemies remaining including those waiting to spawn, spawned count, kills, score, combo, time, and Normal Pressure meter. The result screen shows ALL QUIET / CONSUMED and HTML rank calculation (D on death, C/B/A/S on clear), plus kill, headshot, close-kill, max-combo and damage-taken totals. The weapon, gun-side shotgun ammo and Dash HUD remain in place.
+
+### Phase 7 Unity acceptance tests
+
+1. **Pull → SampleScene → Play → F7.** Check initial 220 HP, 30 enemies queued. At 1.5s one spawns; through enemy 10 the interval is 1.5s, then .75s. Never show fewer planned enemies due to debug target counts.
+2. **F8 on the next attempt.** Check 150 HP, 36 enemies, a visible Normal Pressure meter. Firing increases Pressure even when missing; active enemies increase it faster, no hunters decrease it. Long stationary fights past 25 Pressure should invoke PINNED.
+3. Shoot an enemy for the first time and watch for nearby sleeping enemies being alerted; verify Normal enemy HP, attack speeds and damage are higher than Easy.
+4. Use the shotgun and Dash: **Easy** reload times 2.2/1.1 sec, **Normal** reload times 2.8/1.45 sec. Close kills restore 6 or 3 HP respectively. The new glowing enemy shots and HTML billboards must still render.
+5. In both modes the victory counter includes **unspawned queue + alive enemies**. Eliminating the visible enemies must NOT win while the queue is still populated. Only after everyone has spawned and died may the screen say ALL QUIET.
+6. Die to F7/F8 enemies while enemy projectiles are flying; there must be no frozen input loop, stale projectile collection or exceptions, and the result must be CONSUMED.
+7. Repeatedly press **R** (fresh seed) and **T** (same seed) during spawn, chase, low HP, after win and after loss. Both rebuild the map and runtime NavMesh and restart **the same difficulty**, with full player HP, two Dash charges and three shotgun shells.
+8. Stop and replay SampleScene, use F4 / F5 / F6 as before, and confirm their debug enemy counts and balancing remain unaffected by formal play.
+
+**Known differences from the browser version:** the Unity generated map uses the same map rules, but production deck shuffle uses its own seeded PRNG stream rather than the HTML's global RNG consumption order, so exact placements/AI chance draws may differ for the same seed. Unity navigates with a runtime NavMesh rather than HTML's direct grid movement. HTML has a 2D raster z-buffer; Unity uses 3D raycasts and original pixel billboards. Production score and rank follow the HTML formulas but some HUD presentation is still temporary. A Unity Editor compile/playtest has **not** been run in this environment; the above are acceptance checks, not claimed live-test results.
+
+---
 
 ### Phase 6 UI correction: HTML shotgun ammunition beside the gun
 
