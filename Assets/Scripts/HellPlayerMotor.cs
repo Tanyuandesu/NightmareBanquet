@@ -11,7 +11,7 @@ namespace TaninSokuJigoku
     [RequireComponent(typeof(CharacterController))]
     public sealed class HellPlayerMotor : MonoBehaviour
     {
-        private const float MoveSpeed = HellWorldScale.MoveSpeed;
+        // HTML settings.moveSpeed and mouseSensitivity are user-editable in F3.
         private const float MouseYawDegreesPerPixel = .0026f * Mathf.Rad2Deg;
         private const float MousePitchDegreesPerPixel = .00225f * Mathf.Rad2Deg;
         private const float PitchLimit = .78f * Mathf.Rad2Deg;
@@ -101,6 +101,7 @@ namespace TaninSokuJigoku
         {
             Keyboard keyboard = Keyboard.current;
             Mouse mouse = Mouse.current;
+            if (HellTunePanel.IsOpen) return;
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
             {
                 Cursor.lockState = CursorLockMode.None;
@@ -121,11 +122,11 @@ namespace TaninSokuJigoku
             if (Cursor.lockState == CursorLockMode.Locked && mouse != null)
             {
                 Vector2 delta = mouse.delta.ReadValue();
-                transform.Rotate(0, delta.x * MouseYawDegreesPerPixel, 0, Space.Self);
+                transform.Rotate(0, delta.x * MouseYawDegreesPerPixel * HellTuning.Current.MouseSensitivity, 0, Space.Self);
                 // Unity Input System mouse delta Y is positive upward; HTML
                 // movementY is positive downward. Translate the sign here,
                 // then preserve HTML positive-pitch = look-up convention.
-                pitch = Mathf.Clamp(pitch + delta.y * MousePitchDegreesPerPixel,
+                pitch = Mathf.Clamp(pitch + delta.y * MousePitchDegreesPerPixel * HellTuning.Current.MouseSensitivity,
                                     -PitchLimit, PitchLimit);
                 // HTML positive pitch moves the horizon DOWN (looking up).
                 // Unity positive X Euler points the camera down, so invert it.
@@ -163,7 +164,7 @@ namespace TaninSokuJigoku
                                (keyboard.aKey.isPressed ? 1f : 0f);
                 Vector2 input = Vector2.ClampMagnitude(new Vector2(strafe, forward), 1);
                 groundMovement = (transform.right * input.x +
-                                  transform.forward * input.y) * MoveSpeed * dt;
+                                  transform.forward * input.y) * HellTuning.Current.MoveSpeed * dt;
             }
             Vector3 beforeMove = transform.position;
             controller.Move(groundMovement + Vector3.up * verticalVelocity * dt);
