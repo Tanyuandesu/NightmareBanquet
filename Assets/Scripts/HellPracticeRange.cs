@@ -43,7 +43,7 @@ namespace TaninSokuJigoku
             {
                 // Debug targets cannot be introduced during a formal run.
                 HellRunDirector run = GetComponent<HellRunDirector>();
-                if (run != null && run.HasStarted) return;
+                if ((run != null && run.HasStarted) || HellTrainingArena.IsActive) return;
                 if (LiveTargetCount > 0) Clear();
                 else SpawnTestTargets();
             }
