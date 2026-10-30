@@ -33,6 +33,7 @@ namespace TaninSokuJigoku
         private HellTunePanel tunePanel;
         private HellRunDiagnostics diagnostics;
         private HellGameMenu menu;
+        private HellTrainingArena training;
 
         public uint CurrentSeed => seed;
         private uint seed;
@@ -97,6 +98,7 @@ namespace TaninSokuJigoku
             run.Initialize(school, navigation, player, health, weapon, dash,
                            enemyProjectiles, practice, rushers, rangedTrial);
             run.Finished += OnRunFinished;
+            training = gameObject.AddComponent<HellTrainingArena>();
             miniMap = gameObject.AddComponent<HellMiniMap>();
             miniMap.Initialize(school, player, health);
             revolverView = gameObject.AddComponent<HellRevolverView>();
@@ -124,6 +126,16 @@ namespace TaninSokuJigoku
             Keyboard keyboard = Keyboard.current;
             if (!HellGameFlow.IsPlaying || Time.frameCount <= suppressHotkeysFrame ||
                 HellTunePanel.IsOpen || keyboard == null || school == null) return;
+            if (training != null && training.Active)
+            {
+                if(keyboard.rKey.wasPressedThisFrame)
+                    StartTrainingMode(training.Difficulty);
+                else if(keyboard.tKey.wasPressedThisFrame)
+                    StartTrainingMode(training.Difficulty,true);
+                // F7-F9 cannot accidentally start a formal run on the
+                // deliberately hand-shaped training map.
+                return;
+            }
             if (keyboard.rKey.wasPressedThisFrame) Restart(false);
             else if (keyboard.tKey.wasPressedThisFrame) Restart(true);
             else if (keyboard.f7Key.wasPressedThisFrame) StartFullRun(HellRunDifficulty.Easy);
@@ -147,6 +159,11 @@ namespace TaninSokuJigoku
         /// Title and pause remain in their current screen state after Apply.</summary>
         public void ApplyTuning(bool sameSeed, uint? specifiedSeed)
         {
+            if (training != null && training.Active)
+            {
+                StartTrainingMode(training.Difficulty,sameSeed,specifiedSeed);
+                return;
+            }
             Restart(sameSeed, specifiedSeed);
             if (HellGameFlow.IsTitle) SilenceForTitle();
         }
@@ -170,6 +187,36 @@ namespace TaninSokuJigoku
 
         /// <summary>Preserve F4/F5/F6 tooling as an explicit title option,
         /// not the default gameplay entry state.</summary>
+        public void StartTrainingMode(HellRunDifficulty difficulty,
+                                      bool sameSeed = false,
+                                      uint? specifiedSeed = null)
+        {
+            if (run == null || training == null) return;
+            suppressHotkeysFrame = Time.frameCount;
+            run.Clear();
+            Restart(sameSeed,specifiedSeed,true);
+            if (navigation == null || !navigation.IsReady)
+            {
+                Debug.LogError("HELL Training: four-room NavMesh not ready.");
+                ReturnToTitle();
+                return;
+            }
+            HellRunProfile profile = HellTuning.TuneProfile(
+                difficulty == HellRunDifficulty.Hard ? HellRunProfile.Hard :
+                difficulty == HellRunDifficulty.Normal ? HellRunProfile.Normal :
+                HellRunProfile.Easy);
+            player.ResetAt(school.PlayerSpawn,school.PlayerYaw);
+            health.ResetHealth(profile.PlayerHp);
+            dash.Configure(profile);
+            dash.ResetForRun();
+            weapon.Configure(profile);
+            player.SetAlive(true);
+            weapon.SetActive(true);
+            training.StartTraining(school,navigation,player,health,
+                                   enemyProjectiles,profile);
+            if (menu != null) menu.EnterGame(true,true);
+        }
+
         public void StartTestRange(bool sameSeed = false)
         {
             if (run == null) return;
@@ -185,6 +232,7 @@ namespace TaninSokuJigoku
 
         public void ReturnToTitle()
         {
+            if (training != null) training.Clear();
             if (run != null) run.Clear();
             if (practice != null) practice.Clear();
             if (rushers != null) rushers.Clear();
@@ -209,7 +257,8 @@ namespace TaninSokuJigoku
             Cursor.visible = true;
         }
 
-        private void Restart(bool sameSeed, uint? specifiedSeed = null)
+        private void Restart(bool sameSeed, uint? specifiedSeed = null,
+                             bool trainingMap = false)
         {
             uint nextSeed = sameSeed ? (specifiedSeed ?? seed) : NewSeed();
             bool wasFormalRun = run != null && run.HasStarted;
@@ -220,6 +269,7 @@ namespace TaninSokuJigoku
             if (practice != null) practice.Clear();
             if (rushers != null) rushers.Clear();
             if (rangedTrial != null) rangedTrial.Clear();
+            if (training != null) training.Clear();
             if (run != null) run.Clear();
             if (enemyProjectiles != null) enemyProjectiles.Clear();
             if (killFx != null) killFx.Clear();
@@ -228,7 +278,8 @@ namespace TaninSokuJigoku
             if (geometry != null) geometry.Release();
 
             seed = nextSeed;
-            school = HellMapGenerator.Build(HellTuning.Current.MapSize, seed);
+            school = trainingMap ? HellMapGenerator.BuildTraining(seed) :
+                HellMapGenerator.Build(HellTuning.Current.MapSize, seed);
             geometry = HellSchoolGeometry.Create(school);
             navigation = HellRuntimeNavigation.Build(school);
             player.ResetAt(school.PlayerSpawn, school.PlayerYaw);
@@ -281,6 +332,7 @@ namespace TaninSokuJigoku
 
         private void OnDestroy()
         {
+            if (training != null) training.Clear();
             if (health != null) health.Died -= OnPlayerDied;
             if (run != null)
             {
