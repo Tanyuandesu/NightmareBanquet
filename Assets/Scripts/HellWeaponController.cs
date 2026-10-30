@@ -124,7 +124,9 @@ namespace TaninSokuJigoku
             }
 
             Keyboard keyboard = Keyboard.current;
-            if (keyboard != null)
+            // Training reserves 1..5 for summoning enemies. RMB and the
+            // mouse wheel remain the weapon-switch controls in that mode.
+            if (keyboard != null && !HellTrainingArena.IsActive)
             {
                 if (keyboard.digit1Key.wasPressedThisFrame) Select(HellWeaponKind.Revolver);
                 if (keyboard.digit2Key.wasPressedThisFrame) Select(HellWeaponKind.Shotgun);
