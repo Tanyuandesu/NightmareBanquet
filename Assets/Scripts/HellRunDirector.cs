@@ -270,8 +270,10 @@ namespace TaninSokuJigoku
         {
             pending.Clear();
             int count = Profile.Count;
-            int bosses = Profile.HasBosses ? 2 : 0;
+            int normalFinalBoss = Profile.Difficulty == HellRunDifficulty.Normal ? 1 : 0;
+            int bosses = Profile.BossQuota;
             int regular = count - bosses;
+            int regularDeckCount = count - normalFinalBoss;
             int wardens = Profile.HasBosses ? 4 :
                 Profile.Difficulty == HellRunDifficulty.Normal
                 ? Mathf.Max(3, Mathf.RoundToInt(count * .0833f))
@@ -290,12 +292,15 @@ namespace TaninSokuJigoku
             for (int i = 0; i < shooters; i++) deck.Add(EnemyType.Shooter);
             for (int i = 0; i < prefects; i++) deck.Add(EnemyType.Prefect);
             for (int i = 0; i < wardens; i++) deck.Add(EnemyType.Warden);
-            for (int i = 0; i < bosses; i++) deck.Add(EnemyType.Boss);
-            // HTML deck(count): min type quotas may exceed a small F3 count.
-            // Trim random entries until exactly count remain, then fill with
-            // Rushers if necessary. Hard's total stays fixed at 36.
-            while (deck.Count > count) deck.RemoveAt(random.Next(deck.Count));
-            while (deck.Count < count) deck.Add(EnemyType.Rusher);
+            // Hard's two Bosses retain their original mixed-in spawn policy.
+            // Normal's one Boss is deliberately reserved for the FINAL queue
+            // slot, after the 35 regular enemies (for default Count=36).
+            if (Profile.HasBosses)
+                for (int i = 0; i < bosses; i++) deck.Add(EnemyType.Boss);
+            // Small F3 counts can make fixed minimum type quotas overflow.
+            while (deck.Count > regularDeckCount)
+                deck.RemoveAt(random.Next(deck.Count));
+            while (deck.Count < regularDeckCount) deck.Add(EnemyType.Rusher);
             Shuffle(deck);
 
             BuildReachableSpawnFloors();
@@ -305,7 +310,7 @@ namespace TaninSokuJigoku
             int index = 0;
             foreach (Vector3 pos in floor)
             {
-                if (pending.Count >= count) break;
+                if (pending.Count >= regularDeckCount) break;
                 bool close = false;
                 foreach (Vector3 other in used)
                     if (Vector3.Distance(pos, other) < 1.6f)
@@ -316,12 +321,22 @@ namespace TaninSokuJigoku
             }
             // Exact HTML fallback for highly cramped layouts: permit overlap
             // rather than silently reducing the requested enemy total.
-            while (pending.Count < count && floor.Count > 0)
+            while (pending.Count < regularDeckCount && floor.Count > 0)
                 pending.Enqueue(new SpawnRequest
                 {
                     Position = floor[random.Next(floor.Count)],
                     Kind = deck[index++]
                 });
+            if (normalFinalBoss > 0 && floor.Count > 0)
+            {
+                // Last in queue AND deferred until all regulars are dead;
+                // position is still revalidated by TrySafeSpawn at runtime.
+                pending.Enqueue(new SpawnRequest
+                {
+                    Position = floor[random.Next(floor.Count)],
+                    Kind = EnemyType.Boss
+                });
+            }
         }
 
         /// <summary>
@@ -396,6 +411,14 @@ namespace TaninSokuJigoku
                 // A failed NavMesh placement must NOT consume the request:
                 // otherwise Remaining could reach zero and falsely win.
                 SpawnRequest request = pending.Peek();
+                if (Profile.Difficulty == HellRunDifficulty.Normal &&
+                    request.Kind == EnemyType.Boss && AliveCount > 0)
+                {
+                    // A Boss last in the queue is not necessarily the last
+                    // FIGHT. Never spawn it while earlier regulars live.
+                    spawnTimer = .25f;
+                    break;
+                }
                 if (!Spawn(request))
                 {
                     spawnRetries++;
@@ -584,7 +607,7 @@ namespace TaninSokuJigoku
         /// </summary>
         private void SpawnDecoy(Vector3 origin)
         {
-            if(!active||!Profile.HasBosses)return;
+            if(!active||Profile.BossQuota==0)return;
             EnemyType[] pool={EnemyType.Rusher,EnemyType.Shooter,
                               EnemyType.Prefect,EnemyType.Warden};
             EnemyType kind=pool[random.Next(pool.Length)];
