@@ -54,7 +54,7 @@ namespace TaninSokuJigoku
         private void OnWeaponShot(HellShotResult shot)
         {
             // HTML-style confirmation after the current shot has completed
-            // every raycast. The shotgun emits one event after 8 pellets.
+            // every raycast. The shotgun emits one event after twelve pellets.
             if (!shot.HitTarget) return;
             hitMarkerTime = shot.Headshot ? .19f : .13f;
             hitMarkerHeadshot = shot.Headshot;
@@ -184,6 +184,36 @@ namespace TaninSokuJigoku
                           ranged.Kills + "  BULLETS: " + (bullets != null ? bullets.ActiveCount : 0),
                           small);
             DrawDashPips();
+            if (run != null && run.NormalBossArrivalRemaining > 0f)
+            {
+                // Obvious final-slot arrival notification, even when the
+                // seeded map spawns the Boss behind a distant wall.
+                float window = run.NormalBossArrivalRemaining;
+                float fade = Mathf.Clamp01(window * 2f);
+                float width = Mathf.Min(382f, Screen.width - 28f);
+                float x = (Screen.width - width) * .5f;
+                float y = Screen.height * .16f;
+                GUI.color = new Color(.12f,.025f,.20f,.85f*fade);
+                GUI.DrawTexture(new Rect(x,y,width,49f),Texture2D.whiteTexture);
+                GUI.color = new Color(.94f,.58f,1f,fade);
+                GUI.DrawTexture(new Rect(x,y,width,3f),Texture2D.whiteTexture);
+                GUIStyle arrival = new GUIStyle(text)
+                {
+                    fontSize=18,alignment=TextAnchor.MiddleCenter
+                };
+                arrival.normal.textColor = new Color(.97f,.82f,1f,fade);
+                GUI.color = Color.white;
+                GUI.Label(new Rect(x,y+6f,width,28f),
+                          "FINAL BOSS HAS ENTERED",arrival);
+                GUIStyle hint = new GUIStyle(small)
+                {
+                    alignment=TextAnchor.MiddleCenter
+                };
+                hint.normal.textColor=new Color(.92f,.65f,.98f,fade);
+                GUI.Label(new Rect(x,y+30f,width,15f),
+                          "NORMAL  //  THE HUNT BEGINS",hint);
+                GUI.color = before;
+            }
             if (weapon != null)
             {
                 GUIStyle right = new GUIStyle(text)
