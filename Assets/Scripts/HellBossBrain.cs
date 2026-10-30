@@ -154,9 +154,17 @@ namespace TaninSokuJigoku
 
             // Trigger only when still alive, just like HTML hurtEnemy().
             if(!Alive)return;
-            // Final phase latches after first crossing 10% HP, rather than
-            // flickering off when Hard enemy regeneration lifts HP again.
-            if(Hp <= MaxHp*.10f) cannonUnlocked=true;
+            // The instant 10% HP is crossed, begin the last-stand phase.
+            // Cancel any weaker pending rail lock and let the next update
+            // start the telegraphed cannon without waiting for old cooldown.
+            // Already charging cannons are not interrupted by more hits.
+            if(!cannonUnlocked && Hp <= MaxHp*.10f)
+            {
+                cannonUnlocked=true;
+                aimRemaining=0f;
+                chargingCannon=false;
+                cooldown=0f;
+            }
             if(retreatCount==0&&Hp<=MaxHp*(2f/3f))BeginRetreat();
             else if(retreatCount==1&&Hp<=MaxHp/3f)BeginRetreat();
         }
