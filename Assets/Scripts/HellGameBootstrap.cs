@@ -36,6 +36,9 @@ namespace TaninSokuJigoku
         private HellTrainingArena training;
 
         public uint CurrentSeed => seed;
+        public HellRunDifficulty TrainingDifficulty =>
+            training != null && training.Active ?
+            training.Difficulty : HellRunDifficulty.Normal;
         private uint seed;
         private bool dead;
         private int suppressHotkeysFrame = -1;
