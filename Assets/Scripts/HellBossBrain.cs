@@ -55,6 +55,9 @@ namespace TaninSokuJigoku
         private Tactic priorTactic = Tactic.None;
         private int decisions;
         private bool playerWasDashing;
+        // Normal's final encounter must seek the player until first visual
+        // contact, otherwise a distant procedurally placed Boss just wanders.
+        private bool seekingFirstContact;
         private float recentDashWindow;
         public string CurrentTactic => lastTactic.ToString();
         public int TacticalDecisions => decisions;
@@ -108,6 +111,7 @@ namespace TaninSokuJigoku
             decisions=0;
             recentDashWindow=0f;
             playerWasDashing=false;
+            seekingFirstContact=false;
             previousPosition=transform.position;
             previousPlayerPosition=player.position;
             health=GetComponent<HellEnemyHealth>();
@@ -133,6 +137,15 @@ namespace TaninSokuJigoku
         public void Alert(Vector3 lastKnown)
         {
             if(Alive)perception.Alert(lastKnown);
+        }
+
+        // Only used for the Normal last-slot encounter. Hard Bosses keep
+        // their existing ambient wake-up behavior.
+        public void PursueUntilFirstSight()
+        {
+            if(!Alive || perception==null || player==null)return;
+            seekingFirstContact=true;
+            perception.Alert(player.position);
         }
         public bool HasWallBetween(Vector3 from,Vector3 to)
         {
@@ -218,6 +231,11 @@ namespace TaninSokuJigoku
             strafeTime=Mathf.Max(0f,strafeTime-dt);
 
             perception.Observe();
+            if(seekingFirstContact)
+            {
+                if(perception.PlayerVisible) seekingFirstContact=false;
+                else perception.Alert(player.position);
+            }
             float distance=perception.DistanceToPlayer;
             // Finish a visible rail/cannon lock even if the player moves
             // behind a wall or the Boss is currently on a retreat route.
