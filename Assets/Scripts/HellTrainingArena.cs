@@ -72,13 +72,21 @@ namespace TaninSokuJigoku
         {
             if (!Active || HellGameFlow.BlocksGameplay || HellTunePanel.IsOpen ||
                 playerHealth == null || playerHealth.IsDead) return;
+            // Destroyed enemies are removed from the bookkeeping list so
+            // indefinite training does not retain hundreds of dead wrappers.
+            actors.RemoveAll(a => a.Root == null);
             Keyboard k = Keyboard.current;
             if (k == null) return;
-            if (k.digit1Key.wasPressedThisFrame) Summon(Kind.Rusher);
-            else if (k.digit2Key.wasPressedThisFrame) Summon(Kind.Shooter);
-            else if (k.digit3Key.wasPressedThisFrame) Summon(Kind.Prefect);
-            else if (k.digit4Key.wasPressedThisFrame) Summon(Kind.Warden);
-            else if (k.digit5Key.wasPressedThisFrame) Summon(Kind.Boss);
+            if (k.digit1Key.wasPressedThisFrame || k.numpad1Key.wasPressedThisFrame)
+                Summon(Kind.Rusher);
+            else if (k.digit2Key.wasPressedThisFrame || k.numpad2Key.wasPressedThisFrame)
+                Summon(Kind.Shooter);
+            else if (k.digit3Key.wasPressedThisFrame || k.numpad3Key.wasPressedThisFrame)
+                Summon(Kind.Prefect);
+            else if (k.digit4Key.wasPressedThisFrame || k.numpad4Key.wasPressedThisFrame)
+                Summon(Kind.Warden);
+            else if (k.digit5Key.wasPressedThisFrame || k.numpad5Key.wasPressedThisFrame)
+                Summon(Kind.Boss);
         }
 
         private void Summon(Kind kind)
