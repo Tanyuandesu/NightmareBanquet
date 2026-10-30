@@ -12,7 +12,7 @@
 ### Normal gets a true final Boss
 
 - Normal **default count stays 36**, consisting of **35 normal enemies and one final Boss**. A customized F3 Normal count of N uses N−1 regulars plus the final Boss (minimum count 4).
-- The final Boss is **always last in the queued deck**, never shuffled among ordinary enemies. Crucially, even when the final spawn time arrives it is **not spawned until all the earlier regulars have been killed**. The spawn request remains queued, preventing accidental premature victory.
+- The final Boss is **always the last queued spawn**, never shuffled among ordinary enemies. **It appears as the 36th spawn on the normal timer, even if earlier regular enemies remain alive.** The previous additional condition requiring all 35 regulars to die was incorrect and has been removed. Boss spawn still respects the 9-cell player-safe radius and the ordinary retry queue.
 - The Boss uses **Normal** profile values, including **624 starting HP** (Mathf.RoundToInt(430 × 1.45)), Normal speed, Normal damage, Normal pressure cadence and regeneration. It keeps the existing Boss AI, HP-threshold withdrawal, decoys, curved purple, staggered amber and blue/rail attacks.
 - Hard remains 36 total with two Bosses scattered throughout the deck; Easy still has no Boss. The `HasBosses` boolean retains its Hard-only combat-scaling meaning, while `BossQuota` tracks 0/1/2 for UI and diagnostics.
 - Normal's victory requires killing the final Boss **and any blink decoys** it summons. Boss HUD now shows 1/1 on Normal vs 2/2 on Hard.
@@ -41,8 +41,8 @@
 ## Unity Editor acceptance checklist
 
 1. Enter Easy or training, shoot a stationary near-range target with the shotgun. It should emit **twelve** pellet traces and register no more than 12 hits for each single blast, while using only **one shell**. Max body hit 192, except range falloff. Test F3 with adjusted per-pellet damage.
-2. Enter Normal using a fixed seed. F10 should report **planned=36**, `boss=1`; HUD displays `BOSS 1/1`. Kill ordinary enemies as they appear; the Boss should **not** materialize while any of the 35 live regular enemies remain, even if the spawn timer expired.
-3. Kill the 35th regular enemy. The single Boss should spawn in a reachable, player-safe location **at least 9 cells away**; its appearance must not trigger `ALL QUIET`. It has approximately **624 max HP** on default Normal.
+2. Enter Normal using a fixed seed. F10 should report **planned=36**, `boss=1`; HUD displays `BOSS 1/1`. Continue playing until the **36th scheduled spawn**. The Boss should appear then regardless of whether previous regular enemies remain alive. The HUD shows a five-second FINAL BOSS HAS ENTERED announcement; F10 reports `bossAlive=1`, `bossQueued=0` and `spawned=36`.
+3. The single Boss should spawn in a reachable location **at least 9 cells away**, preferring the **9–17-cell band**. It automatically pursues the player until the first visual encounter, so it cannot sit dormant far across the procedural map. Its appearance must not trigger `ALL QUIET`. It has approximately **624 max HP** on default Normal.
 4. Kill Normal Boss and any decoys it created. Confirm victory occurs only after all enemies including the decoys are dead.
 5. Enter Hard: F10 should still show **planned=36, boss=2** before Boss deaths, and Hard Boss maximum HP ~686. Neither Boss should be held until last.
 6. Reduce either Boss to slightly above 10%, then deal a small single shot to cross the threshold without killing it. Confirm a **1.25s `MAGIC CANNON` warning** with frozen aiming line, followed by a thick **1.8s** violet-white beam.
