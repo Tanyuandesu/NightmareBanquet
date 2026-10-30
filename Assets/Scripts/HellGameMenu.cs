@@ -196,7 +196,7 @@ namespace TaninSokuJigoku
                 HellTuning.Current.EnemyCountEasy+" HOSTILES   ·   "+HellTuning.Current.EasyHp.ToString("F0")+" HP");
             DifficultyButton(new Rect(322,141,289,44),
                 HellRunDifficulty.Normal, "02  NORMAL",
-                HellTuning.Current.EnemyCountNormal+" HOSTILES   ·   PRESSURE");
+                HellTuning.Current.EnemyCountNormal+" HOSTILES   ·   FINAL BOSS");
             DifficultyButton(new Rect(322,190,289,44),
                 HellRunDifficulty.Hard, "03  HARD",
                 "36 HOSTILES   ·   2 BOSSES");
