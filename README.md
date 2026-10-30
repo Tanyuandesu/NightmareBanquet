@@ -24,6 +24,16 @@ The previous oversized 3D block-built humanoid was removed. `HellRusherVisual.cs
 - Compare the same seed at 16:9 to the original HTML prototype. Rectangles/colors and nominal projection are directly ported; subtle perspective and near-camera clamp differences between a 2D software renderer and Unity's 3D camera still require an Editor visual check.
 - Only `HellRusherVisual.cs` was changed for this visual revision.
 
+## Four-room Training Mode (Unity)
+
+The title now offers **TRAINING** as a separate mode from the old **TEST** diagnostics range. Pick Easy/Normal/Hard first, then select TRAINING: the fixed **36×36 four-room ring** is always the same connected layout, while the regular campaign keeps its procedural school maps. No formal wave timer, quotas or automatic victory.
+
+**Press 1/2/3/4/5** to summon a production **Rusher / Shooter / Prefect / Warden / Boss**, one per key press, with a 24-living-enemy safety cap. All use the current production movement, HP, difficulty multipliers, firing patterns and Boss last-stand Magic Cannon. Monsters choose reachable NavMesh positions at least 4.5 cells from the player and engage normally. Player death opens a training-specific retry; R/T reset the arena, and Esc/F3 work as usual. Switch guns using **RMB or the mouse wheel**: 1 and 2 no longer select a weapon *inside* Training. Normal runs and the original TEST range retain their original controls and modes.
+
+**Tests and details:** [docs/TRAINING_MODE_FOUR_ROOMS.md](docs/TRAINING_MODE_FOUR_ROOMS.md). Source and fixed-grid connectivity checks passed; Editor compilation and Play Mode still need local validation.
+
+---
+
 ## Shotgun 12 / Normal final Boss / final-phase Magic Cannon
 
 - **Shotgun:** twelve independently scattered pellets per blast (was eight). Default damage remains 16 per pellet, for a theoretical **192 HP** body hit / **345.6 HP** all-headshot blast at zero range before distance falloff. Still one shell per trigger with original scatter, range, recoil and recharge.
