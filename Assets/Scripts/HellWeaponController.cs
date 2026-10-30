@@ -261,7 +261,7 @@ namespace TaninSokuJigoku
             }
 
             LastShot = result;
-            ShotFired?.Invoke(result); // Once per blast, not eight times.
+            ShotFired?.Invoke(result); // Once per blast, not twelve times.
         }
 
         private void TracePellet(Vector3 origin, Vector3 direction, float maxDistance,
