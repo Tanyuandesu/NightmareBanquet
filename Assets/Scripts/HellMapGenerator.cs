@@ -18,22 +18,49 @@ namespace TaninSokuJigoku
         private Mulberry32 random;
 
         public uint Seed { get; }
+        public bool IsTraining { get; }
         public int Size => size;
         public Vector3 PlayerSpawn { get; private set; }
         public float PlayerYaw { get; private set; }
 
-        private HellMapGenerator(int requestedSize, uint seed)
+        private HellMapGenerator(int requestedSize, uint seed, bool training = false)
         {
             Seed = seed;
-            size = Mathf.Clamp(requestedSize, 36, 72);
+            IsTraining = training;
+            size = training ? 36 : Mathf.Clamp(requestedSize, 36, 72);
             cells = new int[size, size];
             random = new Mulberry32(seed);
-            GenerateGrid();
+            if (training) GenerateTrainingGrid();
+            else GenerateGrid();
         }
 
         public static HellMapGenerator Build(int requestedSize, uint seed)
         {
             return new HellMapGenerator(requestedSize, seed);
+        }
+
+        public static HellMapGenerator BuildTraining(uint seed)
+        {
+            return new HellMapGenerator(36, seed, true);
+        }
+
+        private void GenerateTrainingGrid()
+        {
+            // Fixed four-room loop. Every run has precisely these four 14x14
+            // chambers and four 4-cell-wide connections, regardless of seed.
+            // 0 is floor; 1 is wall. Same path feeds geometry, LOS, NavMesh.
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++) cells[y, x] = 1;
+            Rect(2, 2, 15, 15);     // NW
+            Rect(19, 2, 15, 15);    // NE
+            Rect(2, 19, 15, 15);    // SW
+            Rect(19, 19, 15, 15);   // SE
+            Rect(16, 8, 4, 4);     // north connector
+            Rect(16, 24, 4, 4);    // south connector
+            Rect(8, 16, 4, 4);     // west connector
+            Rect(24, 16, 4, 4);    // east connector
+            PlayerSpawn = CellCenter(9, 9);
+            PlayerYaw = 90f; // Face NE connector from the first room.
         }
 
         public bool IsWall(int x, int y)
