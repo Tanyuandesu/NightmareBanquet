@@ -559,8 +559,9 @@ namespace TaninSokuJigoku
             // next to the player without changing their combat abilities.
             bool normalBoss=Profile.Difficulty==HellRunDifficulty.Normal &&
                             q.Kind==EnemyType.Boss;
+            Vector3 projected;
             if (!(normalBoss ?
-                  TryNormalBossSpawn(q.Position,out Vector3 projected) :
+                  TryNormalBossSpawn(q.Position,out projected) :
                   TrySafeSpawn(q.Position,out projected)))
                 return false;
 
