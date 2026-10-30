@@ -17,7 +17,11 @@ namespace TaninSokuJigoku
         public int Count, WakeMin, WakeMax, HunterCap;
 
         public bool PressureEnabled => Difficulty != HellRunDifficulty.Easy;
+        // Preserve HasBosses as the HARD combat-scaling flag: Normal has
+        // one final Boss but retains its own (less aggressive) modifiers.
         public bool HasBosses => Difficulty == HellRunDifficulty.Hard;
+        public int BossQuota => Difficulty == HellRunDifficulty.Hard ? 2 :
+                                Difficulty == HellRunDifficulty.Normal ? 1 : 0;
         public string Name => Difficulty == HellRunDifficulty.Hard ? "HARD" :
             Difficulty == HellRunDifficulty.Normal ? "NORMAL" : "EASY";
         public float PressureCadence(float pressure) =>
