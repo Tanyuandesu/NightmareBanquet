@@ -25,6 +25,23 @@ namespace TaninSokuJigoku
             public HellProjectileVisualFactory.Visual View;
             public HellShotKind Kind;
         }
+        // True sustained hitscan volume, separate from travelling BossRail.
+        // Each beam holds its initial direction, stops at the first map wall,
+        // persists for 1.8 seconds, and deals capped discrete tick damage.
+        private sealed class BossBeam
+        {
+            public Transform Owner;
+            public GameObject Root;
+            public LineRenderer Halo, Core;
+            public Vector3 Origin, Direction;
+            public float Length, Remaining, Tick, TickDamage;
+        }
+        public const float BossBeamDuration = 1.8f;
+        public const float BossBeamRadius = .52f;
+        public const float BossBeamTickSeconds = .26f;
+        private readonly List<BossBeam> beams = new List<BossBeam>();
+        private Material beamMaterial;
+        public int ActiveBossBeamCount => beams.Count;
         public enum HellShotKind { Orb, Rail, Warden, Boss, BossRail }
         private readonly List<Shot> shots = new List<Shot>();
         private HellMapGenerator map;
@@ -64,6 +81,127 @@ namespace TaninSokuJigoku
             var motor = hp.GetComponent<HellPlayerMotor>();
             playerCamera = motor != null ? motor.View : Camera.main;
             if (visuals == null) visuals = new HellProjectileVisualFactory();
+        }
+
+        /// <summary>
+        /// Stationary, thick world-space magic cannon rather than a fast
+        /// projectile. The line is clamped to the first wall; the actual
+        /// damage cylinder uses the same segment and never passes walls.
+        /// Direction freezes at Boss charge start, giving players a dodge.
+        /// </summary>
+        public void FireBossBeam(Transform owner, Vector3 flatDirection,
+                                 float damagePerTick)
+        {
+            if (owner == null || map == null || player == null || player.IsDead)
+                return;
+            flatDirection.y = 0f;
+            if (flatDirection.sqrMagnitude < .00001f) return;
+            Vector3 direction = flatDirection.normalized;
+            Vector3 origin = owner.position + direction * .34f;
+            origin.y = 0f;
+            float length = map.WallRayDistance(origin, direction, 28f);
+            if (length < .15f) return;
+
+            if (beamMaterial == null)
+            {
+                Shader shader = Shader.Find("Sprites/Default");
+                if (shader == null) shader = Shader.Find("Unlit/Transparent");
+                if (shader == null)
+                {
+                    Debug.LogError("HELL magic cannon: no transparent shader.");
+                    return;
+                }
+                beamMaterial = new Material(shader) { name = "Boss sustained magic cannon" };
+            }
+            var root = new GameObject("FX - BOSS MAGIC CANNON (1.8 sec)");
+            root.transform.SetParent(transform, false);
+            var halo = AddBeamLine(root, "Violet massive halo", 1.55f,
+                new Color(.72f,.22f,.99f,.36f));
+            var core = AddBeamLine(root, "White hot cannon spine", .78f,
+                new Color(.99f,.88f,1f,.95f));
+            Vector3 a = origin + Vector3.up * .50f;
+            Vector3 b = a + direction * length;
+            halo.SetPosition(0, a); halo.SetPosition(1, b);
+            core.SetPosition(0, a); core.SetPosition(1, b);
+            beams.Add(new BossBeam
+            {
+                Owner=owner, Root=root, Halo=halo, Core=core,
+                Origin=origin, Direction=direction, Length=length,
+                Remaining=BossBeamDuration, Tick=.12f,
+                TickDamage=Mathf.Max(0f, damagePerTick)
+            });
+            HellCombatAudio.Play(HellSfx.Rail);
+        }
+
+        private LineRenderer AddBeamLine(GameObject root, string title,
+                                         float width, Color color)
+        {
+            var part = new GameObject(title);
+            part.transform.SetParent(root.transform, false);
+            var line = part.AddComponent<LineRenderer>();
+            line.sharedMaterial = beamMaterial;
+            line.useWorldSpace = true;
+            line.positionCount = 2;
+            line.startWidth = line.endWidth = width;
+            line.startColor = line.endColor = color;
+            line.alignment = LineAlignment.View;
+            line.numCapVertices = 4;
+            line.numCornerVertices = 2;
+            line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            line.receiveShadows = false;
+            return line;
+        }
+
+        // Mark only. Never remove from the collection during a damage/death
+        // callback which may occur inside this same component's Update().
+        public void StopBossBeam(Transform owner)
+        {
+            foreach (BossBeam beam in beams)
+                if (beam.Owner == owner) beam.Remaining = 0f;
+        }
+
+        private void TickBossBeams(float dt)
+        {
+            for (int i = beams.Count - 1; i >= 0; i--)
+            {
+                BossBeam beam = beams[i];
+                if (beam.Owner == null || !beam.Owner.gameObject.activeInHierarchy ||
+                    beam.Remaining <= 0f || player.IsDead)
+                {
+                    DestroyBeam(beam);
+                    beams.RemoveAt(i);
+                    continue;
+                }
+                beam.Remaining -= dt;
+                if (beam.Remaining <= 0f)
+                {
+                    DestroyBeam(beam);
+                    beams.RemoveAt(i);
+                    continue;
+                }
+                float glow = .94f + Mathf.Sin(Time.time*25f)*.075f;
+                beam.Halo.widthMultiplier = glow;
+                beam.Core.widthMultiplier = .94f + Mathf.Sin(Time.time*33f)*.04f;
+                beam.Tick -= dt;
+                if (beam.Tick > 0f) continue;
+                beam.Tick += BossBeamTickSeconds;
+                Vector3 offset = playerTransform.position - beam.Origin;
+                offset.y = 0f;
+                float along = Vector3.Dot(offset, beam.Direction);
+                if (along < -.10f || along > beam.Length + .10f) continue;
+                Vector3 lateral = offset - beam.Direction *
+                                  Mathf.Clamp(along,0f,beam.Length);
+                float hitRadius = BossBeamRadius + HellWorldScale.PlayerColliderRadius;
+                if (lateral.sqrMagnitude <= hitRadius*hitRadius)
+                    player.TakeDamage(beam.TickDamage);
+            }
+        }
+
+        private static void DestroyBeam(BossBeam beam)
+        {
+            if (beam.Root == null) return;
+            beam.Root.SetActive(false);
+            Destroy(beam.Root);
         }
 
         public void Fire(Vector3 from, Vector3 flatDirection, float speed, float damage,
@@ -198,6 +336,8 @@ namespace TaninSokuJigoku
             if (map == null || player == null || playerTransform == null) return;
             if (player.IsDead) { Clear(); return; }
             float dt = Time.deltaTime;
+            TickBossBeams(dt);
+            if (player.IsDead) return;
             // Never mutate this collection from an enemy/game-death callback.
             for (int i = shots.Count - 1; i >= 0; i--)
             {
@@ -300,6 +440,8 @@ namespace TaninSokuJigoku
         {
             foreach (Shot shot in shots) DestroyVisual(shot);
             shots.Clear();
+            foreach (BossBeam beam in beams) DestroyBeam(beam);
+            beams.Clear();
         }
 
         public void ResetForRun(HellMapGenerator world)
@@ -315,6 +457,11 @@ namespace TaninSokuJigoku
             {
                 visuals.Dispose();
                 visuals = null;
+            }
+            if (beamMaterial != null)
+            {
+                Destroy(beamMaterial);
+                beamMaterial = null;
             }
         }
     }
