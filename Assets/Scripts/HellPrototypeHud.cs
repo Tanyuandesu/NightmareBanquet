@@ -20,6 +20,7 @@ namespace TaninSokuJigoku
         private HellEnemyProjectileField bullets;
         private HellPlayerDash dash;
         private HellRunDirector run;
+        private HellTrainingArena training;
         private HellMiniMap miniMap;
         private float damageFlash;
         private bool lastDamageGuarded;
@@ -48,6 +49,7 @@ namespace TaninSokuJigoku
             bullets = projectileField;
             dash = playerDash;
             run = director;
+            training = director != null ? director.GetComponent<HellTrainingArena>() : null;
             miniMap = mapOverlay;
         }
 
@@ -143,8 +145,9 @@ namespace TaninSokuJigoku
             GUI.color = new Color(0.025f, .027f, .03f, .9f);
             GUI.Box(new Rect(11, 11, 330, 200), GUIContent.none);
             GUI.color = before;
-            string difficultyName = run != null && run.HasStarted
-                ? run.Profile.Name : "EASY · DEBUG";
+            string difficultyName = training != null && training.Active
+                ? "TRAINING / " + training.Difficulty :
+                run != null && run.HasStarted ? run.Profile.Name : "EASY · DEBUG";
             GUI.Label(new Rect(20, 17, 310, 22), difficultyName + "    HP " +
                       Mathf.CeilToInt(health.CurrentHp) + " / " + Mathf.CeilToInt(health.MaxHp), text);
 
@@ -157,7 +160,10 @@ namespace TaninSokuJigoku
 
             GUI.Label(new Rect(20, 61, 313, 18), "SEED " + currentSeed() +
                       "    MAP " + mapSize() + " x " + mapSize(), small);
-            GUI.Label(new Rect(20, 80, 310, 18), "PHASE 6  /  SHOTGUN + DASH", small);
+            GUI.Label(new Rect(20, 80, 310, 18),
+                training != null && training.Active
+                    ? "FOUR ROOMS / PRESS 1-5 TO SUMMON"
+                    : "PHASE 6  /  SHOTGUN + DASH", small);
             if (weapon != null)
             {
                 GUI.Label(new Rect(20, 100, 310, 16),
@@ -356,8 +362,11 @@ namespace TaninSokuJigoku
             }
 
             const string help = "F3 TUNE · M MAP · F10 CHECK\nF4-6 TEST · F7/8/9 RUN · R/T RESTART";
+            string shownHelp = training != null && training.Active
+                ? "1-5 SUMMON  ·  RMB/WHEEL SWITCH\nR RESET  ·  ESC PAUSE  ·  F3 TUNE"
+                : help;
             GUI.Label(new Rect(16, Screen.height - 45,
-                               Mathf.Max(100f, Screen.width * .43f), 40f), help, small);
+                               Mathf.Max(100f, Screen.width * .43f), 40f), shownHelp, small);
 
             if (damageFlash > 0 && !isDead())
             {
