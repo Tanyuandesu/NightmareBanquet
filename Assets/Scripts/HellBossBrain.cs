@@ -40,6 +40,9 @@ namespace TaninSokuJigoku
         private int side;
         private float retreatTime, retreatRepath, retreatStuck;
         private float blinkCooldown, blinkFlash, burstCooldown;
+        private float cannonCooldown, cannonAimDistance;
+        private bool cannonUnlocked, chargingCannon;
+        private Vector3 cannonDirection;
         private float cooldown, aimRemaining, aimMaximum, meleeRemaining, meleeMaximum;
         private float swingTime, shotFlash, strafeTime;
         private Vector3 aimDirection, lockedTarget, previousPosition;
@@ -47,7 +50,7 @@ namespace TaninSokuJigoku
         private bool firstHit;
         // Adaptive-but-readable combat: range, player strafe speed and
         // recent attack history drive selection, not consecutive RNG rolls.
-        private enum Tactic { None, PurpleWings, AmberDelay, BlueLead, RailLock, Melee }
+        private enum Tactic { None, PurpleWings, AmberDelay, BlueLead, RailLock, MagicCannon, Melee }
         private Tactic lastTactic = Tactic.None;
         private Tactic priorTactic = Tactic.None;
         private int decisions;
@@ -65,6 +68,10 @@ namespace TaninSokuJigoku
         public float BlinkFlash => blinkFlash;
         public float ShotFlash => shotFlash;
         public bool IsAiming => aimRemaining>0f;
+        public bool IsChargingCannon => chargingCannon && aimRemaining>0f;
+        public bool CannonUnlocked => cannonUnlocked;
+        public Vector3 CannonAimDirection => cannonDirection;
+        public float CannonAimDistance => cannonAimDistance;
         public bool IsMeleeWarning => meleeRemaining>0f;
         public bool IsSwinging => swingTime > 0f;
         public float SwingOpacity => Mathf.Clamp01(swingTime / .23f);
@@ -92,6 +99,10 @@ namespace TaninSokuJigoku
             playerDash=motor.GetComponent<HellPlayerDash>();
             projectiles=shots;createDecoy=decoy;rng=new System.Random(seed);
             firstHit=false;side=rng.Next(2)==0?-1:1;
+            cannonCooldown=0f;
+            cannonAimDistance=0f;
+            cannonUnlocked=chargingCannon=false;
+            cannonDirection=Vector3.zero;
             extraFanBulletOnRight=false;
             lastTactic=priorTactic=Tactic.None;
             decisions=0;
@@ -143,6 +154,9 @@ namespace TaninSokuJigoku
 
             // Trigger only when still alive, just like HTML hurtEnemy().
             if(!Alive)return;
+            // Final phase latches after first crossing 10% HP, rather than
+            // flickering off when Hard enemy regeneration lifts HP again.
+            if(Hp <= MaxHp*.10f) cannonUnlocked=true;
             if(retreatCount==0&&Hp<=MaxHp*(2f/3f))BeginRetreat();
             else if(retreatCount==1&&Hp<=MaxHp/3f)BeginRetreat();
         }
@@ -156,7 +170,11 @@ namespace TaninSokuJigoku
         public void Cancel()
         {
             aimRemaining=meleeRemaining=swingTime=shotFlash=0f;
+            chargingCannon=false;
             retreatTime=0f;
+            // The beam belongs to this Boss. Mark it for cleanup without
+            // mutating the beam list during a damage/death callback.
+            if(projectiles!=null)projectiles.StopBossBeam(transform);
         }
 
         private void Update()
@@ -187,11 +205,26 @@ namespace TaninSokuJigoku
             blinkFlash=Mathf.Max(0f,blinkFlash-dt);
             blinkCooldown=Mathf.Max(0f,blinkCooldown-dt);
             burstCooldown=Mathf.Max(0f,burstCooldown-dt);
+            cannonCooldown=Mathf.Max(0f,cannonCooldown-dt);
             swingTime=Mathf.Max(0f,swingTime-dt);
             strafeTime=Mathf.Max(0f,strafeTime-dt);
 
             perception.Observe();
             float distance=perception.DistanceToPlayer;
+            // Finish a visible rail/cannon lock even if the player moves
+            // behind a wall or the Boss is currently on a retreat route.
+            // The cannon itself is still stopped by the first map wall.
+            if(aimRemaining>0f)
+            {
+                aimRemaining=Mathf.Max(0f,aimRemaining-dt);
+                movement.Stop();
+                if(aimRemaining<=0f)
+                {
+                    if(chargingCannon) FireCannon();
+                    else Rail();
+                }
+                return;
+            }
             if(!perception.Pursuing&&!Retreating)
             {
                 movement.Wander(CurrentSpeed*.28f);
@@ -211,14 +244,6 @@ namespace TaninSokuJigoku
                 TickRetreat(dt,distance,travel);
                 if(perception.PlayerVisible&&cooldown<=0)
                     ChooseAttack(distance, true);
-                return;
-            }
-
-            if(aimRemaining>0f)
-            {
-                aimRemaining=Mathf.Max(0f,aimRemaining-dt);
-                movement.Stop();
-                if(aimRemaining<=0f)Rail();
                 return;
             }
 
@@ -279,6 +304,14 @@ namespace TaninSokuJigoku
         {
             if(player==null||projectiles==null||playerHealth==null||
                playerHealth.IsDead||!perception.PlayerVisible)return;
+            // At <=10% HP, Magic Cannon becomes the highest-priority move,
+            // including while withdrawing. It has its own long cooldown.
+            if(cannonUnlocked && cannonCooldown<=0f && distance<26f)
+            {
+                Remember(Tactic.MagicCannon);
+                AimCannon();
+                return;
+            }
             if(!retreat&&distance<1.25f)
             {
                 StartMelee();
@@ -476,8 +509,41 @@ namespace TaninSokuJigoku
             }
         }
 
+        /// <summary>
+        /// Low-health Marisa-style magic cannon. Warning is longer than a
+        /// rail, its direction locks at START of charge, and the attack is
+        /// a persistent wall-blocked damage cylinder, not a purple bullet.
+        /// </summary>
+        private void AimCannon()
+        {
+            chargingCannon=true;
+            cannonDirection=TowardPlayer();
+            Vector3 origin=transform.position+cannonDirection*.34f;
+            cannonAimDistance=map!=null?
+                map.WallRayDistance(origin,cannonDirection,28f):28f;
+            aimMaximum=1.25f;
+            aimRemaining=aimMaximum;
+            cannonCooldown=8.0f;
+            cooldown=Mathf.Max(cooldown,1.05f*Cadence);
+            movement.Stop();
+            HellCombatAudio.Play(HellSfx.Warn);
+            Debug.Log("HELL Boss: MAGIC CANNON CHARGING (final 10% HP)");
+        }
+
+        private void FireCannon()
+        {
+            chargingCannon=false;
+            if(projectiles==null||!Alive||playerHealth==null||
+               playerHealth.IsDead)return;
+            // 1.8s sustained beam, damage every .26s while player overlaps.
+            // Both Boss count/difficulty and Dash guard affect survival.
+            projectiles.FireBossBeam(transform,cannonDirection,Damage(.18f));
+            shotFlash=.28f;
+        }
+
         private void AimRail()
         {
+            chargingCannon=false;
             aimMaximum=Mathf.Max(.34f,profile.PrefectWindup*.9f);
             aimRemaining=aimMaximum;
             HellCombatAudio.Play(HellSfx.Warn);
@@ -525,6 +591,7 @@ namespace TaninSokuJigoku
             retreatStuck=0f;
             strafeTime=0f;
             aimRemaining=meleeRemaining=swingTime=0f;
+            chargingCannon=false;
             retreatRepath=.9f;
             RebuildRetreatRoute();
             perception.Alert(player.position);
