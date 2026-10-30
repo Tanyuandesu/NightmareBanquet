@@ -239,9 +239,9 @@ namespace TaninSokuJigoku
                               (run.IsFinished
                                   ? (run.Won ? "ALL QUIET" : "CONSUMED")
                                   : "HUNT"), text);
-                    if (run.Profile.HasBosses)
+                    if (run.Profile.BossQuota > 0)
                         GUI.Label(new Rect(rightX+210f,panelY+6f,94f,18f),
-                                  "BOSS " + run.BossesRemaining + "/2", small);
+                                  "BOSS " + run.BossesRemaining + "/" + run.Profile.BossQuota, small);
                     GUI.Label(new Rect(rightX+10f,panelY+26f,295f,17f),
                               "REMAIN " + run.Remaining + "/" + run.Total +
                               "   SPAWN " + run.Spawned +
@@ -293,9 +293,9 @@ namespace TaninSokuJigoku
                 GUI.Label(new Rect(rightX + 10f, 47f, 295f, 18f),
                           "REMAINING " + run.Remaining + " / " + run.Total +
                           "   SPAWNED " + run.Spawned, small);
-                if(run.Profile.HasBosses)
+                if(run.Profile.BossQuota > 0)
                     GUI.Label(new Rect(rightX + 210f, 19f, 96f, 22f),
-                              "BOSS " + run.BossesRemaining + "/2", small);
+                              "BOSS " + run.BossesRemaining + "/" + run.Profile.BossQuota, small);
                 GUI.Label(new Rect(rightX + 10f, 67f, 295f, 19f),
                           "KILLS " + run.Kills + "   SCORE " + run.Score +
                           "   COMBO ×" + Mathf.Max(1, run.Combo), small);
