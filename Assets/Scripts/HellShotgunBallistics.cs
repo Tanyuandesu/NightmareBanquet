@@ -10,7 +10,7 @@ namespace TaninSokuJigoku
     public static class HellShotgunBallistics
     {
         public const float PelletDamage = 16f;
-        public const int PelletCount = 8;
+        public const int PelletCount = 12;
         public const int Capacity = 3;
         public const float Cooldown = .62f;
         public const float ShellRechargeSeconds = 2.2f; // Easy prof().shellTime
