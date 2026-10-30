@@ -129,7 +129,9 @@ namespace TaninSokuJigoku
 
             // Deterministic source map check, without replacing the live
             // geometry, moving player, consuming the run's RNG, or editing fog.
-            HellMapGenerator regenerated=HellMapGenerator.Build(map.Size,map.Seed);
+            HellMapGenerator regenerated=map.IsTraining ?
+                HellMapGenerator.BuildTraining(map.Seed) :
+                HellMapGenerator.Build(map.Size,map.Seed);
             bool same=true;
             int open=0;
             for(int y=0;y<map.Size;y++)
