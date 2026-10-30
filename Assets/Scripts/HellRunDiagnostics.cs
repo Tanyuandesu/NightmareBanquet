@@ -110,6 +110,10 @@ namespace TaninSokuJigoku
                     Check("Normal final Boss quota",run.Profile.Difficulty!=
                           HellRunDifficulty.Normal || run.Profile.BossQuota==1,
                           failures,ref checks);
+                    Check("Normal Boss is the last spawned enemy",
+                          run.Profile.Difficulty!=HellRunDifficulty.Normal ||
+                          run.BossesAlive==0 || run.Spawned==run.Total,
+                          failures,ref checks);
                     Check("Hard remains exactly 36",
                           !run.Profile.HasBosses || run.Total==36,
                           failures,ref checks);
@@ -181,6 +185,11 @@ namespace TaninSokuJigoku
                    .Append(" alive=").Append(run.AliveCount)
                    .Append(" planned=").Append(run.Total)
                    .Append(" boss=").Append(run.BossesRemaining)
+                   .Append(" bossAlive=").Append(run.BossesAlive)
+                   .Append(" bossQueued=")
+                   .Append(run.BossesRemaining-run.BossesAlive)
+                   .Append(" finalBossAnnouncement=")
+                   .Append(run.NormalBossArrivalRemaining.ToString("F1"))
                    .Append(" decoys=").Append(run.DecoysCreated)
                    .Append(" spawnRetries=").Append(run.SpawnRetries)
                    .Append(" spawnRelocated=").Append(run.SpawnRelocations)
