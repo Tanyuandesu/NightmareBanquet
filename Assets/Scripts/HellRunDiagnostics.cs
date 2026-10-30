@@ -105,7 +105,10 @@ namespace TaninSokuJigoku
                           run.AliveCount<=run.Spawned+run.DecoysCreated,
                           failures,ref checks);
                     Check("Boss count bounded",run.BossesRemaining>=0 &&
-                          run.BossesRemaining<=(run.Profile.HasBosses?2:0),
+                          run.BossesRemaining<=run.Profile.BossQuota,
+                          failures,ref checks);
+                    Check("Normal final Boss quota",run.Profile.Difficulty!=
+                          HellRunDifficulty.Normal || run.Profile.BossQuota==1,
                           failures,ref checks);
                     Check("Hard remains exactly 36",
                           !run.Profile.HasBosses || run.Total==36,
@@ -156,8 +159,9 @@ namespace TaninSokuJigoku
             if(projectiles!=null)
                 log.Append(" purpleArcs=").Append(projectiles.ActiveBossArcCount)
                    .Append(" amberHolding=").Append(projectiles.DelayedAmberCount)
-                   .Append(" activeEnemyBullets=").Append(projectiles.ActiveCount);
-            if(run!=null && run.HasStarted && run.Profile.HasBosses)
+                   .Append(" activeEnemyBullets=").Append(projectiles.ActiveCount)
+                   .Append(" activeCannon=").Append(projectiles.ActiveBossBeamCount);
+            if(run!=null && run.HasStarted && run.Profile.BossQuota>0)
             {
                 foreach(HellBossBrain boss in FindObjectsByType<HellBossBrain>(
                             FindObjectsSortMode.None))
@@ -165,7 +169,9 @@ namespace TaninSokuJigoku
                     if(boss == null || !boss.Alive)continue;
                     log.Append(" | bossTactic=").Append(boss.CurrentTactic)
                        .Append(" choices=").Append(boss.TacticalDecisions)
-                       .Append(" retreat=").Append(boss.RetreatCount);
+                       .Append(" retreat=").Append(boss.RetreatCount)
+                       .Append(" cannonUnlocked=").Append(boss.CannonUnlocked)
+                       .Append(" cannonCharging=").Append(boss.IsChargingCannon);
                 }
             }
             if(run!=null && run.HasStarted)
