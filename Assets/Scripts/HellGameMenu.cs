@@ -39,6 +39,7 @@ namespace TaninSokuJigoku
         private GUIStyle heading, subtitle, caption, body, action, footer, result;
         private HellRunDifficulty selected = HellRunDifficulty.Normal;
         private bool debugSession;
+        private bool trainingSession;
         private float previousScale = 1f;
 
         public void Initialize(HellGameBootstrap owner, HellRunDirector director,
@@ -56,12 +57,14 @@ namespace TaninSokuJigoku
             HellGameFlow.Set(HellScreen.Title);
             Time.timeScale = 0f;
             debugSession = false;
+            trainingSession = false;
             UnlockCursor();
         }
 
-        public void EnterGame(bool testRange)
+        public void EnterGame(bool testRange, bool isTraining = false)
         {
             debugSession = testRange;
+            trainingSession = isTraining;
             Time.timeScale = 1f;
             HellGameFlow.Set(HellScreen.Playing);
             // Never capture on the same click used for the START button.
@@ -123,12 +126,14 @@ namespace TaninSokuJigoku
             {
                 if (k.rKey.wasPressedThisFrame)
                 {
-                    if (debugSession) bootstrap.StartTestRange();
+                    if (trainingSession) bootstrap.StartTrainingMode(bootstrap.TrainingDifficulty);
+                    else if (debugSession) bootstrap.StartTestRange();
                     else bootstrap.StartMenuRun(run.Profile.Difficulty);
                 }
                 if (k.tKey.wasPressedThisFrame)
                 {
-                    if (debugSession) bootstrap.StartTestRange(true);
+                    if (trainingSession) bootstrap.StartTrainingMode(bootstrap.TrainingDifficulty,true);
+                    else if (debugSession) bootstrap.StartTestRange(true);
                     else bootstrap.StartMenuRun(run.Profile.Difficulty, true);
                 }
             }
@@ -204,9 +209,11 @@ namespace TaninSokuJigoku
             if (MenuButton(new Rect(322,246,289,37),"BEGIN / "+selected.ToString().ToUpperInvariant(),true))
                 bootstrap.StartMenuRun(selected);
 
-            if (MenuButton(new Rect(322,291,139,27),"F3  SETTINGS",false))
+            if (MenuButton(new Rect(322,291,108,27),"F3 SETTINGS",false))
                 tune.OpenFromMenu();
-            if (MenuButton(new Rect(468,291,143,27),"TEST RANGE",false))
+            if (MenuButton(new Rect(436,291,107,27),"TRAINING",false))
+                bootstrap.StartTrainingMode(selected);
+            if (MenuButton(new Rect(549,291,62,27),"TEST",false))
                 bootstrap.StartTestRange();
             GUI.Label(new Rect(322,330,300,17),"1/2/3 SELECT   ·   ENTER BEGIN   ·   F3 TUNE",footer);
         }
@@ -233,13 +240,15 @@ namespace TaninSokuJigoku
             GUI.color=Color.white;
             GUI.Label(new Rect(190,52,260,49),"PAUSED",heading);
             GUI.Label(new Rect(190,105,264,28),
+                trainingSession?"TRAINING / "+bootstrap.TrainingDifficulty :
                 debugSession?"TEST RANGE":"RUN / "+(run!=null?run.Profile.Name:""),subtitle);
             if (MenuButton(new Rect(191,150,256,35),"RESUME",true))Resume();
             if (MenuButton(new Rect(191,194,256,31),"F3  SETTINGS",false))
                 tune.OpenFromMenu();
             if (MenuButton(new Rect(191,233,256,31),"RESTART / NEW SEED",false))
             {
-                if(debugSession)bootstrap.StartTestRange();
+                if(trainingSession)bootstrap.StartTrainingMode(bootstrap.TrainingDifficulty);
+                else if(debugSession)bootstrap.StartTestRange();
                 else bootstrap.StartMenuRun(run.Profile.Difficulty);
             }
             if (MenuButton(new Rect(191,273,256,31),"RETURN TO TITLE",false))
@@ -254,11 +263,14 @@ namespace TaninSokuJigoku
             GUI.color=Color.white;
             bool win=run!=null && run.Won;
             GUI.Label(new Rect(186,48,277,49),
+                      trainingSession?"TRAINING CONSUMED" :
                       debugSession?"TEST CONSUMED":(win?"ALL QUIET":"CONSUMED"),heading);
             GUI.Label(new Rect(186,102,268,24),
+                trainingSession ? "FOUR-ROOM SURVIVAL" :
                 debugSession ? "DIAGNOSTIC RANGE" :
                 run!=null ? (run.Profile.Name+"  ·  GRADE "+run.Grade) : "",subtitle);
             GUI.Label(new Rect(186,137,280,73),
+                trainingSession ? "1-5 SUMMON REAL ENEMIES\nNO WAVE LIMIT OR FORMAL SCORE." :
                 debugSession ? "F4 / F5 / F6 TEST SESSION\nNO FORMAL SCORE IS RECORDED." :
                 run!=null
                     ? "KILLS   "+run.Kills+" / "+run.Total+
@@ -267,7 +279,8 @@ namespace TaninSokuJigoku
                     : "",body);
             if (MenuButton(new Rect(186,225,268,35),"RETRY / NEW SEED",true))
             {
-                if(debugSession) bootstrap.StartTestRange();
+                if(trainingSession) bootstrap.StartTrainingMode(bootstrap.TrainingDifficulty);
+                else if(debugSession) bootstrap.StartTestRange();
                 else bootstrap.StartMenuRun(run.Profile.Difficulty);
             }
             if (MenuButton(new Rect(186,270,268,34),"RETURN TO TITLE",false))
