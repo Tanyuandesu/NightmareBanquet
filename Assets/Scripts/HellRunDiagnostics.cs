@@ -180,6 +180,13 @@ namespace TaninSokuJigoku
                        .Append(" cannonCharging=").Append(boss.IsChargingCannon);
                 }
             }
+            HellTrainingArena arena = GetComponent<HellTrainingArena>();
+            if(arena != null && arena.Active)
+                log.Append(" | TRAINING ").Append(arena.Difficulty)
+                   .Append(" summoned=").Append(arena.Summons)
+                   .Append(" alive=").Append(arena.AliveCount)
+                   .Append(" kills=").Append(arena.Kills)
+                   .Append(" fourRooms=").Append(map.IsTraining);
             if(run!=null && run.HasStarted)
                 log.Append(" | ").Append(run.Profile.Name)
                    .Append(" spawned=").Append(run.Spawned)
