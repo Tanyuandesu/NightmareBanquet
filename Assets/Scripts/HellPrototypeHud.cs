@@ -365,8 +365,11 @@ namespace TaninSokuJigoku
             string shownHelp = training != null && training.Active
                 ? "1-5 SUMMON  ·  RMB/WHEEL SWITCH\nR RESET  ·  ESC PAUSE  ·  F3 TUNE"
                 : help;
-            GUI.Label(new Rect(16, Screen.height - 45,
-                               Mathf.Max(100f, Screen.width * .43f), 40f), shownHelp, small);
+            if (training == null || !training.Active)
+                GUI.Label(new Rect(16, Screen.height - 45,
+                                   Mathf.Max(100f, Screen.width * .43f), 40f), shownHelp, small);
+            // Training's dedicated panel already contains the controls;
+            // duplicating help here would obscure it at 640x360.
 
             if (damageFlash > 0 && !isDead())
             {
