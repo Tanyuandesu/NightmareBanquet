@@ -59,7 +59,7 @@ namespace TaninSokuJigoku
                 return;
             if (HellGameFlow.BlocksGameplay || HellTunePanel.IsOpen || playerHealth == null || playerHealth.IsDead) return;
             HellRunDirector run = GetComponent<HellRunDirector>();
-            if (run != null && run.HasStarted) return;
+            if ((run != null && run.HasStarted) || HellTrainingArena.IsActive) return;
             if (AliveCount > 0) Clear();
             else SpawnWave();
         }
