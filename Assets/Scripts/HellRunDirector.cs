@@ -84,6 +84,10 @@ namespace TaninSokuJigoku
         private float lastKill;
         private float damageTaken;
         private int spawnRetries;
+        private float normalBossArrivalUntil;
+        public float NormalBossArrivalRemaining => Profile.Difficulty ==
+            HellRunDifficulty.Normal && BossesAlive>0 ?
+            Mathf.Max(0f,normalBossArrivalUntil-Time.time) : 0f;
         public int SpawnRetries => spawnRetries;
         public float LastSpawnDistance { get; private set; }
         public int SpawnRelocations { get; private set; }
@@ -240,6 +244,7 @@ namespace TaninSokuJigoku
             spawnRetries = 0;
             LastSpawnDistance = 0f;
             SpawnRelocations = 0;
+            normalBossArrivalUntil=0f;
             clear = false;
 
             random = new System.Random(unchecked((int)(school.Seed ^ 0x749C13B1u)));
@@ -411,14 +416,10 @@ namespace TaninSokuJigoku
                 // A failed NavMesh placement must NOT consume the request:
                 // otherwise Remaining could reach zero and falsely win.
                 SpawnRequest request = pending.Peek();
-                if (Profile.Difficulty == HellRunDifficulty.Normal &&
-                    request.Kind == EnemyType.Boss && AliveCount > 0)
-                {
-                    // A Boss last in the queue is not necessarily the last
-                    // FIGHT. Never spawn it while earlier regulars live.
-                    spawnTimer = .25f;
-                    break;
-                }
+                // Normal's Boss is the LAST SPAWN (36/36 by default), not
+                // postponed until all 35 earlier enemies are dead.
+                // That latter rule left him permanently hidden in games
+                // where even one dormant regular enemy was overlooked.
                 if (!Spawn(request))
                 {
                     spawnRetries++;
@@ -434,6 +435,31 @@ namespace TaninSokuJigoku
                 // HTML first 10 spawns are spaced 1.5 sec, then .75 sec.
                 spawnTimer += spawned < 10 ? 1.5f : .75f;
             }
+        }
+
+        // For Normal's final-slot Boss, prefer an accessible spawn between
+        // 9 and 17 cells away. Respect the existing wall/FOV policies and
+        // NEVER relax the nine-cell safety radius. If no suitable location
+        // exists on a seeded procedural map, fall back to ordinary spawning.
+        private bool TryNormalBossSpawn(Vector3 requested, out Vector3 projected)
+        {
+            projected=requested;
+            if (player!=null && reachableSpawnFloors.Count>0)
+            {
+                Vector3 hero=player.transform.position;
+                int count=reachableSpawnFloors.Count;
+                int first=random.Next(count);
+                for(int pass=0;pass<3;pass++)
+                    for(int i=0;i<count;i++)
+                    {
+                        Vector3 cell=reachableSpawnFloors[(first+i)%count];
+                        Vector3 distance=cell-hero;
+                        distance.y=0f;
+                        if(distance.sqrMagnitude>17f*17f)continue;
+                        if(TrySpawnCell(cell,pass,out projected))return true;
+                    }
+            }
+            return TrySafeSpawn(requested,out projected);
         }
 
         private bool TrySafeSpawn(Vector3 requested, out Vector3 projected)
@@ -531,7 +557,11 @@ namespace TaninSokuJigoku
             // to a distant but visible cell only if no hidden cell exists.
             // Boss blink decoys use this guard too, preventing materialization
             // next to the player without changing their combat abilities.
-            if (!TrySafeSpawn(q.Position, out Vector3 projected))
+            bool normalBoss=Profile.Difficulty==HellRunDifficulty.Normal &&
+                            q.Kind==EnemyType.Boss;
+            if (!(normalBoss ?
+                  TryNormalBossSpawn(q.Position,out Vector3 projected) :
+                  TrySafeSpawn(q.Position,out projected)))
                 return false;
 
             var root = new GameObject("RUN " + q.Kind);
@@ -563,6 +593,13 @@ namespace TaninSokuJigoku
                                       projectileField, SpawnDecoy,
                                       random.Next(1, int.MaxValue));
                 actor.Boss.Configure(Profile, () => pressure);
+                if(normalBoss)
+                {
+                    actor.Boss.PursueUntilFirstSight();
+                    normalBossArrivalUntil=Time.time+5f;
+                    Debug.Log("HELL NORMAL: FINAL BOSS has entered (last of "+
+                              Profile.Count+" planned spawns), seeking player.");
+                }
             }
             else if (q.Kind == EnemyType.Rusher)
             {
@@ -838,6 +875,7 @@ namespace TaninSokuJigoku
             LastSpawnDistance = 0f;
             SpawnRelocations = 0;
             HasStarted = false;
+            normalBossArrivalUntil=0f;
             clear = false;
         }
 
