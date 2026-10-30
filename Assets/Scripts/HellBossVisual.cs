@@ -177,12 +177,30 @@ namespace TaninSokuJigoku
                 Draw(cx-w*.5f,y-6*s,w*health.Hp/health.MaxHp,3*s,
                     health.RegenBarBlinkOn?C(132,220,146):C(198,120,255));
             }
+            if(boss.IsChargingCannon)
+            {
+                // Long visible firing lane, clamped to the wall calculated
+                // at lock start. The Boss cannot silently redirect it later.
+                Vector3 startWorld=transform.position+Vector3.up*.50f;
+                Vector3 endWorld=startWorld+boss.CannonAimDirection*
+                                  boss.CannonAimDistance;
+                Vector3 startScreen=cameraView.WorldToScreenPoint(startWorld);
+                Vector3 endScreen=cameraView.WorldToScreenPoint(endWorld);
+                if(startScreen.z>0f&&endScreen.z>0f)
+                    WarningLine(
+                        new Vector2(startScreen.x,Screen.height-startScreen.y),
+                        new Vector2(endScreen.x,Screen.height-endScreen.y),
+                        2.2f*s,
+                        new Color(1f,.45f,.99f,.52f+
+                            .25f*Mathf.Abs(Mathf.Sin(Time.time*12f))));
+            }
             if(boss.IsAiming||boss.IsMeleeWarning)
             {
                 float bw=Mathf.Clamp(w,26*s,82*s);
                 float progress=boss.IsAiming?boss.AimProgress:boss.MeleeProgress;
                 Draw(cx-bw*.5f,y-16*s,bw,5*s,C(12,4,6));
-                Draw(cx-bw*.5f+s,y-15*s,(bw-2*s)*progress,3*s,C(190,82,255));
+                Draw(cx-bw*.5f+s,y-15*s,(bw-2*s)*progress,3*s,
+                     boss.IsChargingCannon?C(255,183,250):C(190,82,255));
                 var label=new GUIStyle(GUI.skin.label)
                 {
                     alignment=TextAnchor.MiddleCenter,
@@ -190,9 +208,21 @@ namespace TaninSokuJigoku
                 };
                 label.normal.textColor=C(221,168,255);
                 GUI.Label(new Rect(cx-bw*.5f-4*s,y-33*s,bw+8*s,15*s),
+                    boss.IsChargingCannon?"MAGIC CANNON":
                     boss.IsAiming?"VOID LOCK":"CRUSH",label);
             }
             GUI.color=old;
+        }
+        private static void WarningLine(Vector2 a,Vector2 b,
+                                        float thickness,Color color)
+        {
+            Vector2 delta=b-a;
+            if(delta.sqrMagnitude<.01f)return;
+            Matrix4x4 old=GUI.matrix;
+            GUIUtility.RotateAroundPivot(
+                Mathf.Atan2(delta.y,delta.x)*Mathf.Rad2Deg,a);
+            Draw(a.x,a.y,delta.magnitude,thickness,color);
+            GUI.matrix=old;
         }
         private static void Draw(float x,float y,float w,float h,Color tint)
         {GUI.color=tint;GUI.DrawTexture(new Rect(x,y,w,h),Texture2D.whiteTexture);}
