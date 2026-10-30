@@ -24,6 +24,16 @@ The previous oversized 3D block-built humanoid was removed. `HellRusherVisual.cs
 - Compare the same seed at 16:9 to the original HTML prototype. Rectangles/colors and nominal projection are directly ported; subtle perspective and near-camera clamp differences between a 2D software renderer and Unity's 3D camera still require an Editor visual check.
 - Only `HellRusherVisual.cs` was changed for this visual revision.
 
+## Shotgun 12 / Normal final Boss / final-phase Magic Cannon
+
+- **Shotgun:** twelve independently scattered pellets per blast (was eight). Default damage remains 16 per pellet, for a theoretical **192 HP** body hit / **345.6 HP** all-headshot blast at zero range before distance falloff. Still one shell per trigger with original scatter, range, recoil and recharge.
+- **Normal:** by default 36 total enemies, now **35 regulars + one reserved final Boss**. The Boss is always last in the queue and **will not spawn until all other regular enemies have been defeated**. Boss HP uses Normal's multiplier (about **624 HP**). HUD reads BOSS 1/1. Hard stays 36 with 2 mixed-in Bosses; Easy remains Boss-free.
+- **Final 10% Boss HP:** permanently unlocks **MAGIC CANNON**, a Marisa-inspired, distinctly telegraphed attack. The warning freezes direction for **1.25 seconds** and shows a violet targeting line; then a **1.8-second, 1.55-wide glowing beam** deals repeated narrow-interval damage (once each **0.26 seconds**) inside a **0.52-cell-radius** wall-clipped cylinder. A fresh cannon requires 8s cooldown, and the beam stops if its owner dies. Player Dash damage mitigation applies.
+- **Testing:** F10 shows `activeCannon`, `cannonUnlocked`, `cannonCharging` and correct Normal/Hard Boss quota. Full validation plan: [docs/SHOTGUN12_MAGIC_CANNON_NORMAL_FINAL_BOSS.md](docs/SHOTGUN12_MAGIC_CANNON_NORMAL_FINAL_BOSS.md).
+- **Verification:** source contract checks only; real Unity compilation, visuals and Play-mode tuning still need to be tested.
+
+---
+
 ## Amber volley refinement: staggered formation and center release aim
 
 The 3- and 5-shot yellow/amber volleys now spawn **0.46 cells apart** rather than overlapping beside the enemy. All shots hold visibly for **0.45–0.85 seconds** with a growing amber charging glow and a short flash on release. Warden uses clearly staged left-to-right/right-to-left releases (three lanes at .45/.65/.85s; five lanes at .45/.55/.65/.75/.85s). Boss uses the three-shot stagger.
