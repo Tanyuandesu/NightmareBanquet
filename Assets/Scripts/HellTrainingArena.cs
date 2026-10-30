@@ -241,8 +241,11 @@ namespace TaninSokuJigoku
         {
             if(!Active || !HellGameFlow.IsPlaying || HellTunePanel.IsOpen)return;
             Color old = GUI.color;
-            float width=330f, x=Mathf.Max(10f,Screen.width-width-15f);
-            float y=Screen.height*.17f;
+            // Keep the practice panel below the upper-left HP HUD.
+            // The minimap occupies the upper right and must stay visible.
+            float width=330f, x=12f;
+            float y=Mathf.Min(Mathf.Max(216f,Screen.height*.24f),
+                              Screen.height-166f);
             GUI.color=new Color(.025f,.024f,.036f,.90f);
             GUI.DrawTexture(new Rect(x,y,width,124f),Texture2D.whiteTexture);
             GUI.color=new Color(.69f,.26f,.75f,.95f);
