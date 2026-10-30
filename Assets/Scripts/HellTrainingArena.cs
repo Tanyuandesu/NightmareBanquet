@@ -253,7 +253,7 @@ namespace TaninSokuJigoku
             // The minimap occupies the upper right and must stay visible.
             float width=330f, x=12f;
             float y=Mathf.Min(Mathf.Max(216f,Screen.height*.24f),
-                              Screen.height-166f);
+                              Screen.height-146f);
             GUI.color=new Color(.025f,.024f,.036f,.90f);
             GUI.DrawTexture(new Rect(x,y,width,124f),Texture2D.whiteTexture);
             GUI.color=new Color(.69f,.26f,.75f,.95f);
@@ -280,10 +280,15 @@ namespace TaninSokuJigoku
                       "R RESET   ESC PAUSE   RMB/WHEEL SWITCH",small);
             if(Time.time<noticeUntil && !string.IsNullOrEmpty(notice))
             {
+                // On a 360p prototype window, display spawn notices inside
+                // the controls row rather than below the visible game area.
+                bool compact = Screen.height < 480f;
+                float noticeY = y + (compact ? 94f : 129f);
                 GUI.color=new Color(.11f,.035f,.13f,.88f);
-                GUI.DrawTexture(new Rect(x,y+129f,width,29f),Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(x,noticeY,width,compact?26f:29f),
+                                Texture2D.whiteTexture);
                 GUI.color=Color.white;
-                GUI.Label(new Rect(x+12f,y+132f,310f,22f),notice,small);
+                GUI.Label(new Rect(x+12f,noticeY+3f,310f,22f),notice,small);
             }
             GUI.color=old;
         }
