@@ -24,6 +24,16 @@ The previous oversized 3D block-built humanoid was removed. `HellRusherVisual.cs
 - Compare the same seed at 16:9 to the original HTML prototype. Rectangles/colors and nominal projection are directly ported; subtle perspective and near-camera clamp differences between a 2D software renderer and Unity's 3D camera still require an Editor visual check.
 - Only `HellRusherVisual.cs` was changed for this visual revision.
 
+## Two subtle hit-zone reference dots + defensible collision evidence
+
+- The player HUD now shows **two tiny, very faint points** to either side of the crosshair, derived from the existing 0.20-cell horizontal player radius. The reference is based on a 4-cell sample projection, **not** an exact 3D world-space hitbox projection at every depth.
+- On a **real** enemy projectile hit the dot on the incoming side pulses briefly for 0.20s; nearly centered hits pulse both. Guarded hits remain cyan. The points are purely visual: no extra colliders, no changes to projectile radius or damage.
+- Before applying player damage, enemy bullets and sustained Boss cannon ticks now record the **actual geometry proof**, including source, player-to-bullet or player-to-beam distance, combined allowed hit radius, resulting margin, local left/right offset, raw damage and timestamp. Hits through walls are not recorded.
+- **F10** writes `HIT_PROOF #...`, `dist=...`, `limit=...`, `margin=...` and `side=...`. Evidence remains inspectable after death (results screen), and resets at the next map/run. Supports genuine bug reports and disputed hits without claiming that two screen-space dots are themselves damage sensors.
+- See [docs/PLAYER_HIT_EVIDENCE_MARKERS.md](docs/PLAYER_HIT_EVIDENCE_MARKERS.md) for the exact rules, limitations and Unity Play Mode checks. Static checks passed; Unity Editor compilation/playtest pending.
+
+---
+
 ## Boss upgrade: aimed inner purple arcs and slow magic-cannon tracking
 
 - **Purple ultimate:** only the **innermost shot on each wing** (exactly two per fan) pauses for **0.65 seconds**, glows with a violet-white charge marker, then adjusts its direction **once** toward the player's position at release. Both continue on their original outward-curving trajectories; other bullets and their damage/speed are unchanged.
