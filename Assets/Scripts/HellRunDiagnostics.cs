@@ -163,13 +163,29 @@ namespace TaninSokuJigoku
                 .Append('/').Append(weapon.ShellCapacity);
             if(dash!=null)log.Append(" dash=").Append(dash.Charges);
             if(projectiles!=null)
+            {
                 log.Append(" purpleArcs=").Append(projectiles.ActiveBossArcCount)
                    .Append(" purpleAimedHolding=").Append(projectiles.HeldBossInnerCount)
                    .Append(" amberHolding=").Append(projectiles.DelayedAmberCount)
                    .Append(" activeEnemyBullets=").Append(projectiles.ActiveCount)
                    .Append(" activeCannon=").Append(projectiles.ActiveBossBeamCount)
                    .Append(" cannonTrackingDegPerSec=")
-                   .Append(HellEnemyProjectileField.BossBeamTrackingDegreesPerSecond);
+                   .Append(HellEnemyProjectileField.BossBeamTrackingDegreesPerSecond)
+                   .Append(" projectileHits=").Append(projectiles.PlayerHitCount);
+                var hit = projectiles.LastPlayerHit;
+                if(hit.Sequence > 0)
+                    log.Append(" | HIT_PROOF #").Append(hit.Sequence)
+                       .Append(" attack=").Append(hit.Attack)
+                       .Append(" dist=").Append(hit.Distance.ToString("F3"))
+                       .Append(" limit=").Append(hit.AllowedRadius.ToString("F3"))
+                       .Append(" margin=").Append(
+                           (hit.AllowedRadius-hit.Distance).ToString("F3"))
+                       .Append(" side=").Append(hit.SideOffset.ToString("+0.000;-0.000;0.000"))
+                       .Append(" (positive=player-right)")
+                       .Append(" age=").Append(
+                           (Time.unscaledTime-hit.Time).ToString("F1")).Append("s")
+                       .Append(" rawDamage=").Append(hit.RawDamage.ToString("F1"));
+            }
             if((run!=null && run.HasStarted && run.Profile.BossQuota>0) ||
                HellTrainingArena.IsActive)
             {
