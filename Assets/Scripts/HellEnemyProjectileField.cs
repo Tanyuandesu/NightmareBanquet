@@ -18,7 +18,7 @@ namespace TaninSokuJigoku
             // Amber/Warden bullets only: visually exist at their launch
             // positions, but do not advance or damage until HoldRemaining=0.
             public float HoldRemaining, HoldDuration, ReleaseFlash;
-            public bool AimOnRelease, IsCenterAmber;
+            public bool AimOnRelease, IsCenterAmber, IsAimedPurple;
             // Boss purple fan only. Degrees rotate around Unity world-up
             // every physics substep while RemainingTurnDegrees > 0.
             public float TurnDegreesPerSecond, RemainingTurnDegrees;
@@ -26,8 +26,8 @@ namespace TaninSokuJigoku
             public HellShotKind Kind;
         }
         // True sustained hitscan volume, separate from travelling BossRail.
-        // Each beam holds its initial direction, stops at the first map wall,
-        // persists for 1.8 seconds, and deals capped discrete tick damage.
+        // Active beams rotate slowly toward the player; rendering and repeat
+        // damage must share the same wall-clipped direction and length.
         private sealed class BossBeam
         {
             public Transform Owner;
@@ -39,6 +39,9 @@ namespace TaninSokuJigoku
         public const float BossBeamDuration = 1.8f;
         public const float BossBeamRadius = .52f;
         public const float BossBeamTickSeconds = .26f;
+        // Sweep is deliberately slow: maximum 16.2 degrees over 1.8s.
+        public const float BossBeamTrackingDegreesPerSecond = 9f;
+        public const float BossInnerArcHoldSeconds = .65f;
         private readonly List<BossBeam> beams = new List<BossBeam>();
         private Material beamMaterial;
         public int ActiveBossBeamCount => beams.Count;
@@ -87,7 +90,7 @@ namespace TaninSokuJigoku
         /// Stationary, thick world-space magic cannon rather than a fast
         /// projectile. The line is clamped to the first wall; the actual
         /// damage cylinder uses the same segment and never passes walls.
-        /// Direction freezes at Boss charge start, giving players a dodge.
+        /// Direction freezes through warning; only active beam turns slowly.
         /// </summary>
         public void FireBossBeam(Transform owner, Vector3 flatDirection,
                                  float damagePerTick)
@@ -179,12 +182,31 @@ namespace TaninSokuJigoku
                     beams.RemoveAt(i);
                     continue;
                 }
+                // Change heading only after the warning, at <=9 degrees/s.
+                Vector3 target = playerTransform.position - beam.Origin;
+                target.y = 0f;
+                if (target.sqrMagnitude > .00001f)
+                    beam.Direction = Vector3.RotateTowards(
+                        beam.Direction, target.normalized,
+                        BossBeamTrackingDegreesPerSecond*Mathf.Deg2Rad*dt,
+                        0f).normalized;
+
+                // Re-clip EVERY frame to the first wall along the new angle.
+                // Never let the rendered column diverge from its hit segment.
+                beam.Length = map.WallRayDistance(beam.Origin, beam.Direction, 28f);
+                Vector3 tip = beam.Origin + Vector3.up*.50f;
+                Vector3 end = tip + beam.Direction*beam.Length;
+                beam.Halo.SetPosition(0, tip);
+                beam.Halo.SetPosition(1, end);
+                beam.Core.SetPosition(0, tip);
+                beam.Core.SetPosition(1, end);
                 float glow = .94f + Mathf.Sin(Time.time*25f)*.075f;
                 beam.Halo.widthMultiplier = glow;
                 beam.Core.widthMultiplier = .94f + Mathf.Sin(Time.time*33f)*.04f;
                 beam.Tick -= dt;
                 if (beam.Tick > 0f) continue;
                 beam.Tick += BossBeamTickSeconds;
+                if (beam.Length < .15f) continue;
                 Vector3 offset = playerTransform.position - beam.Origin;
                 offset.y = 0f;
                 float along = Vector3.Dot(offset, beam.Direction);
@@ -271,14 +293,17 @@ namespace TaninSokuJigoku
         /// Physically curved Boss purple fan. Side is encoded by the sign of
         /// totalTurnRadians (+right / -left using world Y rotation).
         /// The turn is completed over curveSeconds and then velocity remains
-        /// tangent to the arc; no player tracking, teleport or extra damage.
+        /// tangent to the arc. Only two special inner bullets can re-aim once
+        /// at release after a short stationary charge; no midflight homing.
         /// Other projectile types cannot accidentally inherit curvature.
         /// </summary>
         public void FireBossArc(Vector3 from, Vector3 flatDirection, float speed,
                                 float damage, float totalTurnRadians,
-                                float curveSeconds)
+                                float curveSeconds, bool aimAtRelease = false,
+                                float holdSeconds = 0f,
+                                Vector3? holdPosition = null)
         {
-            if (Mathf.Abs(totalTurnRadians) < .0001f)
+            if (Mathf.Abs(totalTurnRadians) < .0001f && !aimAtRelease)
             {
                 Fire(from, flatDirection, speed, damage, HellShotKind.Boss);
                 return;
@@ -286,8 +311,16 @@ namespace TaninSokuJigoku
             float degrees = Mathf.Abs(totalTurnRadians) * Mathf.Rad2Deg;
             float degreesPerSecond = Mathf.Sign(totalTurnRadians) *
                                       degrees / Mathf.Max(.1f, curveSeconds);
+            // Prefer a separated forward launch position for held inner arcs,
+            // but fall back to the original muzzle if it lies inside a wall.
+            if (aimAtRelease && holdPosition.HasValue && IsWallAt(holdPosition.Value))
+                holdPosition = null;
             FireInternal(from, flatDirection, speed, damage,
-                         HellShotKind.Boss, degreesPerSecond, degrees, 0f);
+                         HellShotKind.Boss, degreesPerSecond, degrees,
+                         aimAtRelease ? Mathf.Clamp(holdSeconds,
+                             HellEnemyArchetypes.AmberMinDelay,
+                             HellEnemyArchetypes.AmberMaxDelay) : 0f,
+                         holdPosition, aimAtRelease);
         }
 
         private void FireInternal(Vector3 from, Vector3 flatDirection, float speed,
@@ -312,16 +345,19 @@ namespace TaninSokuJigoku
                 Position = position, Velocity = direction * speed,
                 Damage = damage, Radius = radius, Life = rail ? 1.65f : 6f,
                 Kind = kind,
-                HoldRemaining = kind == HellShotKind.Warden ? holdSeconds : 0f,
-                HoldDuration = kind == HellShotKind.Warden ? holdSeconds : 0f,
-                AimOnRelease = kind == HellShotKind.Warden && aimOnRelease,
+                HoldRemaining = holdSeconds,
+                HoldDuration = holdSeconds,
+                AimOnRelease = (kind == HellShotKind.Warden ||
+                                kind == HellShotKind.Boss) && aimOnRelease,
                 IsCenterAmber = kind == HellShotKind.Warden && aimOnRelease,
+                IsAimedPurple = kind == HellShotKind.Boss && aimOnRelease,
                 TurnDegreesPerSecond = kind == HellShotKind.Boss ? degreesPerSecond : 0f,
                 RemainingTurnDegrees = kind == HellShotKind.Boss ? degreesToTurn : 0f
             };
             // No collider/mesh/light is used for projectile gameplay.
             // Visual size/shape changes cannot modify collision radius.
-            shot.View = visuals.Create(kind, transform, shot.IsCenterAmber);
+            shot.View = visuals.Create(kind, transform,
+                                       shot.IsCenterAmber || shot.IsAimedPurple);
             visuals.Place(shot.View, shot.Position, shot.Velocity, playerCamera,
                           shot.HoldDuration > 0f ? 0f : -1f,
                           shot.IsCenterAmber);
@@ -420,7 +456,7 @@ namespace TaninSokuJigoku
                         ? Mathf.Clamp01(1f - shot.HoldRemaining / shot.HoldDuration)
                         : -1f;
                     visuals.Place(shot.View, shot.Position, shot.Velocity, playerCamera,
-                                  charge, shot.IsCenterAmber,
+                                  charge, shot.IsCenterAmber || shot.IsAimedPurple,
                                   shot.ReleaseFlash /
                                   HellEnemyArchetypes.AmberReleaseFlashSeconds);
                 }
