@@ -46,6 +46,21 @@ namespace TaninSokuJigoku
         private Material beamMaterial;
         public int ActiveBossBeamCount => beams.Count;
         public enum HellShotKind { Orb, Rail, Warden, Boss, BossRail }
+        // Immutable snapshot of a REAL hit test, not a second collider.
+        // All distances are in horizontal world units, directly matching
+        // the predicates that called RecordPlayerHit.
+        public struct PlayerHitEvidence
+        {
+            public int Sequence;
+            public string Attack;
+            public float Distance;
+            public float AllowedRadius;
+            public float SideOffset;
+            public float Time;
+            public float RawDamage;
+        }
+        public PlayerHitEvidence LastPlayerHit { get; private set; }
+        public int PlayerHitCount { get; private set; }
         private readonly List<Shot> shots = new List<Shot>();
         private HellMapGenerator map;
         private HellPlayerHealth player;
@@ -90,12 +105,34 @@ namespace TaninSokuJigoku
 
         public void Initialize(HellMapGenerator world, HellPlayerHealth hp)
         {
+            LastPlayerHit = default;
+            PlayerHitCount = 0;
             map = world;
             player = hp;
             playerTransform = hp.transform;
             var motor = hp.GetComponent<HellPlayerMotor>();
             playerCamera = motor != null ? motor.View : Camera.main;
             if (visuals == null) visuals = new HellProjectileVisualFactory();
+        }
+
+        // Call ONLY after the real projectile/cannon geometric predicate
+        // succeeded; this changes neither the hit area nor actual damage.
+        private void RecordPlayerHit(string attack, Vector3 contactPosition,
+                                     float distance, float allowedRadius,
+                                     float rawDamage)
+        {
+            Vector3 sideways = contactPosition - playerTransform.position;
+            sideways.y = 0f;
+            LastPlayerHit = new PlayerHitEvidence
+            {
+                Sequence = ++PlayerHitCount,
+                Attack = attack,
+                Distance = distance,
+                AllowedRadius = allowedRadius,
+                SideOffset = Vector3.Dot(sideways, playerTransform.right),
+                Time = Time.unscaledTime,
+                RawDamage = rawDamage
+            };
         }
 
         /// <summary>
@@ -237,6 +274,10 @@ namespace TaninSokuJigoku
                         offset/directDistance,directDistance+.2f) <
                         directDistance-.06f)
                     continue;
+                Vector3 nearestOnBeam = beam.Origin + beam.Direction *
+                    Mathf.Clamp(along,0f,beam.Length);
+                RecordPlayerHit("BOSS_MAGIC_CANNON",nearestOnBeam,
+                                lateral.magnitude,hitRadius,beam.TickDamage);
                 player.TakeDamage(beam.TickDamage);
             }
         }
@@ -459,8 +500,14 @@ namespace TaninSokuJigoku
                         shot.Position = candidate;
                         Vector3 playerOffset = playerTransform.position - candidate;
                         playerOffset.y = 0;
-                        if (playerOffset.magnitude < HellWorldScale.PlayerColliderRadius + shot.Radius)
+                        float combinedRadius = HellWorldScale.PlayerColliderRadius +
+                                               shot.Radius;
+                        float centerDistance = playerOffset.magnitude;
+                        if (centerDistance < combinedRadius)
                         {
+                            RecordPlayerHit(shot.Kind.ToString().ToUpperInvariant(),
+                                            candidate,centerDistance,
+                                            combinedRadius,shot.Damage);
                             player.TakeDamage(shot.Damage);
                             remove = true;
                             break;
@@ -505,6 +552,8 @@ namespace TaninSokuJigoku
         public void ResetForRun(HellMapGenerator world)
         {
             Clear();
+            LastPlayerHit = default;
+            PlayerHitCount = 0;
             map = world;
         }
 
