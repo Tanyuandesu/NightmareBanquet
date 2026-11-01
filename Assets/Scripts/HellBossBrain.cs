@@ -40,7 +40,7 @@ namespace TaninSokuJigoku
         private int side;
         private float retreatTime, retreatRepath, retreatStuck;
         private float blinkCooldown, blinkFlash, burstCooldown;
-        private float cannonCooldown, cannonAimDistance;
+        private float cannonCooldown, cannonAimDistance, cannonFiringRemaining;
         private bool cannonUnlocked, chargingCannon;
         private Vector3 cannonDirection;
         private float cooldown, aimRemaining, aimMaximum, meleeRemaining, meleeMaximum;
@@ -72,6 +72,7 @@ namespace TaninSokuJigoku
         public float ShotFlash => shotFlash;
         public bool IsAiming => aimRemaining>0f;
         public bool IsChargingCannon => chargingCannon && aimRemaining>0f;
+        public bool IsFiringCannon => cannonFiringRemaining>0f;
         public bool CannonUnlocked => cannonUnlocked;
         public Vector3 CannonAimDirection => cannonDirection;
         public float CannonAimDistance => cannonAimDistance;
@@ -103,6 +104,7 @@ namespace TaninSokuJigoku
             projectiles=shots;createDecoy=decoy;rng=new System.Random(seed);
             firstHit=false;side=rng.Next(2)==0?-1:1;
             cannonCooldown=0f;
+            cannonFiringRemaining=0f;
             cannonAimDistance=0f;
             cannonUnlocked=chargingCannon=false;
             cannonDirection=Vector3.zero;
@@ -192,6 +194,7 @@ namespace TaninSokuJigoku
         {
             aimRemaining=meleeRemaining=swingTime=shotFlash=0f;
             chargingCannon=false;
+            cannonFiringRemaining=0f;
             retreatTime=0f;
             // The beam belongs to this Boss. Mark it for cleanup without
             // mutating the beam list during a damage/death callback.
@@ -227,10 +230,19 @@ namespace TaninSokuJigoku
             blinkCooldown=Mathf.Max(0f,blinkCooldown-dt);
             burstCooldown=Mathf.Max(0f,burstCooldown-dt);
             cannonCooldown=Mathf.Max(0f,cannonCooldown-dt);
+            cannonFiringRemaining=Mathf.Max(0f,cannonFiringRemaining-dt);
             swingTime=Mathf.Max(0f,swingTime-dt);
             strafeTime=Mathf.Max(0f,strafeTime-dt);
 
             perception.Observe();
+            // Keep the cannon attached to a stationary Boss through its
+            // full 1.8-second firing window. The rotating beam, not the
+            // Boss's feet or an instant teleport, chases the player.
+            if(cannonFiringRemaining>0f)
+            {
+                movement.Stop();
+                return;
+            }
             if(seekingFirstContact)
             {
                 if(perception.PlayerVisible) seekingFirstContact=false;
@@ -476,9 +488,22 @@ namespace TaninSokuJigoku
                 float curveAngle=sideSign*Mathf.Lerp(.68f,.98f,laneT);
                 float curveDuration=Mathf.Lerp(1.32f,1.55f,laneT);
                 float randomSpeed=.94f+Next()*.12f; // original ±6% variance
+                // The left and right wing's innermost shot (lane zero)
+                // suspends for 0.65s, then samples the player's CURRENT
+                // bearing ONCE. Its original outward curvature resumes
+                // after release. Other 3/5/7/9-shot fan lanes are unchanged.
+                bool aimedInner = lane == 0;
+                Vector3? holdAt = null;
+                if(aimedInner)
+                {
+                    Vector3 lateral = Vector3.Cross(Vector3.up,forward);
+                    holdAt = transform.position + forward*.72f +
+                             lateral*(sideSign*.28f);
+                }
                 projectiles.FireBossArc(transform.position,dir,
                     speed*randomSpeed*ProjectileFactor,damage,
-                    curveAngle,curveDuration);
+                    curveAngle,curveDuration,aimedInner,
+                    HellEnemyProjectileField.BossInnerArcHoldSeconds,holdAt);
             }
             shotFlash=.12f;
         }
@@ -561,9 +586,12 @@ namespace TaninSokuJigoku
             chargingCannon=false;
             if(projectiles==null||!Alive||playerHealth==null||
                playerHealth.IsDead)return;
-            // 1.8s sustained beam, damage every .26s while player overlaps.
-            // Both Boss count/difficulty and Dash guard affect survival.
+            // 1.8s sustained beam sweeps toward the current player position
+            // at at most 9 degrees/s, damage every .26s while overlapping.
+            // Both difficulty and Dash guard affect survival.
             projectiles.FireBossBeam(transform,cannonDirection,Damage(.18f));
+            cannonFiringRemaining=HellEnemyProjectileField.BossBeamDuration;
+            movement.Stop();
             shotFlash=.28f;
         }
 
