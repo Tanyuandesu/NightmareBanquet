@@ -164,10 +164,14 @@ namespace TaninSokuJigoku
             if(dash!=null)log.Append(" dash=").Append(dash.Charges);
             if(projectiles!=null)
                 log.Append(" purpleArcs=").Append(projectiles.ActiveBossArcCount)
+                   .Append(" purpleAimedHolding=").Append(projectiles.HeldBossInnerCount)
                    .Append(" amberHolding=").Append(projectiles.DelayedAmberCount)
                    .Append(" activeEnemyBullets=").Append(projectiles.ActiveCount)
-                   .Append(" activeCannon=").Append(projectiles.ActiveBossBeamCount);
-            if(run!=null && run.HasStarted && run.Profile.BossQuota>0)
+                   .Append(" activeCannon=").Append(projectiles.ActiveBossBeamCount)
+                   .Append(" cannonTrackingDegPerSec=")
+                   .Append(HellEnemyProjectileField.BossBeamTrackingDegreesPerSecond);
+            if((run!=null && run.HasStarted && run.Profile.BossQuota>0) ||
+               HellTrainingArena.IsActive)
             {
                 foreach(HellBossBrain boss in FindObjectsByType<HellBossBrain>(
                             FindObjectsSortMode.None))
@@ -177,7 +181,8 @@ namespace TaninSokuJigoku
                        .Append(" choices=").Append(boss.TacticalDecisions)
                        .Append(" retreat=").Append(boss.RetreatCount)
                        .Append(" cannonUnlocked=").Append(boss.CannonUnlocked)
-                       .Append(" cannonCharging=").Append(boss.IsChargingCannon);
+                       .Append(" cannonCharging=").Append(boss.IsChargingCannon)
+                       .Append(" cannonFiring=").Append(boss.IsFiringCannon);
                 }
             }
             HellTrainingArena arena = GetComponent<HellTrainingArena>();
