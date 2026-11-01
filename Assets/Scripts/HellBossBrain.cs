@@ -164,8 +164,11 @@ namespace TaninSokuJigoku
             }
             float d=Vector3.Distance(transform.position,player.position);
             float kick=.13f*(1f-d/24f);
-            if(kick>0)movement.Lunge(transform.position+
-                (transform.position-player.position),kick);
+            // The owner stays anchored while its 1.8-second column fires.
+            // Knockback would detach the beam's fixed pivot from the Boss.
+            if(kick>0 && cannonFiringRemaining<=0f)
+                movement.Lunge(transform.position+
+                    (transform.position-player.position),kick);
 
             // Trigger only when still alive, just like HTML hurtEnemy().
             if(!Alive)return;
