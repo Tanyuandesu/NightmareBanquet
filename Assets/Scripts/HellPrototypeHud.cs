@@ -34,6 +34,7 @@ namespace TaninSokuJigoku
         private const float ContactPulseDuration = .20f;
         private float leftContactPulse, rightContactPulse;
         private float lastEvidenceTimestamp = -1f;
+        private int lastEvidenceSequence;
         private float hitMarkerTime;
         private bool hitMarkerHeadshot;
 
@@ -84,10 +85,18 @@ namespace TaninSokuJigoku
             if (bullets != null)
             {
                 var hit = bullets.LastPlayerHit;
-                if (hit.Sequence > 0 && hit.Time > lastEvidenceTimestamp &&
+                // A volley can hit twice within one Unity frame, hence
+                // compare both the timestamp and the monotonic hit counter.
+                // When a new game resets the counter, its later timestamp
+                // still identifies a fresh event.
+                bool unseen = hit.Time > lastEvidenceTimestamp ||
+                              (hit.Time == lastEvidenceTimestamp &&
+                               hit.Sequence != lastEvidenceSequence);
+                if (hit.Sequence > 0 && unseen &&
                     Time.unscaledTime - hit.Time < .15f)
                 {
                     lastEvidenceTimestamp = hit.Time;
+                    lastEvidenceSequence = hit.Sequence;
                     if (hit.SideOffset < -.045f)
                         leftContactPulse = ContactPulseDuration;
                     else if (hit.SideOffset > .045f)
