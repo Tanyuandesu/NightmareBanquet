@@ -28,6 +28,12 @@ namespace TaninSokuJigoku
         private const float DamageFlashPeakAlpha = .34f;
         private const float GuardFlashPeakAlpha = .10f;
         private bool lastDamageGuarded;
+        // Two deliberately low-contrast left/right hit-radius references.
+        // They do not perform collision: the projectile system alone does.
+        private const float HitMarkerReferenceDepth = 4f;
+        private const float ContactPulseDuration = .20f;
+        private float leftContactPulse, rightContactPulse;
+        private float lastEvidenceTimestamp = -1f;
         private float hitMarkerTime;
         private bool hitMarkerHeadshot;
 
@@ -71,6 +77,64 @@ namespace TaninSokuJigoku
             lastDamageGuarded = guarded;
             // Visual feedback only: amount is already reduced by player health.
             damageFlash = guarded ? GuardFlashDuration : DamageFlashDuration;
+
+            // Read the exact preceding projectile/cannon geometric contact,
+            // if there is one. Left/right reflects incoming contact's
+            // player-local side, not the player's mouse aim or dodge input.
+            if (bullets != null)
+            {
+                var hit = bullets.LastPlayerHit;
+                if (hit.Sequence > 0 && hit.Time > lastEvidenceTimestamp &&
+                    Time.unscaledTime - hit.Time < .15f)
+                {
+                    lastEvidenceTimestamp = hit.Time;
+                    if (hit.SideOffset < -.045f)
+                        leftContactPulse = ContactPulseDuration;
+                    else if (hit.SideOffset > .045f)
+                        rightContactPulse = ContactPulseDuration;
+                    else
+                        leftContactPulse = rightContactPulse = ContactPulseDuration;
+                    return;
+                }
+            }
+            // For melee/contact damage no projectile claim is made; both
+            // points pulse faintly as a generic player-damage acknowledgment.
+            leftContactPulse = rightContactPulse = ContactPulseDuration*.60f;
+        }
+
+        private void DrawHitRadiusReferences()
+        {
+            if (health == null || health.IsDead) return;
+            // HUD is a reference cross-section at a documented 4-cell
+            // visual depth. First-person camera sits INSIDE the real
+            // 0.2-cell collision cylinder, so these are deliberately not
+            // claimed to be an exact world-space hitbox projection.
+            float focalPixels = Screen.width /
+                (2f*Mathf.Tan(HellWorldScale.HorizontalFovDegrees*
+                              .5f*Mathf.Deg2Rad));
+            float halfWidth = Mathf.Clamp(
+                HellWorldScale.PlayerColliderRadius*focalPixels/
+                HitMarkerReferenceDepth, 9f, Screen.width*.06f);
+            float scale = Mathf.Clamp(Screen.height/360f, .8f, 2.25f);
+            float y = Screen.height*.5f + 20f*scale;
+            float x = Screen.width*.5f;
+            float dotSize = 2.4f*scale;
+            DrawHitRadiusDot(x-halfWidth,y,dotSize,leftContactPulse);
+            DrawHitRadiusDot(x+halfWidth,y,dotSize,rightContactPulse);
+        }
+
+        private void DrawHitRadiusDot(float x,float y,float size,float pulse)
+        {
+            // A tiny warm-grey pinpoint in normal play; brief red when the
+            // REAL projectile hit was proven. No large intrusive markers.
+            float intensity = Mathf.Clamp01(pulse/ContactPulseDuration);
+            Color previous = GUI.color;
+            GUI.color = lastDamageGuarded && intensity>0f
+                ? new Color(.47f,.84f,.87f,.24f+.61f*intensity)
+                : new Color(.84f,.55f,.56f,.26f+.56f*intensity);
+            GUI.DrawTexture(new Rect(x-size*.5f,y-size*.5f,size,size),
+                            Texture2D.whiteTexture);
+            GUI.color = previous;
         }
 
         // HTML v7.4 #resourceBars2: right:20px, bottom:82px, two
@@ -133,6 +197,8 @@ namespace TaninSokuJigoku
             damageFlash = HellGameFlow.IsPlaying
                 ? Mathf.Max(0f, damageFlash - Time.unscaledDeltaTime) : 0f;
             hitMarkerTime = Mathf.Max(0f, hitMarkerTime - Time.deltaTime);
+            leftContactPulse = Mathf.Max(0f,leftContactPulse-Time.unscaledDeltaTime);
+            rightContactPulse = Mathf.Max(0f,rightContactPulse-Time.unscaledDeltaTime);
         }
 
         private void OnGUI()
@@ -392,6 +458,10 @@ namespace TaninSokuJigoku
                                 Texture2D.whiteTexture);
                 GUI.color = before;
             }
+            // Draw after the damage-tint overlay, above it, but beneath
+            // crosshair/menus. No collision, aim or input is modified.
+            if (!isDead()) DrawHitRadiusReferences();
+
             if (run != null && run.IsFinished)
             {
                 GUI.color = new Color(.045f, .015f, .02f, .94f);
