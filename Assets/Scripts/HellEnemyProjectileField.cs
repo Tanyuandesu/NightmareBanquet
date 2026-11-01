@@ -75,6 +75,18 @@ namespace TaninSokuJigoku
                 return count;
             }
         }
+        // Should read exactly 2 immediately after a purple-wing volley.
+        public int HeldBossInnerCount
+        {
+            get
+            {
+                int count = 0;
+                foreach (Shot shot in shots)
+                    if (shot.IsAimedPurple && shot.HoldRemaining > 0f)
+                        count++;
+                return count;
+            }
+        }
 
         public void Initialize(HellMapGenerator world, HellPlayerHealth hp)
         {
