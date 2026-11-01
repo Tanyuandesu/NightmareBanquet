@@ -48,6 +48,7 @@ namespace TaninSokuJigoku
         private readonly Material railHalo;
         private readonly Material railCore;
         private readonly Material bossGlow;
+        private readonly Material bossAimGlow;
         private readonly Material bossRailHalo;
         private readonly Material bossRailCore;
         private bool disposed;
@@ -79,6 +80,10 @@ namespace TaninSokuJigoku
             bossGlow = CreateMaterial("Boss violet energy",
                 MakeOrbTexture("Boss purple orb", new Color(.36f,.02f,.50f),
                     new Color(.74f,.19f,1f),new Color(.98f,.82f,1f)));
+            bossAimGlow = CreateMaterial("Boss inner arc delayed aim marker",
+                MakeOrbTexture("Boss aiming violet-white charge",
+                    new Color(.48f,.04f,.69f),new Color(.93f,.49f,1f),
+                    new Color(1f,.98f,1f)));
             bossRailHalo = CreateMaterial("Boss violet rail halo",
                 MakeBeamTexture("Boss purple rail halo", new Color(.39f,.01f,.60f),
                     new Color(.76f,.23f,1f),false));
@@ -113,9 +118,14 @@ namespace TaninSokuJigoku
                         ? bossGlow : cyanGlow;
                 visual.Halo = AddLayer(root.transform, "Soft radial halo", mat);
                 visual.Core = AddLayer(root.transform, "Luminous core", mat);
-                if(kind == HellEnemyProjectileField.HellShotKind.Warden && centerAmber)
+                if(centerAmber && (kind == HellEnemyProjectileField.HellShotKind.Warden ||
+                                   kind == HellEnemyProjectileField.HellShotKind.Boss))
                     visual.AimMarker = AddLayer(root.transform,
-                        "Held center orb bright aiming marker", amberAimGlow);
+                        kind == HellEnemyProjectileField.HellShotKind.Boss
+                            ? "Boss inner wing release-aim marker"
+                            : "Held center orb bright aiming marker",
+                        kind == HellEnemyProjectileField.HellShotKind.Boss
+                            ? bossAimGlow : amberAimGlow);
                 if (kind == HellEnemyProjectileField.HellShotKind.Boss)
                 {
                     // Violet path trail follows only Boss ultimate bullets.
@@ -187,9 +197,11 @@ namespace TaninSokuJigoku
                 float pulse = 1f + Mathf.Sin(Time.time * (heavy ? 9f : 13f)) * .045f;
                 float haloSize = (heavy ? .42f : .33f) * pulse;
                 float coreSize = heavy ? .205f : .165f;
-                if (visual.Kind == HellEnemyProjectileField.HellShotKind.Warden)
+                if (visual.Kind == HellEnemyProjectileField.HellShotKind.Warden ||
+                    visual.AimMarker != null)
                 {
-                    // Stationary volley visually charges before it launches.
+                    // Yellow center and selected violet inner arcs visibly
+                    // charge before their one-time release-time correction.
                     // All animation is cosmetic: neither projectile radius
                     // nor collision timing change.
                     float charge = amberHoldProgress >= 0f
