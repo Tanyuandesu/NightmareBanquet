@@ -24,6 +24,15 @@ The previous oversized 3D block-built humanoid was removed. `HellRusherVisual.cs
 - Compare the same seed at 16:9 to the original HTML prototype. Rectangles/colors and nominal projection are directly ported; subtle perspective and near-camera clamp differences between a 2D software renderer and Unity's 3D camera still require an Editor visual check.
 - Only `HellRusherVisual.cs` was changed for this visual revision.
 
+## Boss upgrade: aimed inner purple arcs and slow magic-cannon tracking
+
+- **Purple ultimate:** only the **innermost shot on each wing** (exactly two per fan) pauses for **0.65 seconds**, glows with a violet-white charge marker, then adjusts its direction **once** toward the player's position at release. Both continue on their original outward-curving trajectories; other bullets and their damage/speed are unchanged.
+- **Magic Cannon:** the **1.25-second aiming warning remains fixed**. During its **1.8-second** active beam, the column slowly turns toward the player at **up to 9°/second** (at most about **16.2°** total). Its visible beam and hit volume re-clip against walls every frame; the Boss holds position while firing. Damage cadence, hit radius, and cannon cooldown remain unchanged.
+- **F10:** `purpleAimedHolding=2` immediately after the fan, `cannonTrackingDegPerSec=9`, `cannonFiring=True` while the beam is active. Also available in the four-room Training mode (press **5** to spawn a Boss).
+- **Test procedure:** [docs/BOSS_INNER_ARC_AIM_AND_CANNON_SWEEP.md](docs/BOSS_INNER_ARC_AIM_AND_CANNON_SWEEP.md). Static source checks passed; Unity Editor compilation and Play Mode validation remain pending.
+
+---
+
 ## Four-room Training Mode (Unity)
 
 The title now offers **TRAINING** as a separate mode from the old **TEST** diagnostics range. Pick Easy/Normal/Hard first, then select TRAINING: the fixed **36×36 four-room ring** is always the same connected layout, while the regular campaign keeps its procedural school maps. No formal wave timer, quotas or automatic victory.
