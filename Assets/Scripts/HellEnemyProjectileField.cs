@@ -226,8 +226,18 @@ namespace TaninSokuJigoku
                 Vector3 lateral = offset - beam.Direction *
                                   Mathf.Clamp(along,0f,beam.Length);
                 float hitRadius = BossBeamRadius + HellWorldScale.PlayerColliderRadius;
-                if (lateral.sqrMagnitude <= hitRadius*hitRadius)
-                    player.TakeDamage(beam.TickDamage);
+                if (lateral.sqrMagnitude > hitRadius*hitRadius) continue;
+                // Also verify the player's actual position is not behind
+                // a nearby wall corner. A thick cylinder may reach sideways
+                // beyond the clipped centerline, but cannot deal damage
+                // through opaque geometry.
+                float directDistance = offset.magnitude;
+                if (directDistance > .01f &&
+                    map.WallRayDistance(beam.Origin,
+                        offset/directDistance,directDistance+.2f) <
+                        directDistance-.06f)
+                    continue;
+                player.TakeDamage(beam.TickDamage);
             }
         }
 
