@@ -258,18 +258,21 @@ namespace TaninSokuJigoku
 
         private void DrawResults()
         {
-            Fill(new Rect(165,32,310,302),new Color(.018f,.019f,.025f,.94f));
-            Fill(new Rect(165,32,310,3),new Color(.72f,.15f,.22f));
+            // Separate the session label from the outcome at the 640x360
+            // reference size; TRAINING CONSUMED cannot fit a single heading.
+            Fill(new Rect(130,22,380,316),new Color(.018f,.019f,.025f,.94f));
+            Fill(new Rect(130,22,380,3),new Color(.72f,.15f,.22f));
             GUI.color=Color.white;
             bool win=run!=null && run.Won;
-            GUI.Label(new Rect(186,48,277,49),
-                      trainingSession?"TRAINING CONSUMED" :
-                      debugSession?"TEST CONSUMED":(win?"ALL QUIET":"CONSUMED"),heading);
-            GUI.Label(new Rect(186,102,268,24),
+            GUI.Label(new Rect(152,38,336,18),
+                      trainingSession?"TRAINING":debugSession?"TEST RANGE":"RUN RESULTS",caption);
+            GUI.Label(new Rect(152,60,336,44),
+                      !trainingSession && !debugSession && win?"ALL QUIET":"CONSUMED",result);
+            GUI.Label(new Rect(152,110,336,24),
                 trainingSession ? "FOUR-ROOM SURVIVAL" :
                 debugSession ? "DIAGNOSTIC RANGE" :
                 run!=null ? (run.Profile.Name+"  ·  GRADE "+run.Grade) : "",subtitle);
-            GUI.Label(new Rect(186,137,280,73),
+            GUI.Label(new Rect(152,146,336,64),
                 trainingSession ? "1-5 SUMMON REAL ENEMIES\nNO WAVE LIMIT OR FORMAL SCORE." :
                 debugSession ? "F4 / F5 / F6 TEST SESSION\nNO FORMAL SCORE IS RECORDED." :
                 run!=null
@@ -277,15 +280,18 @@ namespace TaninSokuJigoku
                       "\nSCORE   "+run.Score+
                       "\nHEADSHOTS   "+run.Headshots
                     : "",body);
-            if (MenuButton(new Rect(186,225,268,35),"RETRY / NEW SEED",true))
+            if (MenuButton(new Rect(152,222,336,35),
+                           trainingSession?"RETRY TRAINING":"RETRY / NEW SEED",true))
             {
                 if(trainingSession) bootstrap.StartTrainingMode(bootstrap.TrainingDifficulty);
                 else if(debugSession) bootstrap.StartTestRange();
                 else bootstrap.StartMenuRun(run.Profile.Difficulty);
             }
-            if (MenuButton(new Rect(186,270,268,34),"RETURN TO TITLE",false))
+            if (MenuButton(new Rect(152,266,336,34),"RETURN TO TITLE",false))
                 bootstrap.ReturnToTitle();
-            GUI.Label(new Rect(186,314,270,18),"R NEW SEED  ·  T SAME SEED",footer);
+            GUI.Label(new Rect(152,310,336,18),
+                      trainingSession?"R / T RETRY  ·  FIXED FOUR-ROOM MAP":
+                                      "R NEW SEED  ·  T SAME SEED",footer);
         }
 
         private bool MenuButton(Rect r,string text,bool primary)
@@ -339,7 +345,11 @@ namespace TaninSokuJigoku
             action.active.textColor=Color.white;
             action.focused.textColor=Color.white;
             footer=new GUIStyle(caption){fontSize=9};
-            result=new GUIStyle(subtitle){fontSize=20};
+            result=new GUIStyle(heading)
+            {
+                fontSize=30,wordWrap=false,clipping=TextClipping.Clip,
+                padding=new RectOffset(0,0,0,0)
+            };
         }
 
         private static void Fill(Rect bounds,Color color)

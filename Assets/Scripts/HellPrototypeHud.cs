@@ -23,6 +23,10 @@ namespace TaninSokuJigoku
         private HellTrainingArena training;
         private HellMiniMap miniMap;
         private float damageFlash;
+        private const float DamageFlashDuration = .38f;
+        private const float GuardFlashDuration = .18f;
+        private const float DamageFlashPeakAlpha = .34f;
+        private const float GuardFlashPeakAlpha = .10f;
         private bool lastDamageGuarded;
         private float hitMarkerTime;
         private bool hitMarkerHeadshot;
@@ -65,7 +69,8 @@ namespace TaninSokuJigoku
         private void OnDamage(float amount, bool guarded)
         {
             lastDamageGuarded = guarded;
-            damageFlash = guarded ? .10f : .24f;
+            // Visual feedback only: amount is already reduced by player health.
+            damageFlash = guarded ? GuardFlashDuration : DamageFlashDuration;
         }
 
         // HTML v7.4 #resourceBars2: right:20px, bottom:82px, two
@@ -124,7 +129,9 @@ namespace TaninSokuJigoku
 
         private void Update()
         {
-            damageFlash = Mathf.Max(0f, damageFlash - Time.deltaTime);
+            // Do not leave a frozen flash waiting behind results/pause menus.
+            damageFlash = HellGameFlow.IsPlaying
+                ? Mathf.Max(0f, damageFlash - Time.unscaledDeltaTime) : 0f;
             hitMarkerTime = Mathf.Max(0f, hitMarkerTime - Time.deltaTime);
         }
 
@@ -373,11 +380,14 @@ namespace TaninSokuJigoku
 
             if (damageFlash > 0 && !isDead())
             {
+                float duration = lastDamageGuarded ? GuardFlashDuration : DamageFlashDuration;
+                float peakAlpha = lastDamageGuarded ? GuardFlashPeakAlpha : DamageFlashPeakAlpha;
+                float fade = Mathf.Clamp01(damageFlash / duration);
                 GUI.color = new Color(
-                    lastDamageGuarded ? .23f : .54f,
-                    lastDamageGuarded ? .68f : .09f,
-                    lastDamageGuarded ? .78f : .12f,
-                    Mathf.Clamp01(damageFlash * .38f));
+                    lastDamageGuarded ? .23f : .90f,
+                    lastDamageGuarded ? .68f : .025f,
+                    lastDamageGuarded ? .78f : .045f,
+                    peakAlpha * fade);
                 GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height),
                                 Texture2D.whiteTexture);
                 GUI.color = before;
