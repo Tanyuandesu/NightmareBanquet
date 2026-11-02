@@ -27,6 +27,8 @@ namespace TaninSokuJigoku
     public sealed class HellWeaponController : MonoBehaviour
     {
         private HellPlayerMotor motor;
+        private HellPlayerHealth playerHealth;
+        private float closeHealRadius = HellCloseRangeLifesteal.EasyRadius;
         private HellMapGenerator map;
         private HellShotRandom random;
         private float lastRevolver = -1000f;
@@ -42,6 +44,9 @@ namespace TaninSokuJigoku
         public void Configure(HellRunProfile profile)
         {
             shellRechargeSeconds = profile.ShellTime;
+            closeHealRadius = profile.Difficulty == HellRunDifficulty.Easy
+                ? HellCloseRangeLifesteal.EasyRadius
+                : HellCloseRangeLifesteal.NormalHardRadius;
         }
 
         public HellWeaponKind SelectedWeapon { get; private set; }
@@ -51,6 +56,9 @@ namespace TaninSokuJigoku
             ? 1f : Mathf.Clamp01(shellRecharge / shellRechargeSeconds);
         public float ShellSecondsRemaining => shells == ShellCapacity
             ? 0f : Mathf.Max(0f, shellRechargeSeconds - shellRecharge);
+
+        // Actual HP recovered from close-range damage, excluding overheal.
+        public float CloseLifestealTotal { get; private set; }
 
         public int ShotCount { get; private set; }
         // As in HTML, each landed shotgun PELLET counts as a hit, but each
@@ -66,6 +74,8 @@ namespace TaninSokuJigoku
         public void Initialize(HellPlayerMotor playerMotor, HellMapGenerator world)
         {
             motor = playerMotor;
+            playerHealth = playerMotor != null
+                ? playerMotor.GetComponent<HellPlayerHealth>() : null;
             ResetForRun(world);
         }
 
@@ -79,6 +89,7 @@ namespace TaninSokuJigoku
             shellRecharge = 0f;
             SelectedWeapon = HellWeaponKind.Revolver;
             ShotCount = HitCount = ManualShots = HeldShots = 0;
+            CloseLifestealTotal = 0f;
             LastShot = default;
             lockedLastFrame = false;
             suppressedUntilRelease = Mouse.current != null && Mouse.current.leftButton.isPressed;
@@ -278,13 +289,17 @@ namespace TaninSokuJigoku
             HellHitbox hitbox = hit.collider.GetComponent<HellHitbox>();
             if (hitbox == null) return;
 
+            // Snapshot HP before headshot/pellet damage is applied.
+            // Real HP loss excludes overkill and previously dead targets.
+            HellEnemyHealth enemy = hit.collider.GetComponentInParent<HellEnemyHealth>();
+            float enemyHpBefore = enemy != null ? enemy.Hp : 0f;
+
             float applied = baseDamage;
             if (shotgun)
             {
                 // HTML falloff: clamp(1-realDistance/24, .42, 1).
                 // Use the enemy CENTER (planar), not a head/body contact point.
                 Transform root = hit.collider.transform;
-                HellEnemyHealth enemy = hit.collider.GetComponentInParent<HellEnemyHealth>();
                 HellPracticeTarget dummy =
                     enemy == null ? hit.collider.GetComponentInParent<HellPracticeTarget>() : null;
                 if (enemy != null) root = enemy.transform;
@@ -295,6 +310,22 @@ namespace TaninSokuJigoku
             }
 
             if (!hitbox.ApplyShot(applied, hit.point, out float damage)) return;
+
+            if (enemy != null && enemyHpBefore > enemy.Hp &&
+                playerHealth != null && !playerHealth.IsDead)
+            {
+                Vector3 separation = enemy.transform.position - motor.transform.position;
+                separation.y = 0f;
+                float healing = HellCloseRangeLifesteal.Calculate(
+                    enemyHpBefore - enemy.Hp, enemy.MaxHp,
+                    separation.magnitude, closeHealRadius);
+                if (healing > 0f)
+                {
+                    float playerHpBefore = playerHealth.CurrentHp;
+                    playerHealth.Heal(healing);
+                    CloseLifestealTotal += playerHealth.CurrentHp - playerHpBefore;
+                }
+            }
             HitCount++;
             result.PelletsHit++;
             result.HitTarget = true;

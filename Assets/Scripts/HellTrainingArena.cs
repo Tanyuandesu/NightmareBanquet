@@ -237,12 +237,8 @@ namespace TaninSokuJigoku
         {
             if(!Active || actor == null)return;
             kills++;
-            // Training matches the same close-kill health reward as a full run.
-            float radius = profile.Difficulty == HellRunDifficulty.Easy ? 3f : 2.7f;
-            if(actor.Root != null && player != null && playerHealth != null &&
-               Vector3.Distance(actor.Root.transform.position,
-                                player.transform.position) <= radius)
-                playerHealth.Heal(profile.Heal);
+            // No kill-based healing: TRAINING and formal runs both
+            // use HellWeaponController's close-range damage lifesteal.
         }
 
         private void OnGUI()

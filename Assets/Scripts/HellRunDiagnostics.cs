@@ -160,7 +160,9 @@ namespace TaninSokuJigoku
             if(hp!=null)log.Append(" HP=").Append(hp.CurrentHp.ToString("F0"))
                 .Append('/').Append(hp.MaxHp.ToString("F0"));
             if(weapon!=null)log.Append(" shells=").Append(weapon.Shells)
-                .Append('/').Append(weapon.ShellCapacity);
+                .Append('/').Append(weapon.ShellCapacity)
+                .Append(" lifestealFullBar=").Append(HellCloseRangeLifesteal.HealPerFullBar.ToString("F0"))
+                .Append(" lifestealActual=").Append(weapon.CloseLifestealTotal.ToString("F1"));
             if(dash!=null)log.Append(" dash=").Append(dash.Charges);
             if(projectiles!=null)
             {
