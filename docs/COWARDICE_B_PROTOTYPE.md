@@ -14,6 +14,14 @@ HP-threshold retreat / blink / cannon behaviors.
   blast from being treated as 12 panic rolls.
 - First crossing 35% maximum HP: 35% base chance; this is evaluated once.
   If damage and low HP occur together, combine probabilities in one roll.
+- Retreat speed: `HellCowardice.RetreatSpeedMultiplier = 1.85f` times
+  each enemy's difficulty/Pressure-adjusted basic movement speed (previously
+  1.10x). The four types retain exactly their original speed ratios.
+  At default F3 enemy speed 1.0 and Hard Pressure 0, the unweighted
+  four-type average is ~2.60 cells/s: Rusher 3.84, Shooter 2.49,
+  Prefect 2.17, Warden 1.90. Hard Pressure 100 raises these by 16%
+  (~3.02 cells/s average). Player walk remains 3.8 cells/s.
+  These are requested NavMesh speeds, not guaranteed actual displacements.
 - Retreat duration: 2.5-4.5 seconds, or 5-8 on the critical HP trigger.
 - Once a retreat starts, wait for its end plus 8 seconds before another.
 - Seek a reachable location roughly 4-8 world units away and at least

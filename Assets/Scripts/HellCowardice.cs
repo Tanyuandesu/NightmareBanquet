@@ -14,6 +14,11 @@ namespace TaninSokuJigoku
         // Flip to false for the exact pre-B combat and movement behavior.
         public static bool Enabled = true;
 
+        // Calibrated for the arithmetic mean of four ordinary enemy types:
+        // Hard at Pressure=0 and default F3 speed: ~2.60 cells/second.
+        // Preserve all original per-type movement-speed ratios.
+        public const float RetreatSpeedMultiplier = 1.85f;
+
         private const float AttackPanicChance = .03f;
         private const float DamagePanicChance = .08f;
         private const float CriticalPanicChance = .35f;
@@ -104,7 +109,7 @@ namespace TaninSokuJigoku
                 movement.Stop();
                 return true;
             }
-            if (!movement.Retreat(fleeDestination, baseSpeed * 1.1f))
+            if (!movement.Retreat(fleeDestination, baseSpeed * RetreatSpeedMultiplier))
             {
                 // No viable sidestep in a one-cell bottleneck: stay in the
                 // fight instead of getting stuck in a retreat-only state.

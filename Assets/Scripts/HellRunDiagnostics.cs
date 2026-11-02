@@ -214,6 +214,7 @@ namespace TaninSokuJigoku
                    .Append(" pending=").Append(run.Pending)
                    .Append(" alive=").Append(run.AliveCount)
                    .Append(" cowardEnabled=").Append(HellCowardice.Enabled)
+                   .Append(" cowardSpeedX=").Append(HellCowardice.RetreatSpeedMultiplier.ToString("F2"))
                    .Append(" cowardFleeing=").Append(run.FleeingCount)
                    .Append(" planned=").Append(run.Total)
                    .Append(" boss=").Append(run.BossesRemaining)
