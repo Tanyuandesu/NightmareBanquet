@@ -20,6 +20,7 @@ namespace TaninSokuJigoku
         private HellEnemyPerception perception;
         private HellEnemyMovement movement;
         private HellRusherCombat combat;
+        private HellCowardice cowardice;
         private HellRusherVisual visual;
         private HellPlayerHealth playerHealth;
         private Transform player;
@@ -40,6 +41,7 @@ namespace TaninSokuJigoku
         }
 
         public bool Alive => health != null && health.Alive;
+        public bool Fleeing => cowardice != null && cowardice.Fleeing;
         public bool Awake => perception != null && perception.AwakeToPlayer;
         public float Hp => health == null ? 0 : health.Hp;
         public float MaxHp => health == null ? 1 : health.MaxHp;
@@ -66,6 +68,8 @@ namespace TaninSokuJigoku
             movement.Initialize(map, navigation, seed);
             combat = GetComponent<HellRusherCombat>();
             combat.Initialize(perception, movement, hp, player, seed ^ 0x6A9E31F);
+            cowardice = new HellCowardice(transform, player, health, perception,
+                                          movement, navigation, seed);
             visual = gameObject.AddComponent<HellRusherVisual>();
             visual.Initialize(health, combat, player);
 
@@ -96,6 +100,7 @@ namespace TaninSokuJigoku
                 float kick = .13f * (1f - delta.magnitude / 24f);
                 if (kick > 0) movement.Lunge(transform.position + delta, kick);
             }
+            cowardice?.OnDamaged();
         }
 
         private void OnDied()
@@ -122,7 +127,9 @@ namespace TaninSokuJigoku
             perception.Observe();
             float distance = perception.DistanceToPlayer;
             bool wasWinding = combat.WindingUp;
+            bool wasSwinging = combat.Swinging;
             combat.Tick(dt, distance);
+            if (!wasSwinging && combat.Swinging) cowardice?.OnAttacked();
             if (wasWinding || combat.WindingUp)
             {
                 movement.Stop();
@@ -131,6 +138,7 @@ namespace TaninSokuJigoku
 
             float speed = HellEnemyTuning.RusherBaseSpeed *
                 profile.MovementFactor(pressure != null ? pressure() : 0f);
+            if (cowardice != null && cowardice.Tick(speed)) return;
             bool rage = profile.PressureEnabled && Hp < MaxHp * .5f;
             if (perception.Pursuing)
             {

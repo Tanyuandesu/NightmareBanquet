@@ -122,6 +122,20 @@ namespace TaninSokuJigoku
             }
         }
         public int Remaining => AliveCount + pending.Count;
+        // Read-only counter for testing the opt-in cowardice experiment.
+        public int FleeingCount
+        {
+            get
+            {
+                int count = 0;
+                foreach (Combatant actor in enemies)
+                    if (actor.Alive &&
+                        ((actor.Rusher != null && actor.Rusher.Fleeing) ||
+                         (actor.Ranged != null && actor.Ranged.Fleeing)))
+                        count++;
+                return count;
+            }
+        }
         public int DecoysCreated { get; private set; }
         public int BossesRemaining
         {

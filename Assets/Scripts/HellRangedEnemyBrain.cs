@@ -21,6 +21,7 @@ namespace TaninSokuJigoku
         private HellEnemyPerception perception;
         private HellEnemyMovement movement;
         private HellRangedEnemyCombat combat;
+        private HellCowardice cowardice;
         private HellEnemyPixelVisual visual;
         private HellPlayerHealth playerHp;
         private Transform player;
@@ -43,6 +44,7 @@ namespace TaninSokuJigoku
 
         public HellEnemyKind Kind => kind;
         public bool Alive => health != null && health.Alive;
+        public bool Fleeing => cowardice != null && cowardice.Fleeing;
         public bool AwakeToPlayer => perception != null && perception.AwakeToPlayer;
         public float Hp => health == null ? 0 : health.Hp;
         public float MaxHp => health == null ? 1 : health.MaxHp;
@@ -69,6 +71,8 @@ namespace TaninSokuJigoku
             combat = GetComponent<HellRangedEnemyCombat>();
             combat.Initialize(kind, perception, movement, projectiles, playerHealth,
                               player, map, seed ^ 0x4531A9B);
+            cowardice = new HellCowardice(transform, player, health, perception,
+                                          movement, nav, seed);
             visual = gameObject.AddComponent<HellEnemyPixelVisual>();
             visual.Initialize(kind, health, combat, player, map);
 
@@ -100,6 +104,7 @@ namespace TaninSokuJigoku
                 float knockback = .13f * (1f - delta.magnitude / 24f);
                 if (knockback > 0) movement.Lunge(transform.position + delta, knockback);
             }
+            cowardice?.OnDamaged();
         }
 
         private void OnDied()
@@ -126,7 +131,10 @@ namespace TaninSokuJigoku
             perception.Observe();
             float distance = perception.DistanceToPlayer;
             bool charging = combat.BlocksMovement;
+            bool wasAttacking = combat.ShotFlash > 0f || combat.IsSwinging;
             combat.Tick(dt, distance);
+            if (!wasAttacking && (combat.ShotFlash > 0f || combat.IsSwinging))
+                cowardice?.OnAttacked();
             if (charging || combat.BlocksMovement)
             {
                 movement.Stop();
@@ -136,6 +144,7 @@ namespace TaninSokuJigoku
             float easySpeed = HellEnemyArchetypes.Speed(kind);
             float currentPressure = pressure != null ? pressure() : 0f;
             float speed = easySpeed / 1.18f * profile.MovementFactor(currentPressure);
+            if (cowardice != null && cowardice.Tick(speed)) return;
             if (!perception.Pursuing)
             {
                 strafe = 0;

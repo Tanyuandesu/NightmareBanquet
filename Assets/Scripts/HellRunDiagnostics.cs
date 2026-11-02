@@ -213,6 +213,8 @@ namespace TaninSokuJigoku
                    .Append(" spawned=").Append(run.Spawned)
                    .Append(" pending=").Append(run.Pending)
                    .Append(" alive=").Append(run.AliveCount)
+                   .Append(" cowardEnabled=").Append(HellCowardice.Enabled)
+                   .Append(" cowardFleeing=").Append(run.FleeingCount)
                    .Append(" planned=").Append(run.Total)
                    .Append(" boss=").Append(run.BossesRemaining)
                    .Append(" bossAlive=").Append(run.BossesAlive)
