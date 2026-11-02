@@ -40,7 +40,14 @@ namespace TaninSokuJigoku
         private HellRusherCombat rusher;
         private HellRangedEnemyCombat ranged;
         private HeldWeapon held;
+        // Visual-only yaw: never rotate the gameplay root / NavMeshAgent.
+        private const float TurnDegreesPerSecond = 480f;
+        private const float DirectionHysteresisDegrees = 6f;
         private Vector3 lastFacing = Vector3.forward;
+        private Vector3 previousWorldPosition;
+        private bool hasWorldPositionSample;
+        private bool hasFacingSample;
+        private int lastDirection = -1;
         private int lastBodyRow = -1, lastBodyCol = -1;
         private int lastWeaponRow = -1, lastWeaponCol = -1;
         private bool ready;
@@ -156,34 +163,94 @@ namespace TaninSokuJigoku
             };
         }
 
-        private int DirectionFacingCamera()
+        private bool IsAttackLocked()
+        {
+            return rusher != null && (rusher.WindingUp || rusher.Swinging) ||
+                   ranged != null && (ranged.IsAiming || ranged.IsMeleeWarning ||
+                                       ranged.IsSwinging);
+        }
+
+        private Vector3 SamplePlanarMotion()
+        {
+            Vector3 position = transform.position;
+            Vector3 delta = hasWorldPositionSample
+                ? position - previousWorldPosition : Vector3.zero;
+            previousWorldPosition = position;
+            hasWorldPositionSample = true;
+            delta.y = 0f;
+
+            // Agent.Move-based strafes and retreats may not publish an
+            // accurate agent.velocity. Actual displacement takes priority.
+            // Ignore teleport/blink-sized position changes.
+            if (delta.sqrMagnitude > .00000625f && delta.sqrMagnitude < .36f)
+                return delta;
+
+            if (navAgent != null && navAgent.enabled && navAgent.isOnNavMesh)
+            {
+                Vector3 velocity = navAgent.velocity;
+                velocity.y = 0f;
+                if (velocity.sqrMagnitude > .015f) return velocity;
+            }
+            return Vector3.zero;
+        }
+
+        private int DirectionFacingCamera(Vector3 motion)
         {
             Vector3 towardCamera = view != null
                 ? view.transform.position - transform.position
                 : player != null ? player.position - transform.position : Vector3.back;
-            towardCamera.y = 0;
+            towardCamera.y = 0f;
             if (towardCamera.sqrMagnitude < .001f) towardCamera = Vector3.back;
             towardCamera.Normalize();
             Vector3 screenRight = Vector3.Cross(towardCamera, Vector3.up);
             screenRight.Normalize();
 
-            // When pursuing/attacking face the player; when wandering face
-            // actual travel direction. NavMeshAgent.updateRotation is disabled.
-            Vector3 facing = lastFacing;
-            bool attacking = rusher != null && (rusher.WindingUp || rusher.Swinging)
-                || ranged != null && (ranged.IsAiming || ranged.IsMeleeWarning ||
-                                      ranged.IsSwinging || ranged.ShotFlash > 0f);
-            if ((attacking || perception != null && perception.Pursuing) && player != null)
-                facing = player.position - transform.position;
-            else if (navAgent != null && navAgent.velocity.sqrMagnitude > .01f)
-                facing = navAgent.velocity;
+            // A plain Walk cycle cannot depict strafing or backpedaling.
+            // Therefore travel direction wins whenever the actor moves.
+            // During a committed attack (or while stationary and watching
+            // the player) the body can face the player again.
+            Vector3 desired = lastFacing;
+            bool attackLocked = IsAttackLocked();
+            if (!attackLocked && motion.sqrMagnitude > .00000625f)
+                desired = motion;
+            else if (player != null && (attackLocked ||
+                    perception != null && perception.Pursuing &&
+                    perception.PlayerVisible))
+                desired = player.position - transform.position;
 
-            facing.y = 0f;
-            if (facing.sqrMagnitude > .0001f) lastFacing = facing.normalized;
+            desired.y = 0f;
+            if (desired.sqrMagnitude > .0001f)
+            {
+                desired.Normalize();
+                if (!hasFacingSample)
+                {
+                    lastFacing = desired;
+                    hasFacingSample = true;
+                }
+                else if (Time.deltaTime > 0f)
+                {
+                    lastFacing = Vector3.RotateTowards(
+                        lastFacing, desired,
+                        TurnDegreesPerSecond * Mathf.Deg2Rad * Time.deltaTime,
+                        0f).normalized;
+                }
+            }
+
             float angle = Mathf.Atan2(
                 Vector3.Dot(lastFacing, screenRight),
                 Vector3.Dot(lastFacing, towardCamera)) * Mathf.Rad2Deg;
-            return (Mathf.RoundToInt(angle / 45f) + 8) % 8;
+            int nearest = (Mathf.RoundToInt(angle / 45f) + 8) % 8;
+            if (lastDirection >= 0 && nearest != lastDirection)
+            {
+                // A 6-degree dead zone prevents 8-direction flicker at
+                // boundaries during tiny navigation/pathfinding corrections.
+                float currentCenter = lastDirection * 45f;
+                if (Mathf.Abs(Mathf.DeltaAngle(currentCenter, angle)) <
+                    22.5f + DirectionHysteresisDegrees)
+                    return lastDirection;
+            }
+            lastDirection = nearest;
+            return nearest;
         }
 
         private void LateUpdate()
@@ -194,9 +261,9 @@ namespace TaninSokuJigoku
             if (towards.sqrMagnitude > .0001f)
                 billboard.rotation = Quaternion.LookRotation(towards, Vector3.up);
 
-            int direction = DirectionFacingCamera();
-            bool walking = navAgent != null && navAgent.enabled && navAgent.isOnNavMesh &&
-                           navAgent.velocity.sqrMagnitude > .012f;
+            Vector3 motion = SamplePlanarMotion();
+            int direction = DirectionFacingCamera(motion);
+            bool walking = motion.sqrMagnitude > .00000625f;
             bool busy = rusher != null && (rusher.WindingUp || rusher.Swinging) ||
                         ranged != null && (ranged.IsAiming || ranged.IsMeleeWarning ||
                                             ranged.IsSwinging || ranged.ShotFlash > 0f);
