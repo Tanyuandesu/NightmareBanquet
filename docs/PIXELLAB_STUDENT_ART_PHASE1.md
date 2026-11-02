@@ -12,7 +12,9 @@ Branch: \`feat/pixellab-enemy-visual-v1\`
 - When there is no artwork under Resources (or the atlas is an unexpected size), the original HTML-style enemy visual remains visible.
 - Existing HTML visual components are **still created** for collision triggers, hitboxes, shot warnings, melee arcs and cleanup, then only their old art MeshRenderer is hidden when new graphics load successfully.
 - Formal runs, other enemy types and Boss artwork are not changed in phase 1.
-- Attack sprites have not yet been provided. During an attack the visual holds an idle frame while **original attacks/FX/hit detection** continue unchanged.
+- The Rusher bat now performs a **timer-driven procedural windup → downward strike → recovery** animation, reading the EXISTING melee timers. The Shooter megaphone raises, recoils briefly at blue-orb firing, then lowers. The body has a subtle tilt. Original attacks/FX/hit detection continue unchanged. These are **temporary procedural visuals, not PixelLab hand/arm attack sprites**.
+- An optional real PixelLab **South-only 8-frame attack** can be imported as `StudentA_BatAttackSouth.png` or `StudentA_MegaphoneAttackSouth.png`, each **1116×124 PNG**, nine 124px cells laid out horizontally (retained Idle image + 8 animation frames). If present, the code selects real body frames in sync with the weapon animation; otherwise, the visual-only procedural fallback continues.
+- Attack images are NOT bundled in the first art ZIP. They still need to be generated in PixelLab; do not conflate the procedural motion with final art.
 
 ## Install binary art (needed for new visuals)
 
@@ -53,6 +55,8 @@ The overlay sheets are specific to Student A's hand positions. Future character 
 - Turning smoke test: summon 1 and 2, run circles around them, watch cornering and retreating. Verify no obvious moonwalking, smooth intermediate 8-direction poses (not instant half-turns), no flicker near diagonal boundaries. Check walking does not pause every time Shooter fires.
 - Hit head and body; headshot multiplier/HP behaves exactly as before.
 - Observe slow blue projectiles, red melee warnings, attacks, death and reset with no errors.
+- **Attack preview**: Rusher holds its bat in a visible raised anticipation (existing 0.38s/ difficulty-dependent windup), swings it down at its current melee timing (0.18s), then lowers it. Shooter raises the megaphone and recoils during its 0.12s `ShotFlash`. Red warning and projectiles still come from existing combat scripts. The character hands themselves remain static until South attack art is imported.
+- **Optional art check**: place 1116×124 `StudentA_BatAttackSouth.png` or `StudentA_MegaphoneAttackSouth.png` in the same Resources directory; import and test attack. Remove files to verify auto fallback. Unity uses a single South attack, not eight attack directions.
 - 3/4/5 keep legacy artwork. Formal Easy/Normal/Hard also keep legacy art.
 - Temporarily rename or remove \`StudentA.png\` then retry: old visuals automatically return.
 
