@@ -1,0 +1,60 @@
+# PixelLab Student A + two weapon overlays (phase 1, **training only**)
+
+Branch: \`feat/pixellab-enemy-visual-v1\`
+
+## What changes
+
+- Training key **1** Rusher: Student A, eight directions, **Heavy Walk**, a right-hand lowered bat overlay.
+- Training key **2** Shooter: the same Student A, eight directions, **Light Walk**, a right-hand eight-view megaphone overlay.
+- Movement speed and sprite FPS **do not affect each other**; the sprite cycle is currently 8 FPS.
+- The two graphics are separate transparent quads and different texture atlases. There is **no skeletal rig**.
+- The camera-facing *plane* continues to billboard, but the drawn pose is chosen from **eight directions** using the enemy's actual facing relative to the camera. Wandering faces movement; pursuing faces player.
+- When there is no artwork under Resources (or the atlas is an unexpected size), the original HTML-style enemy visual remains visible.
+- Existing HTML visual components are **still created** for collision triggers, hitboxes, shot warnings, melee arcs and cleanup, then only their old art MeshRenderer is hidden when new graphics load successfully.
+- Formal runs, other enemy types and Boss artwork are not changed in phase 1.
+- Attack sprites have not yet been provided. During an attack the visual holds an idle frame while **original attacks/FX/hit detection** continue unchanged.
+
+## Install binary art (needed for new visuals)
+
+GitHub's text-only editing connection cannot directly ingest this conversation's binary PNG attachments. The PNGs are provided alongside this development branch as **HellStudentArt_v1_ImportIntoUnity.zip** in the ChatGPT conversation. It has the matching \`Assets/Resources/HellStudent/\` paths.
+
+1. Checkout this feature branch in your Unity project.
+2. Extract the ZIP's **Assets** directory into the Unity project root, merging directories.
+3. Confirm three imported Resources textures:
+   - \`Assets/Resources/HellStudent/StudentA.png\` (1116×2108, 9 columns × 17 rows, 124px cell).
+   - \`Assets/Resources/HellStudent/BatOverlay.png\` (1116×992, 9 columns × 8 direction rows).
+   - \`Assets/Resources/HellStudent/MegaphoneOverlay.png\` (1116×992, same layout).
+4. The Editor import processor ensures no mipmaps, Point filtering, uncompressed textures, intact transparent margins.
+5. Open \`Assets/Scenes/SampleScene.unity\`, press Play, select TRAINING difficulty and TRAINING, then press 1 and 2.
+6. If you see the old procedural characters, verify PNG names, folder path, atlas dimensions, and Unity Console warnings.
+
+## Atlas contract
+
+Directions always run \`South, South-East, East, North-East, North, North-West, West, South-West\`.
+
+Body atlas:
+- Row 0: Idle 8 direction images in columns 0–7.
+- Rows 1–8: Light Walk by direction; column 0 is Idle/reference, columns 1–8 are 8 animation frames.
+- Rows 9–16: Heavy Walk by direction, same 9-column arrangement.
+
+Weapon overlays:
+- Rows 0–7 = eight directions.
+- Column 0 = Idle weapon; columns 1–8 = per-frame placement for matching walk.
+- Each cell is a **full 124×124 transparent canvas**, already containing the frame-specific right-hand weapon offset. The body remains completely unmodified.
+
+The overlay sheets are specific to Student A's hand positions. Future character additions should use the same interface with their own hand-offset overlay data, rather than treating the current atlas as universally aligned.
+
+## Smoke test (compare to main)
+
+- 1: correct front, side, back walk, bat follows hand; no foot drifting or sprite crop.
+- 2: megaphone front bell / side flared bell / back shell; follows Light Walk.
+- Idle when stopped, fixed 8-FPS walk animation while AI speed remains unchanged.
+- Run behind a patrolling enemy and confirm rear view; while pursuing enemy rotates to face player.
+- Hit head and body; headshot multiplier/HP behaves exactly as before.
+- Observe slow blue projectiles, red melee warnings, attacks, death and reset with no errors.
+- 3/4/5 keep legacy artwork. Formal Easy/Normal/Hard also keep legacy art.
+- Temporarily rename or remove \`StudentA.png\` then retry: old visuals automatically return.
+
+## Validation
+
+This phase was inspected statically. The connected environment does not have a Unity Editor/Unity C# compiler or game view, so actual import, compilation, camera orientation and runtime smoke tests **remain to be performed in the user's local Unity Editor**. Do not merge into main until Play Mode is tested.
