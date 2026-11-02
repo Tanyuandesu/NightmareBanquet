@@ -264,10 +264,9 @@ namespace TaninSokuJigoku
             Vector3 motion = SamplePlanarMotion();
             int direction = DirectionFacingCamera(motion);
             bool walking = motion.sqrMagnitude > .00000625f;
-            bool busy = rusher != null && (rusher.WindingUp || rusher.Swinging) ||
-                        ranged != null && (ranged.IsAiming || ranged.IsMeleeWarning ||
-                                            ranged.IsSwinging || ranged.ShotFlash > 0f);
-            if (busy) walking = false; // Dedicated attack art will be phase 2.
+            // Shooter can fire while moving. A brief shot flash should not
+            // freeze the walking cycle; only a committed attack pose does.
+            if (IsAttackLocked()) walking = false; // Attack art is phase 2.
             int frame = walking ? Mathf.FloorToInt(Time.time * WalkFps) % 8 + 1 : 0;
             int bodyRow = frame == 0 ? 0 : (held == HeldWeapon.Bat ? 9 : 1) + direction;
             int bodyCol = frame == 0 ? direction : frame;
