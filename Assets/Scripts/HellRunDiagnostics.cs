@@ -227,6 +227,10 @@ namespace TaninSokuJigoku
                    .Append(" spawnRelocated=").Append(run.SpawnRelocations)
                    .Append(" lastSpawnDist=").Append(run.LastSpawnDistance.ToString("F1"))
                    .Append(" finished=").Append(run.IsFinished);
+            log.Append(" | trafficEnabled=").Append(HellEnemyMovement.EnableCorridorYielding)
+               .Append(" trafficSideSteps=").Append(HellEnemyMovement.LiveSideStepEvents)
+               .Append(" trafficRetreatAborts=").Append(HellEnemyMovement.LiveRetreatAborts)
+               .Append(" trafficYieldingNow=").Append(HellEnemyMovement.ActiveSideSteps);
             if(failures.Count>0)
                 log.Append(" | FAIL: ").Append(string.Join("; ",failures));
             if(failures.Count>0)Debug.LogWarning(log.ToString());

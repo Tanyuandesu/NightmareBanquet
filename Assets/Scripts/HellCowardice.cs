@@ -90,13 +90,28 @@ namespace TaninSokuJigoku
 
         public bool Tick(float baseSpeed)
         {
-            if (!Fleeing || movement == null || !movement.Ready) return false;
+            if (movement == null) return false;
+            if (!Fleeing || !movement.Ready)
+            {
+                movement.EndRetreat();
+                return false;
+            }
             Vector3 toGoal = fleeDestination - enemy.position;
             toGoal.y = 0f;
             if (toGoal.sqrMagnitude <= .6f * .6f)
+            {
+                movement.EndRetreat();
                 movement.Stop();
-            else
-                movement.Pursue(fleeDestination, baseSpeed * 1.1f, .35f);
+                return true;
+            }
+            if (!movement.Retreat(fleeDestination, baseSpeed * 1.1f))
+            {
+                // No viable sidestep in a one-cell bottleneck: stay in the
+                // fight instead of getting stuck in a retreat-only state.
+                fleeUntil = Time.time;
+                movement.EndRetreat();
+                return false;
+            }
             return true;
         }
 
