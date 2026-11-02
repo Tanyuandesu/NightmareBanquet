@@ -25,6 +25,7 @@ namespace TaninSokuJigoku
 
         private NavMeshAgent agent;
         private HellEnemyHealth health;
+        private bool isBoss;
         private HellMapGenerator map;
         private HellRuntimeNavigation nav;
         private System.Random random;
@@ -85,6 +86,7 @@ namespace TaninSokuJigoku
             random = new System.Random(randomSeed);
             agent = GetComponent<NavMeshAgent>();
             health = GetComponent<HellEnemyHealth>();
+            isBoss = GetComponent<HellBossBrain>() != null;
             agent.radius = agentRadius;
             agent.height = .72f;
             agent.speed = HellEnemyTuning.RusherSpeed;
@@ -208,9 +210,7 @@ namespace TaninSokuJigoku
 
         private bool HasOncomingTraffic(Vector3 destination)
         {
-            if (map == null || (!IsNarrowCell(transform.position) &&
-                                !IsNarrowCell(destination)))
-                return false;
+            if (map == null) return false;
 
             Vector3 direction = destination - transform.position;
             direction.y = 0f;
@@ -270,7 +270,6 @@ namespace TaninSokuJigoku
             Vector3 side = Vector3.Cross(Vector3.up, forward).normalized;
             float directionOrder = random.Next(2) == 0 ? 1f : -1f;
             float[] distances = { 1.25f, 1.8f, 2.4f };
-            float basePlayerDistance = Vector3.Distance(transform.position, retreatDestination);
             for (int signIndex = 0; signIndex < 2; signIndex++)
             {
                 float sign = signIndex == 0 ? directionOrder : -directionOrder;
@@ -340,7 +339,7 @@ namespace TaninSokuJigoku
             if (toPlayer.sqrMagnitude < .001f) return;
             Vector3 tangent = Vector3.Cross(Vector3.up, toPlayer.normalized) *
                               (side * speed * Time.deltaTime);
-            if (EnableCorridorYielding && IsNarrowCell(transform.position))
+            if (EnableCorridorYielding && !isBoss && IsNarrowCell(transform.position))
             {
                 Vector3 facing = tangent.normalized;
                 if (!ValidLateral(facing))
