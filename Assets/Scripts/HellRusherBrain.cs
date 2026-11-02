@@ -72,6 +72,21 @@ namespace TaninSokuJigoku
                                           movement, navigation, seed);
             visual = gameObject.AddComponent<HellRusherVisual>();
             visual.Initialize(health, combat, player);
+            // Phase 1: only training summons use PixelLab artwork.
+            // Legacy visual still owns the ORIGINAL hitboxes / warnings.
+            if (HellTrainingArena.IsActive)
+            {
+                var art = gameObject.AddComponent<HellStudentSpriteVisual>();
+                if (art.Initialize(health, player,
+                    HellStudentSpriteVisual.HeldWeapon.Bat, combat))
+                {
+                    foreach (MeshRenderer mr in GetComponentsInChildren<MeshRenderer>(true))
+                        if (mr != null && mr.gameObject.name ==
+                            "Original drawEnemy(rusher) pixel rectangles")
+                            mr.enabled = false;
+                }
+                else Destroy(art); // No imported PNGs: retain legacy renderer.
+            }
 
             health.Damaged += OnDamaged;
             health.Died += OnDied;
