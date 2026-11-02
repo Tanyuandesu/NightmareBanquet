@@ -161,7 +161,7 @@ namespace TaninSokuJigoku
             towardCamera.y = 0;
             if (towardCamera.sqrMagnitude < .001f) towardCamera = Vector3.back;
             towardCamera.Normalize();
-            Vector3 screenRight = Vector3.Cross(Vector3.up, towardCamera);
+            Vector3 screenRight = Vector3.Cross(towardCamera, Vector3.up);
             screenRight.Normalize();
 
             // When pursuing/attacking face the player; when wandering face
@@ -237,7 +237,9 @@ namespace TaninSokuJigoku
             bodyQuad.localPosition = new Vector3(0f, .5f, 0f);
             // A separate depth layer makes overlap explicit; the original
             // PixelLab body art is still entirely independent from the weapon.
-            weaponQuad.localPosition = new Vector3(0f, .5f, -.012f);
+            weaponQuad.localPosition = new Vector3(
+                0f, .5f, direction == 0 || direction == 1 ||
+                direction == 2 || direction == 7 ? .012f : -.012f);
 
             bool hit = health != null && health.HitFlash > 0f;
             Color tint = hit ? new Color(1f, .68f, .68f) : Color.white;
