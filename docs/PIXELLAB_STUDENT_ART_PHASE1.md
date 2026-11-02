@@ -8,7 +8,7 @@ Branch: \`feat/pixellab-enemy-visual-v1\`
 - Training key **2** Shooter: the same Student A, eight directions, **Light Walk**, a right-hand eight-view megaphone overlay.
 - Movement speed and sprite FPS **do not affect each other**; the sprite cycle is currently 8 FPS.
 - The two graphics are separate transparent quads and different texture atlases. There is **no skeletal rig**.
-- The camera-facing *plane* continues to billboard, but the drawn pose is chosen from **eight directions** using the enemy's actual facing relative to the camera. Wandering faces movement; pursuing faces player.
+- The camera-facing *plane* still billboards. The drawn 8-way pose tracks actual travel direction during movement, including strafes and retreats. When halted or locked in a committed attack, it can turn toward the player. Facing interpolates at 480 degrees/sec with a 6-degree hysteresis to avoid visual snapping/flicker. This is a **visual-only** turn: NavMeshAgent and gameplay root rotation remain unchanged.
 - When there is no artwork under Resources (or the atlas is an unexpected size), the original HTML-style enemy visual remains visible.
 - Existing HTML visual components are **still created** for collision triggers, hitboxes, shot warnings, melee arcs and cleanup, then only their old art MeshRenderer is hidden when new graphics load successfully.
 - Formal runs, other enemy types and Boss artwork are not changed in phase 1.
@@ -49,7 +49,8 @@ The overlay sheets are specific to Student A's hand positions. Future character 
 - 1: correct front, side, back walk, bat follows hand; no foot drifting or sprite crop.
 - 2: megaphone front bell / side flared bell / back shell; follows Light Walk.
 - Idle when stopped, fixed 8-FPS walk animation while AI speed remains unchanged.
-- Run behind a patrolling enemy and confirm rear view; while pursuing enemy rotates to face player.
+- Run behind a patrolling enemy and confirm rear view. During pursuit, enemy follows the actual travel vector, including sidesteps and retreats; when stopping or committing to a melee attack, enemy turns toward player.
+- Turning smoke test: summon 1 and 2, run circles around them, watch cornering and retreating. Verify no obvious moonwalking, smooth intermediate 8-direction poses (not instant half-turns), no flicker near diagonal boundaries. Check walking does not pause every time Shooter fires.
 - Hit head and body; headshot multiplier/HP behaves exactly as before.
 - Observe slow blue projectiles, red melee warnings, attacks, death and reset with no errors.
 - 3/4/5 keep legacy artwork. Formal Easy/Normal/Hard also keep legacy art.
