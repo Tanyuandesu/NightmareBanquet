@@ -227,6 +227,28 @@ namespace TaninSokuJigoku
                    .Append(" spawnRelocated=").Append(run.SpawnRelocations)
                    .Append(" lastSpawnDist=").Append(run.LastSpawnDistance.ToString("F1"))
                    .Append(" finished=").Append(run.IsFinished);
+            log.Append(" | combatRangeRandom=").Append(HellRangedEnemyBrain.EnableRandomCombatRange);
+            int combatRangeSamples = 0;
+            int rangedAlive = 0;
+            int rangedHoldingWarden = 0;
+            foreach (HellRangedEnemyBrain ranged in FindObjectsByType<HellRangedEnemyBrain>(
+                         FindObjectsSortMode.None))
+            {
+                if (ranged == null || !ranged.Alive) continue;
+                rangedAlive++;
+                if (ranged.WardenStandoff) rangedHoldingWarden++;
+                if (combatRangeSamples >= 3) continue;
+                log.Append(" range").Append(combatRangeSamples).Append('=')
+                   .Append(ranged.Kind)
+                   .Append('(').Append(ranged.PreferredNear.ToString("F1"))
+                   .Append("..").Append(ranged.PreferredFar.ToString("F1"));
+                if (ranged.WardenStandoff)
+                    log.Append(";hold=").Append(ranged.WardenHoldRange.ToString("F1"));
+                log.Append(')');
+                combatRangeSamples++;
+            }
+            log.Append(" rangedAlive=").Append(rangedAlive)
+               .Append(" wardenStandoff=").Append(rangedHoldingWarden);
             log.Append(" | trafficEnabled=").Append(HellEnemyMovement.EnableCorridorYielding)
                .Append(" trafficSideSteps=").Append(HellEnemyMovement.LiveSideStepEvents)
                .Append(" trafficRetreatAborts=").Append(HellEnemyMovement.LiveRetreatAborts)

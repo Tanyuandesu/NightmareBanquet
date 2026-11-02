@@ -13,6 +13,15 @@ namespace TaninSokuJigoku
     [RequireComponent(typeof(HellRangedEnemyCombat))]
     public sealed class HellRangedEnemyBrain : MonoBehaviour
     {
+        // Step 3 experiment. Independent of cowardice and corridor yielding.
+        // Switching this off restores the exact old movement distance bands.
+        public static bool EnableRandomCombatRange = true;
+
+        private const float ShooterDefaultNear = 4f;
+        private const float ShooterDefaultFar = 7.5f;
+        private const float PrefectDefaultNear = 5f;
+        private const float PrefectDefaultFar = 10f;
+        private const float WardenMinimumRangedDistance = 3.2f;
         public event Action<HellRangedEnemyBrain> FirstDamaged;
         public event Action<HellRangedEnemyBrain> Died;
 
@@ -29,6 +38,13 @@ namespace TaninSokuJigoku
         private bool firstHit;
         private int side;
         private float strafe;
+        // One independent seeded roll per enemy. Do not consume combat, movement
+        // or cowardice random streams: old seeds must retain old attack timings.
+        private float personalNear;
+        private float personalFar;
+        private bool prefersWardenStandoff;
+        private float personalWardenHold;
+        private bool holdingWardenPosition;
         private HellRunProfile profile = HellRunProfile.Easy;
         private System.Func<float> pressure;
 
@@ -48,6 +64,17 @@ namespace TaninSokuJigoku
         public bool AwakeToPlayer => perception != null && perception.AwakeToPlayer;
         public float Hp => health == null ? 0 : health.Hp;
         public float MaxHp => health == null ? 1 : health.MaxHp;
+        public float PreferredNear => !EnableRandomCombatRange
+            ? (kind == HellEnemyKind.Shooter ? ShooterDefaultNear :
+               kind == HellEnemyKind.Prefect ? PrefectDefaultNear : 1.12f)
+            : personalNear;
+        public float PreferredFar => !EnableRandomCombatRange
+            ? (kind == HellEnemyKind.Shooter ? ShooterDefaultFar :
+               kind == HellEnemyKind.Prefect ? PrefectDefaultFar : 1.12f)
+            : personalFar;
+        public bool WardenStandoff => EnableRandomCombatRange &&
+            kind == HellEnemyKind.Warden && prefersWardenStandoff;
+        public float WardenHoldRange => WardenStandoff ? personalWardenHold : 0f;
 
         public void Initialize(HellEnemyKind archetype, HellMapGenerator map,
                                HellRuntimeNavigation nav, HellPlayerMotor motor,
@@ -61,6 +88,7 @@ namespace TaninSokuJigoku
             side = rng.Next(2) == 0 ? -1 : 1;
             strafe = 0;
             firstHit = false;
+            ConfigurePersonalRange(seed);
 
             health = GetComponent<HellEnemyHealth>();
             health.Initialize(HellEnemyArchetypes.Hp(kind));
@@ -164,27 +192,78 @@ namespace TaninSokuJigoku
             switch (kind)
             {
                 case HellEnemyKind.Shooter:
-                    // HTML d<4 retreats, 4..7.5 strafes, otherwise advances.
-                    if (visible && distance < 4f)
+                    // Individual seeded distance bands, original .62 strafe /
+                    // 1.0 retreat speed. Attack range and cadence unchanged.
+                    if (visible && distance < PreferredNear)
                         Retreat(speed, 1f);
-                    else if (visible && distance <= 7.5f)
+                    else if (visible && distance <= PreferredFar)
                         movement.Strafe(player.position, speed * .62f, side);
                     else movement.Pursue(target, speed);
                     break;
 
                 case HellEnemyKind.Prefect:
-                    // HTML d<5 retreats at .8; 5..10 strafes at .48.
-                    if (visible && distance < 5f)
+                    // Stay inside existing valid rail-lock distance (3..17).
+                    if (visible && distance < PreferredNear)
                         Retreat(speed, .8f);
-                    else if (visible && distance <= 10f)
+                    else if (visible && distance <= PreferredFar)
                         movement.Strafe(player.position, speed * .48f, side);
                     else movement.Pursue(target, speed * .75f);
                     break;
 
                 case HellEnemyKind.Warden:
+                    // Only a minority choose to hold at safe ranged-volley
+                    // distance. Once the player closes below 3.2, chase back
+                    // into ordinary melee instead of getting stuck in a dead zone.
                     if (visible && distance < 1.12f)
+                    {
+                        holdingWardenPosition = false;
                         movement.Stop();
-                    else movement.Pursue(target, speed);
+                    }
+                    else if (WardenStandoff && visible &&
+                             distance > WardenMinimumRangedDistance &&
+                             distance <= personalWardenHold +
+                                 (holdingWardenPosition ? .5f : 0f))
+                    {
+                        holdingWardenPosition = true;
+                        movement.Stop();
+                    }
+                    else
+                    {
+                        holdingWardenPosition = false;
+                        movement.Pursue(target, speed);
+                    }
+                    break;
+            }
+        }
+
+        private void ConfigurePersonalRange(int seed)
+        {
+            // Distinct stream keeps hit reactions and shots reproducible.
+            var individual = new System.Random(seed ^ 0x2F6A1B4D);
+            float preference = (float)individual.NextDouble();
+            holdingWardenPosition = false;
+            prefersWardenStandoff = false;
+            personalWardenHold = 0f;
+            switch (kind)
+            {
+                case HellEnemyKind.Shooter:
+                    // Aggressive: 3.3..6.2; cautious: 4.9..9.1.
+                    // These are movement bands, not firing restrictions.
+                    personalNear = Mathf.Lerp(3.3f, 4.9f, preference);
+                    personalFar = Mathf.Lerp(6.2f, 9.1f, preference);
+                    break;
+                case HellEnemyKind.Prefect:
+                    // Prefect rail attack still strictly requires 3 < d < 17.
+                    personalNear = Mathf.Lerp(4.3f, 6f, preference);
+                    personalFar = Mathf.Lerp(8.4f, 11.6f, preference);
+                    break;
+                case HellEnemyKind.Warden:
+                    // Most still charge, some linger at volley distance.
+                    personalNear = personalFar = 1.12f;
+                    prefersWardenStandoff = preference < .35f;
+                    if (prefersWardenStandoff)
+                        personalWardenHold = Mathf.Lerp(
+                            3.7f, 5f, (float)individual.NextDouble());
                     break;
             }
         }
