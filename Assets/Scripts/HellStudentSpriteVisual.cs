@@ -146,10 +146,13 @@ namespace TaninSokuJigoku
             float u0 = (float)col / Columns, u1 = (float)(col + 1) / Columns;
             float v0 = 1f - (float)(row + 1) / rows;
             float v1 = 1f - (float)row / rows;
+            // The front side of a camera-facing quad has its local X axis
+            // opposite the viewing camera's screen-right axis. Flip UV X
+            // so the user's right hand remains on the correct screen side.
             mesh.uv = new[]
             {
-                new Vector2(u0, v0), new Vector2(u1, v0),
-                new Vector2(u1, v1), new Vector2(u0, v1)
+                new Vector2(u1, v0), new Vector2(u0, v0),
+                new Vector2(u0, v1), new Vector2(u1, v1)
             };
         }
 
