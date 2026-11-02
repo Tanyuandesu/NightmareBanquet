@@ -27,7 +27,11 @@ namespace TaninSokuJigoku
             "North", "North-West", "West", "South-West"
         };
 
-        private Texture2D bodyAtlas, weaponAtlas;
+        private Texture2D bodyAtlas, weaponAtlas, attackAtlas;
+        private bool hasAttackAtlas;
+        private bool usingAttackTexture;
+        private float recoveryUntil, shotFinishUntil, lastShotFlash;
+        private bool previousSwing;
         private Material bodyMaterial, weaponMaterial;
         private Mesh bodyMesh, weaponMesh;
         private MeshRenderer bodyRenderer, weaponRenderer;
@@ -84,6 +88,25 @@ namespace TaninSokuJigoku
             navAgent = GetComponent<NavMeshAgent>();
             var motor = player != null ? player.GetComponent<HellPlayerMotor>() : null;
             view = motor != null ? motor.View : Camera.main;
+
+            // Optional real PixelLab 9-cell (idle + 8 frames) front attack.
+            // No PNG is shipped with this code change; procedural animation
+            // below remains visible until the artist imports those frames.
+            attackAtlas = Resources.Load<Texture2D>(
+                weapon == HeldWeapon.Bat
+                    ? "HellStudent/StudentA_BatAttackSouth"
+                    : "HellStudent/StudentA_MegaphoneAttackSouth");
+            hasAttackAtlas = attackAtlas != null &&
+                             attackAtlas.width == Cell * Columns &&
+                             attackAtlas.height == Cell;
+            if (attackAtlas != null && !hasAttackAtlas)
+                Debug.LogWarning("HELL student attack atlas must be 1116x124: " +
+                                 attackAtlas.name);
+            if (hasAttackAtlas)
+            {
+                attackAtlas.filterMode = FilterMode.Point;
+                attackAtlas.wrapMode = TextureWrapMode.Clamp;
+            }
 
             bodyAtlas.filterMode = FilterMode.Point;
             weaponAtlas.filterMode = FilterMode.Point;
@@ -253,6 +276,124 @@ namespace TaninSokuJigoku
             return nearest;
         }
 
+        /// <summary>
+        /// Attack progress is an animation-only read of the established
+        /// combat timers. Nothing in here calls Fire, damages the player,
+        /// shifts the NavMeshAgent, or changes attack cadence.
+        /// </summary>
+        private bool TryAttackPose(out float progress)
+        {
+            progress = 0f;
+            if (rusher != null)
+            {
+                bool winding = rusher.WindingUp;
+                bool swinging = rusher.Swinging;
+                if (previousSwing && !swinging)
+                    recoveryUntil = Time.time + .16f;
+                previousSwing = swinging;
+
+                if (winding)
+                {
+                    progress = .53f * Mathf.Clamp01(rusher.WarningProgress);
+                    return true;
+                }
+                if (swinging)
+                {
+                    progress = .53f + .29f * (1f - rusher.SwingOpacity);
+                    return true;
+                }
+                if (Time.time < recoveryUntil)
+                {
+                    progress = .82f + .18f *
+                        (1f - (recoveryUntil - Time.time) / .16f);
+                    return true;
+                }
+                return false;
+            }
+
+            if (ranged != null)
+            {
+                float flash = ranged.ShotFlash;
+                // Detect an independent shot, not an arbitrary FPS update.
+                if (flash > lastShotFlash + .025f)
+                    shotFinishUntil = Time.time + .20f;
+                lastShotFlash = flash;
+                if (flash > 0f || Time.time < shotFinishUntil)
+                {
+                    float t = Mathf.Clamp01((shotFinishUntil - Time.time) / .20f);
+                    progress = 1f - t;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Rotate each pre-aligned full-cell weapon overlay around the
+        /// student's right hand, not around the 124px canvas centre.
+        /// The arm remains part of the source body sprite, so the fallback
+        /// is an intentionally limited weapon-motion preview.
+        /// </summary>
+        private void SetAttackMotion(int direction, bool attacking, float progress,
+                                     float scale)
+        {
+            float rotation = 0f;
+            float bodyTilt = 0f;
+            float forward = 0f;
+            if (attacking)
+            {
+                if (held == HeldWeapon.Bat)
+                {
+                    // Lift across shoulder, strike down, settle.
+                    float lift = Mathf.SmoothStep(0f, 1f,
+                        Mathf.Clamp01(progress / .53f));
+                    if (progress <= .53f) rotation = -142f * lift;
+                    else if (progress < .82f)
+                    {
+                        float strike = Mathf.SmoothStep(0f, 1f,
+                            Mathf.Clamp01((progress - .53f) / .29f));
+                        rotation = Mathf.Lerp(-142f, 16f, strike);
+                    }
+                    else
+                    {
+                        float recover = Mathf.SmoothStep(0f, 1f,
+                            Mathf.Clamp01((progress - .82f) / .18f));
+                        rotation = Mathf.Lerp(16f, 0f, recover);
+                    }
+                    bodyTilt = -3f * Mathf.Sin(progress * Mathf.PI);
+                    forward = -1.7f * Mathf.Sin(progress * Mathf.PI);
+                }
+                else
+                {
+                    // Megaphone comes up for each slow blue orb, recoils,
+                    // then drops. Shooting does not freeze navigation.
+                    float lift = Mathf.SmoothStep(0f, 1f,
+                        Mathf.Clamp01(progress / .32f));
+                    float lower = Mathf.SmoothStep(0f, 1f,
+                        Mathf.Clamp01((progress - .55f) / .45f));
+                    rotation = Mathf.Lerp(0f, -58f, lift) * (1f - lower);
+                    if (progress > .18f && progress < .65f)
+                        rotation += 8f * Mathf.Sin((progress - .18f) / .47f *
+                                                   Mathf.PI);
+                    bodyTilt = 1.4f * Mathf.Sin(progress * Mathf.PI);
+                }
+            }
+            bodyQuad.localRotation = Quaternion.Euler(0f, 0f, bodyTilt);
+            weaponQuad.localRotation = Quaternion.Euler(0f, 0f, rotation);
+
+            // Per-direction weapon overlays remain independent of the body.
+            // Right-hand anchor (South): x=47/124, y=74/124.
+            // Rotate the whole canvas around that grip (pixel-accurate
+            // original PNG overlay contains the weapon only).
+            Vector2 grip = new Vector2(-15f / Cell, 12f / Cell) * CanvasWorldHeight;
+            Vector2 rotated = Quaternion.Euler(0f, 0f, rotation) * grip;
+            Vector2 shift = (grip - rotated) * scale;
+            weaponQuad.localPosition = new Vector3(shift.x,
+                .5f + shift.y + forward / Cell * CanvasWorldHeight * scale,
+                direction == 0 || direction == 1 ||
+                direction == 2 || direction == 7 ? .012f : -.012f);
+        }
+
         private void LateUpdate()
         {
             if (!ready || billboard == null || view == null) return;
@@ -263,24 +404,43 @@ namespace TaninSokuJigoku
 
             Vector3 motion = SamplePlanarMotion();
             int direction = DirectionFacingCamera(motion);
+            bool attacking = TryAttackPose(out float attackProgress);
             bool walking = motion.sqrMagnitude > .00000625f;
-            // Shooter can fire while moving. A brief shot flash should not
-            // freeze the walking cycle; only a committed attack pose does.
-            if (IsAttackLocked()) walking = false; // Attack art is phase 2.
+            if (held == HeldWeapon.Bat && attacking) walking = false;
             int frame = walking ? Mathf.FloorToInt(Time.time * WalkFps) % 8 + 1 : 0;
-            int bodyRow = frame == 0 ? 0 : (held == HeldWeapon.Bat ? 9 : 1) + direction;
-            int bodyCol = frame == 0 ? direction : frame;
+            bool useAttackArt = attacking && hasAttackAtlas;
+            if (usingAttackTexture != useAttackArt)
+            {
+                Texture2D atlas = useAttackArt ? attackAtlas : bodyAtlas;
+                if (bodyMaterial.HasProperty("_BaseMap"))
+                    bodyMaterial.SetTexture("_BaseMap", atlas);
+                if (bodyMaterial.HasProperty("_MainTex"))
+                    bodyMaterial.SetTexture("_MainTex", atlas);
+                usingAttackTexture = useAttackArt;
+                lastBodyRow = lastBodyCol = -1;
+            }
+
+            // Only South is drawn for attacks. When another facing angle
+            // remains visible, the old body continues for a transitional
+            // frame; the swing overlay still follows its valid direction.
+            int bodyRow = useAttackArt ? 0 :
+                frame == 0 ? 0 : (held == HeldWeapon.Bat ? 9 : 1) + direction;
+            int bodyCol = useAttackArt
+                ? Mathf.Clamp(Mathf.FloorToInt(attackProgress * 8f) + 1, 1, 8)
+                : frame == 0 ? direction : frame;
             if (lastBodyRow != bodyRow || lastBodyCol != bodyCol)
             {
-                ShowCell(bodyMesh, bodyRow, bodyCol, BodyRows);
+                ShowCell(bodyMesh, bodyRow, bodyCol, useAttackArt ? 1 : BodyRows);
                 lastBodyRow = bodyRow;
                 lastBodyCol = bodyCol;
             }
-            if (lastWeaponRow != direction || lastWeaponCol != frame)
+            int weaponDirection = attacking && useAttackArt ? 0 : direction;
+            int weaponFrame = attacking ? 0 : frame;
+            if (lastWeaponRow != weaponDirection || lastWeaponCol != weaponFrame)
             {
-                ShowCell(weaponMesh, direction, frame, WeaponRows);
-                lastWeaponRow = direction;
-                lastWeaponCol = frame;
+                ShowCell(weaponMesh, weaponDirection, weaponFrame, WeaponRows);
+                lastWeaponRow = weaponDirection;
+                lastWeaponCol = weaponFrame;
             }
 
             // Same close-up silhouette limit as the HTML renderer.
@@ -304,11 +464,9 @@ namespace TaninSokuJigoku
                                                CanvasWorldHeight * scale, 1f);
             weaponQuad.localScale = bodyQuad.localScale;
             bodyQuad.localPosition = new Vector3(0f, .5f, 0f);
-            // A separate depth layer makes overlap explicit; the original
-            // PixelLab body art is still entirely independent from the weapon.
-            weaponQuad.localPosition = new Vector3(
-                0f, .5f, direction == 0 || direction == 1 ||
-                direction == 2 || direction == 7 ? .012f : -.012f);
+            // Keep an independent weapon layer; attack motion runs around
+            // the static right-hand anchor rather than rotating the avatar.
+            SetAttackMotion(weaponDirection, attacking, attackProgress, scale);
 
             bool hit = health != null && health.HitFlash > 0f;
             Color tint = hit ? new Color(1f, .68f, .68f) : Color.white;
