@@ -250,6 +250,12 @@ namespace TaninSokuJigoku
             }
             log.Append(" rangedAlive=").Append(rangedAlive)
                .Append(" wardenStandoff=").Append(rangedHoldingWarden);
+            log.Append(" | crowdEnabled=").Append(HellEnemyMovement.EnableLocalCrowdResponse)
+               .Append(" crowdActive=").Append(HellEnemyMovement.ActiveCrowdResponses)
+               .Append(" crowdSide=").Append(HellEnemyMovement.LiveCrowdSidesteps)
+               .Append(" crowdHold=").Append(HellEnemyMovement.LiveCrowdHolds)
+               .Append(" crowdBack=").Append(HellEnemyMovement.LiveCrowdBackOffs)
+               .Append(" crowdIgnore=").Append(HellEnemyMovement.LiveCrowdIgnores);
             log.Append(" | trafficEnabled=").Append(HellEnemyMovement.EnableCorridorYielding)
                .Append(" trafficSideSteps=").Append(HellEnemyMovement.LiveSideStepEvents)
                .Append(" trafficRetreatAborts=").Append(HellEnemyMovement.LiveRetreatAborts)

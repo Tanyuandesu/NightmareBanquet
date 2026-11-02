@@ -138,10 +138,19 @@ namespace TaninSokuJigoku
 
             float speed = HellEnemyTuning.RusherBaseSpeed *
                 profile.MovementFactor(pressure != null ? pressure() : 0f);
-            if (cowardice != null && cowardice.Tick(speed)) return;
+            if (cowardice != null && cowardice.Tick(speed))
+            {
+                movement.CancelLocalCrowdResponse();
+                return;
+            }
             bool rage = profile.PressureEnabled && Hp < MaxHp * .5f;
             if (perception.Pursuing)
             {
+                // Rushers never idle in a crowd; they only make a brief
+                // navigable lateral/back-off move away from contact range.
+                if (movement.TryLocalCrowdResponse(player.position, speed,
+                                                  false, distance > 3f))
+                    return;
                 if (strafeRemaining > 0 && distance > 1.1f)
                 {
                     strafeRemaining -= dt;
@@ -166,6 +175,7 @@ namespace TaninSokuJigoku
             }
             else
             {
+                movement.CancelLocalCrowdResponse();
                 strafeRemaining = 0;
                 movement.Wander(speed * .28f);
             }

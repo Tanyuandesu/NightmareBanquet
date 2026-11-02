@@ -14,6 +14,15 @@ namespace TaninSokuJigoku
     {
         // Step 2 experiment. Turn off to restore original strafe / retreat routing.
         public static bool EnableCorridorYielding = true;
+        // Step 4: localized individual behavior, not a synchronized squad AI.
+        public static bool EnableLocalCrowdResponse = true;
+
+        private const float CrowdRadius = 2.5f;
+        private const int CrowdNeighborThreshold = 3;
+        private const float CrowdCheckSpacing = .55f;
+        private const float CrowdActionSeconds = 1.15f;
+        private const float CrowdDecisionCooldown = 2.1f;
+        private enum CrowdAction { None, Sidestep, Hold, BackOff }
 
         private const float TrafficRange = 1.75f;
         private const float TrafficCheckInterval = .22f;
@@ -29,6 +38,15 @@ namespace TaninSokuJigoku
         private HellMapGenerator map;
         private HellRuntimeNavigation nav;
         private System.Random random;
+        private System.Random crowdRandom;
+        private CrowdAction crowdAction;
+        private Vector3 crowdTarget;
+        private float crowdUntil;
+        private float nextCrowdDecision;
+        private int crowdSideSteps;
+        private int crowdHolds;
+        private int crowdBackOffs;
+        private int crowdIgnores;
         private float nextRepath;
         private Vector3 lastTarget;
         private Vector3 wanderTarget;
@@ -45,6 +63,35 @@ namespace TaninSokuJigoku
 
         public bool Ready => agent != null && agent.enabled && agent.isOnNavMesh;
         public float RemainingDistance => Ready ? agent.remainingDistance : float.PositiveInfinity;
+        public static int ActiveCrowdResponses => CountCrowdStatistic(0);
+        public static int LiveCrowdSidesteps => CountCrowdStatistic(1);
+        public static int LiveCrowdHolds => CountCrowdStatistic(2);
+        public static int LiveCrowdBackOffs => CountCrowdStatistic(3);
+        public static int LiveCrowdIgnores => CountCrowdStatistic(4);
+
+        private static int CountCrowdStatistic(int index)
+        {
+            int count = 0;
+            foreach (HellEnemyMovement mover in Movers)
+            {
+                if (mover == null || !mover.Ready || mover.health == null ||
+                    !mover.health.Alive) continue;
+                switch (index)
+                {
+                    case 0:
+                        if (EnableLocalCrowdResponse &&
+                            Time.time < mover.crowdUntil &&
+                            mover.crowdAction != CrowdAction.None) count++;
+                        break;
+                    case 1: count += mover.crowdSideSteps; break;
+                    case 2: count += mover.crowdHolds; break;
+                    case 3: count += mover.crowdBackOffs; break;
+                    case 4: count += mover.crowdIgnores; break;
+                }
+            }
+            return count;
+        }
+
         public static int ActiveSideSteps
         {
             get
@@ -84,6 +131,13 @@ namespace TaninSokuJigoku
             map = school;
             nav = navigation;
             random = new System.Random(randomSeed);
+            // Separate RNG preserves earlier wandering and panic sequences.
+            crowdRandom = new System.Random(randomSeed ^ 0x35CA81D);
+            crowdAction = CrowdAction.None;
+            crowdTarget = transform.position;
+            crowdUntil = 0f;
+            nextCrowdDecision = Time.time + (float)crowdRandom.NextDouble() * .6f;
+            crowdSideSteps = crowdHolds = crowdBackOffs = crowdIgnores = 0;
             agent = GetComponent<NavMeshAgent>();
             health = GetComponent<HellEnemyHealth>();
             isBoss = GetComponent<HellBossBrain>() != null;
@@ -122,6 +176,186 @@ namespace TaninSokuJigoku
         private void OnDestroy()
         {
             Movers.Remove(this);
+        }
+
+
+        /// <summary>
+        /// Called AFTER combat.Tick and AFTER the independent cowardice
+        /// retreat handler. This only changes a short movement decision:
+        /// it never mutes attacks, creates enemies, or overrides combat windups.
+        /// Three OTHER living enemies within 2.5 cells count as local crowding.
+        /// </summary>
+        public bool TryLocalCrowdResponse(Vector3 playerPosition, float speed,
+                                          bool canHoldAndFire, bool canBackOff)
+        {
+            if (!EnableLocalCrowdResponse || !Ready || health == null ||
+                !health.Alive || isBoss || retreating)
+            {
+                CancelLocalCrowdResponse();
+                return false;
+            }
+
+            Vector3 fromPlayer = transform.position - playerPosition;
+            fromPlayer.y = 0f;
+            // Close combat always has priority; never block a melee swing.
+            if (fromPlayer.sqrMagnitude < 2.2f * 2.2f)
+            {
+                CancelLocalCrowdResponse();
+                return false;
+            }
+
+            if (crowdAction != CrowdAction.None)
+            {
+                if (Time.time < crowdUntil)
+                {
+                    if (crowdAction == CrowdAction.Hold)
+                    {
+                        // If the player has left attack range, resume pursuit.
+                        if (!canHoldAndFire)
+                        {
+                            CancelLocalCrowdResponse();
+                            return false;
+                        }
+                        if (!agent.isStopped || agent.hasPath) Stop();
+                        return true;
+                    }
+                    Vector3 remaining = crowdTarget - transform.position;
+                    remaining.y = 0f;
+                    if (remaining.sqrMagnitude > .4f * .4f)
+                    {
+                        Pursue(crowdTarget, speed, .25f);
+                        return true;
+                    }
+                }
+                CancelLocalCrowdResponse();
+            }
+
+            if (Time.time < nextCrowdDecision) return false;
+            nextCrowdDecision = Time.time + CrowdCheckSpacing +
+                                (float)crowdRandom.NextDouble() * .25f;
+            int crowd = CountNearbyEnemies(transform.position, CrowdRadius);
+            if (crowd < CrowdNeighborThreshold) return false;
+
+            // Independent choices per enemy, per encounter with a crowd.
+            // 30% sidestep, 25% hold-and-fire, 20% short withdrawal,
+            // 25% ignore. Melee units cannot hold out of weapon range.
+            float roll = (float)crowdRandom.NextDouble();
+            if (roll >= .75f)
+            {
+                crowdIgnores++;
+                nextCrowdDecision = Time.time + CrowdDecisionCooldown;
+                return false;
+            }
+
+            if (roll < .30f || (roll < .55f && !canHoldAndFire))
+            {
+                if (!FindCrowdDestination(playerPosition, crowd, false,
+                                          out Vector3 sidestep))
+                    return DelayFailedCrowdAction();
+                crowdTarget = sidestep;
+                crowdAction = CrowdAction.Sidestep;
+                crowdSideSteps++;
+            }
+            else if (roll < .55f)
+            {
+                crowdAction = CrowdAction.Hold;
+                crowdHolds++;
+            }
+            else
+            {
+                if (!canBackOff ||
+                    !FindCrowdDestination(playerPosition, crowd, true,
+                                          out Vector3 backOff))
+                    return DelayFailedCrowdAction();
+                crowdTarget = backOff;
+                crowdAction = CrowdAction.BackOff;
+                crowdBackOffs++;
+            }
+
+            crowdUntil = Time.time + CrowdActionSeconds;
+            nextCrowdDecision = crowdUntil + CrowdDecisionCooldown +
+                                (float)crowdRandom.NextDouble() * .6f;
+            if (crowdAction == CrowdAction.Hold)
+            {
+                Stop();
+                return true;
+            }
+            Pursue(crowdTarget, speed, .25f);
+            return true;
+        }
+
+        public void CancelLocalCrowdResponse()
+        {
+            crowdAction = CrowdAction.None;
+            crowdUntil = 0f;
+        }
+
+        private bool DelayFailedCrowdAction()
+        {
+            // Invalid side routes never replace the original chase.
+            nextCrowdDecision = Time.time + CrowdDecisionCooldown;
+            return false;
+        }
+
+        private int CountNearbyEnemies(Vector3 position, float radius)
+        {
+            int count = 0;
+            float sqrRadius = radius * radius;
+            foreach (HellEnemyMovement other in Movers)
+            {
+                if (other == null || other == this || other.map != map ||
+                    !other.Ready || other.health == null || !other.health.Alive ||
+                    !other.gameObject.activeInHierarchy) continue;
+                Vector3 difference = other.transform.position - position;
+                difference.y = 0f;
+                if (difference.sqrMagnitude <= sqrRadius) count++;
+            }
+            return count;
+        }
+
+        private bool FindCrowdDestination(Vector3 playerPosition, int currentNeighbors,
+                                          bool backOff, out Vector3 destination)
+        {
+            destination = transform.position;
+            if (nav == null || !nav.IsReady) return false;
+            Vector3 away = transform.position - playerPosition;
+            away.y = 0f;
+            if (away.sqrMagnitude < .0001f) return false;
+            away.Normalize();
+            Vector3 lateral = Vector3.Cross(Vector3.up, away).normalized;
+            float signOrder = crowdRandom.Next(2) == 0 ? 1f : -1f;
+            float[] shifts = backOff
+                ? new float[] { 1.4f, 2.1f, 2.6f }
+                : new float[] { 1.4f, 1.9f, 2.5f };
+            // Explore both sides only when valid floor space exists.
+            for (int direction = 0; direction < 2; direction++)
+            {
+                float side = direction == 0 ? signOrder : -signOrder;
+                foreach (float shift in shifts)
+                {
+                    Vector3 desired = transform.position + (backOff
+                        ? away * shift + lateral * (side * .55f)
+                        : lateral * (side * shift) + away * .3f);
+                    if (!nav.TryProject(desired, out Vector3 projected)) continue;
+                    Vector3 offset = projected - transform.position;
+                    offset.y = 0f;
+                    // Reject walls that NavMesh.SamplePosition snapped back
+                    // onto the original corridor, and reject tiny "escapes".
+                    if (offset.sqrMagnitude < 1.0f) continue;
+                    Vector3 required = backOff ? away : lateral * side;
+                    if (Vector3.Dot(offset, required) < (backOff ? .95f : .85f))
+                        continue;
+                    if (offset.sqrMagnitude > 3.2f * 3.2f) continue;
+                    if (Occupied(projected)) continue;
+                    if (CountNearbyEnemies(projected, CrowdRadius) >= currentNeighbors)
+                        continue;
+                    if (!nav.HasCompletePath(transform.position, projected))
+                        continue;
+                    destination = projected;
+                    return true;
+                }
+            }
+            return false;
         }
 
         public void Pursue(Vector3 target, float speed, float stopDistance = .15f)
@@ -424,6 +658,7 @@ namespace TaninSokuJigoku
 
         public void Disable()
         {
+            CancelLocalCrowdResponse();
             if (agent == null) return;
             if (agent.enabled)
             {

@@ -172,13 +172,28 @@ namespace TaninSokuJigoku
             float easySpeed = HellEnemyArchetypes.Speed(kind);
             float currentPressure = pressure != null ? pressure() : 0f;
             float speed = easySpeed / 1.18f * profile.MovementFactor(currentPressure);
-            if (cowardice != null && cowardice.Tick(speed)) return;
+            if (cowardice != null && cowardice.Tick(speed))
+            {
+                movement.CancelLocalCrowdResponse();
+                return;
+            }
             if (!perception.Pursuing)
             {
+                movement.CancelLocalCrowdResponse();
                 strafe = 0;
                 movement.Wander(speed * .28f);
                 return;
             }
+
+            // Holding still remains dangerous: Combat.Tick already ran.
+            // Avoid hold decisions when the current weapon cannot fire.
+            bool canHoldAndFire = perception.PlayerVisible &&
+                (kind == HellEnemyKind.Shooter && distance < 12.5f ||
+                 kind == HellEnemyKind.Prefect && distance > 3.5f && distance < 16.5f ||
+                 kind == HellEnemyKind.Warden && distance > 3.2f && distance < 12f);
+            if (movement.TryLocalCrowdResponse(player.position, speed,
+                                               canHoldAndFire, distance > 3f))
+                return;
 
             if (strafe > 0 && distance > 1.1f)
             {
