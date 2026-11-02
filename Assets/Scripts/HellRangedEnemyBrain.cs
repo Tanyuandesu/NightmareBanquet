@@ -103,6 +103,21 @@ namespace TaninSokuJigoku
                                           movement, nav, seed);
             visual = gameObject.AddComponent<HellEnemyPixelVisual>();
             visual.Initialize(kind, health, combat, player, map);
+            // Shooter training preview only; other archetypes and formal runs
+            // keep existing visuals and all combat mechanics unchanged.
+            if (HellTrainingArena.IsActive && kind == HellEnemyKind.Shooter)
+            {
+                var art = gameObject.AddComponent<HellStudentSpriteVisual>();
+                if (art.Initialize(health, player,
+                    HellStudentSpriteVisual.HeldWeapon.Megaphone, null, combat))
+                {
+                    foreach (MeshRenderer mr in GetComponentsInChildren<MeshRenderer>(true))
+                        if (mr != null && mr.gameObject.name ==
+                            "drawEnemy(Shooter) rectangles")
+                            mr.enabled = false;
+                }
+                else Destroy(art);
+            }
 
             health.Damaged += OnDamaged;
             health.Died += OnDied;
