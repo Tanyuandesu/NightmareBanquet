@@ -20,6 +20,7 @@ namespace TaninSokuJigoku
         private const float CanvasWorldHeight = 1.21f;
         private const float VisibleWorldHeight = .86f;
         private const float WalkFps = 8f;
+        private static bool warnedMissingBatAttack, warnedMissingMegaphoneAttack;
 
         private static readonly string[] Names =
         {
@@ -100,12 +101,31 @@ namespace TaninSokuJigoku
                              attackAtlas.width == Cell * Columns &&
                              attackAtlas.height == Cell;
             if (attackAtlas != null && !hasAttackAtlas)
-                Debug.LogWarning("HELL student attack atlas must be 1116x124: " +
-                                 attackAtlas.name);
+                Debug.LogWarning("HELL PixelLab: attack sheet has invalid dimensions. " +
+                                 "Expected one South row, 1116x124 PNG: " + attackAtlas.name);
             if (hasAttackAtlas)
             {
                 attackAtlas.filterMode = FilterMode.Point;
                 attackAtlas.wrapMode = TextureWrapMode.Clamp;
+                Debug.Log("HELL PixelLab: real South attack frames loaded for " + held);
+            }
+            else
+            {
+                bool alreadyWarned = weapon == HeldWeapon.Bat
+                    ? warnedMissingBatAttack : warnedMissingMegaphoneAttack;
+                if (!alreadyWarned)
+                {
+                    string expected = weapon == HeldWeapon.Bat
+                        ? "StudentA_BatAttackSouth.png"
+                        : "StudentA_MegaphoneAttackSouth.png";
+                    Debug.LogWarning(
+                        "HELL PixelLab: missing real CHARACTER attack frames: " +
+                        "Assets/Resources/HellStudent/" + expected +
+                        " (1116x124, Idle + eight South attack frames). " +
+                        "Only the WEAPON moves until the PixelLab spritesheet is imported.");
+                    if (weapon == HeldWeapon.Bat) warnedMissingBatAttack = true;
+                    else warnedMissingMegaphoneAttack = true;
+                }
             }
 
             bodyAtlas.filterMode = FilterMode.Point;
