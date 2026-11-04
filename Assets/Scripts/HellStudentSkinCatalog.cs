@@ -237,6 +237,45 @@ namespace TaninSokuJigoku
             return result;
         }
 
+        /// <summary>
+        /// Deliberate first formal playtest cohort, not every installed skin.
+        /// Only A/B/C can be drawn until their five visual jobs are approved.
+        /// Reject incomplete art packs as a WHOLE so each identity can appear
+        /// independently in any combat class without invisible/fallback roles.
+        /// </summary>
+        public static List<string> AvailableFormalSkinIds()
+        {
+            string[] candidates = { "StudentA", "StudentB", "StudentC" };
+            var ready = new List<string>();
+            foreach (string id in candidates)
+            {
+                var skin = Resolve(id);
+                var missing = new List<string>();
+                CheckFormalSheet(skin, "Body", 1116, 2108, missing);
+                CheckFormalSheet(skin, "BatOverlay", 1116, 992, missing);
+                CheckFormalSheet(skin, "MegaphoneOverlay", 1116, 992, missing);
+                CheckFormalSheet(skin, "BatAttackSouth", 1116, 124, missing);
+                CheckFormalSheet(skin, "FingerAttackSouth", 1116, 124, missing);
+                CheckFormalSheet(skin, "BookAttackSouth", 1116, 124, missing);
+                if (missing.Count == 0) ready.Add(id);
+                else WarnOnce("formal-missing-" + id,
+                    "HELL FORMAL ART [" + id + "] excluded from random pool: " +
+                    string.Join(", ", missing.ToArray()) +
+                    ". Gameplay remains unchanged.");
+            }
+            return ready;
+        }
+
+        private static void CheckFormalSheet(HellStudentSkinDefinition skin,
+                                             string asset, int width, int height,
+                                             List<string> missing)
+        {
+            Texture2D texture = skin.Load(asset);
+            if (texture == null || texture.width != width ||
+                texture.height != height)
+                missing.Add(asset + " (" + width + "x" + height + ")");
+        }
+
         // Independent random draw for a future opt-in formal mode.
         // Production currently uses legacy art until Unity acceptance.
         public static string PickRandomSkin(System.Random rng)

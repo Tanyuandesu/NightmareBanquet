@@ -171,7 +171,8 @@ namespace TaninSokuJigoku
             visual.Initialize(health,this,player);
             // Same art-preview scope as the other enemies. Keep the legacy
             // component for hitboxes, health bars, warnings and melee FX.
-            if (HellTrainingArena.IsActive)
+            if (HellTrainingArena.IsActive ||
+                GetComponent<HellStudentSkinTag>() != null)
             {
                 var art = gameObject.AddComponent<HellStudentSpriteVisual>();
                 if (art.Initialize(health, player,

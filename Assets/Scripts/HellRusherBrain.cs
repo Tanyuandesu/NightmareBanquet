@@ -74,7 +74,8 @@ namespace TaninSokuJigoku
             visual.Initialize(health, combat, player);
             // Phase 1: only training summons use PixelLab artwork.
             // Legacy visual still owns the ORIGINAL hitboxes / warnings.
-            if (HellTrainingArena.IsActive)
+            if (HellTrainingArena.IsActive ||
+                GetComponent<HellStudentSkinTag>() != null)
             {
                 var art = gameObject.AddComponent<HellStudentSpriteVisual>();
                 if (art.Initialize(health, player,

@@ -63,6 +63,12 @@ namespace TaninSokuJigoku
         private HellRangedEnemyTrial rangedTrial;
         private HellPracticeRange practice;
         private System.Random random;
+        // Completely separate random stream: cosmetic draws must NEVER
+        // consume combat/spawn RNG or change enemy class probabilities.
+        private System.Random visualRandom;
+        private string[] formalSkinIds = new string[0];
+        [SerializeField] private bool enableFormalStudentArt = true;
+        [SerializeField] private bool logFormalSkinAssignments = false;
         private bool active;
         private bool clear;
         private float elapsed;
@@ -262,6 +268,21 @@ namespace TaninSokuJigoku
             clear = false;
 
             random = new System.Random(unchecked((int)(school.Seed ^ 0x749C13B1u)));
+            // Independent of the production deck RNG above. Gameplay
+            // outcomes/seed stream are unchanged by skin selection.
+            var availableArt = enableFormalStudentArt
+                ? HellStudentSkinCatalog.AvailableFormalSkinIds()
+                : new List<string>();
+            formalSkinIds = availableArt.ToArray();
+            visualRandom = formalSkinIds.Length > 0
+                ? new System.Random(unchecked((int)(school.Seed ^ 0x5B17A4C3u)))
+                : null;
+            if (enableFormalStudentArt)
+                Debug.Log("HELL FORMAL ART: " +
+                    (formalSkinIds.Length > 0
+                        ? "random visual pool [" + string.Join(", ", formalSkinIds) +
+                          "] (all combat classes independent)"
+                        : "no complete A/B/C skins; using legacy character art"));
             PopulateQueue();
             total = pending.Count;
             HasStarted = true;
@@ -596,6 +617,21 @@ namespace TaninSokuJigoku
                 return false;
             }
 
+            // Assign the purely visual identity BEFORE enemy brain Initialize.
+            // No role-specific draws, no changes to NavMesh or attack tuning.
+            // Includes Boss decoys; their enemy kind is still selected by
+            // the original combat RNG, not this separate cosmetic RNG.
+            if (visualRandom != null && formalSkinIds.Length > 0)
+            {
+                string selectedArtSkinId =
+                    formalSkinIds[visualRandom.Next(formalSkinIds.Length)];
+                root.AddComponent<HellStudentSkinTag>().Assign(selectedArtSkinId);
+                if (logFormalSkinAssignments)
+                    Debug.Log("HELL FORMAL ART: " + selectedArtSkinId +
+                              " + " + q.Kind +
+                              (substitute ? " (Boss substitute)" : ""));
+            }
+
             root.AddComponent<HellEnemyHealth>();
             root.AddComponent<HellEnemyPerception>();
             root.AddComponent<HellEnemyMovement>();
@@ -892,6 +928,8 @@ namespace TaninSokuJigoku
             SpawnRelocations = 0;
             HasStarted = false;
             normalBossArrivalUntil=0f;
+            visualRandom = null;
+            formalSkinIds = new string[0];
             clear = false;
         }
 

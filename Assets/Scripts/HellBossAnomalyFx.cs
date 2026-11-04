@@ -77,7 +77,11 @@ namespace TaninSokuJigoku
 
         public void Initialize(HellBossBrain ai, HellEnemyHealth hp)
         {
-            if (ready || !HellTrainingArena.IsActive) return;
+            // Only TRAINING and actors explicitly tagged by the formal
+            // visual pool get FX. Never alter Boss combat, also when art
+            // falls back to its existing HTML-style renderer.
+            if (ready || (!HellTrainingArena.IsActive &&
+                          GetComponent<HellStudentSkinTag>() == null)) return;
             if (ai == null || hp == null) { enabled = false; return; }
             // Unity native handles must be created on the main thread here,
             // never in MonoBehaviour constructors or field initializers.

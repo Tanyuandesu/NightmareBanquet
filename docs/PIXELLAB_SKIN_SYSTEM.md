@@ -239,3 +239,13 @@ with independent hand/angle configuration and explicit import checklist:
 [Student C asset audit](PIXELLAB_STUDENT_C_ASSET_AUDIT.md).
 Binary PNGs are delivered as a ZIP in the ChatGPT conversation and are
 **not in this GitHub branch**. Unity Play Mode acceptance is outstanding.
+
+
+## Three-character formal playtest (2026-11-04)
+
+Student A/B/C are now the **only** selectable formal-mode appearance
+pool when all required sheets pass size checks. All five existing combat
+roles use the single visual adapter. See
+[formal playtest guide](FORMAL_STUDENT_POOL_PLAYTEST.md) for the separate
+cosmetic RNG, art fallback, Inspector toggle, Boss anomaly handling and
+Unity Editor acceptance plan. This is a Draft test, **not** a merge to main.

@@ -105,7 +105,8 @@ namespace TaninSokuJigoku
             visual.Initialize(kind, health, combat, player, map);
             // Training 2/3/4: Shooter, unarmed Prefect and grimoire Warden.
             // These adapters read combat timers; formal runs keep legacy art.
-            if (HellTrainingArena.IsActive &&
+            if ((HellTrainingArena.IsActive ||
+                 GetComponent<HellStudentSkinTag>() != null) &&
                 (kind == HellEnemyKind.Shooter || kind == HellEnemyKind.Prefect ||
                  kind == HellEnemyKind.Warden))
             {
