@@ -103,17 +103,23 @@ namespace TaninSokuJigoku
                                           movement, nav, seed);
             visual = gameObject.AddComponent<HellEnemyPixelVisual>();
             visual.Initialize(kind, health, combat, player, map);
-            // Shooter training preview only; other archetypes and formal runs
-            // keep existing visuals and all combat mechanics unchanged.
-            if (HellTrainingArena.IsActive && kind == HellEnemyKind.Shooter)
+            // Training 2/3: independently preview Shooter/Prefect art.
+            // Prefect uses Heavy Walk plus the author's one-handed South
+            // attack; aiming and rail fire are still owned by combat code.
+            // Other archetypes and formal runs keep legacy graphics.
+            if (HellTrainingArena.IsActive &&
+                (kind == HellEnemyKind.Shooter || kind == HellEnemyKind.Prefect))
             {
                 var art = gameObject.AddComponent<HellStudentSpriteVisual>();
-                if (art.Initialize(health, player,
-                    HellStudentSpriteVisual.HeldWeapon.Megaphone, null, combat))
+                HellStudentSpriteVisual.HeldWeapon weapon =
+                    kind == HellEnemyKind.Prefect
+                    ? HellStudentSpriteVisual.HeldWeapon.RedPen
+                    : HellStudentSpriteVisual.HeldWeapon.Megaphone;
+                if (art.Initialize(health, player, weapon, null, combat))
                 {
+                    string oldRendererName = "drawEnemy(" + kind + ") rectangles";
                     foreach (MeshRenderer mr in GetComponentsInChildren<MeshRenderer>(true))
-                        if (mr != null && mr.gameObject.name ==
-                            "drawEnemy(Shooter) rectangles")
+                        if (mr != null && mr.gameObject.name == oldRendererName)
                             mr.enabled = false;
                 }
                 else Destroy(art);
