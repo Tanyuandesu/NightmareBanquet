@@ -315,21 +315,41 @@ namespace TaninSokuJigoku
                     lockOn ? "LOCK" : "CRUSH",text);
                 if (lockOn)
                 {
-                    Vector3 warningOrigin = transform.position + Vector3.up * .66f;
-                    var student = GetComponent<HellStudentSpriteVisual>();
-                    if (student != null && student.TryGetPrefectFingertip(out Vector3 fingertip))
-                        warningOrigin = fingertip;
-                    Vector3 origin = cameraView.WorldToScreenPoint(warningOrigin);
-                    Vector3 target = cameraView.WorldToScreenPoint(
-                        transform.position + combat.LockedDirection * 14f +
-                        Vector3.up * .50f);
-                    if (origin.z > 0 && target.z > 0)
-                        Line(new Vector2(origin.x,Screen.height-origin.y),
-                             new Vector2(target.x,Screen.height-target.y),
-                             2f*pscale,C(239,61,75));
+                    DrawPrefectAimLine(pscale);
                 }
             }
             GUI.color = old;
+        }
+
+        // Cosmetic warning follows the locked shot bearing, never the current
+        // player position. Clip before projection: the far end often passes
+        // behind the camera when the Prefect aims directly at the player.
+        private void DrawPrefectAimLine(float pixelScale)
+        {
+            Vector3 start = transform.position + Vector3.up * .66f;
+            float length = map != null
+                ? Mathf.Min(14f, map.WallRayDistance(transform.position,
+                    combat.LockedDirection, 14f)) : 14f;
+            if (length <= .01f) return;
+            Vector3 end = transform.position + combat.LockedDirection * length +
+                          Vector3.up * .50f;
+            float near = cameraView.nearClipPlane + .01f;
+            float startDepth = Vector3.Dot(start - cameraView.transform.position,
+                                          cameraView.transform.forward);
+            float endDepth = Vector3.Dot(end - cameraView.transform.position,
+                                        cameraView.transform.forward);
+            if (startDepth < near && endDepth < near) return;
+            if (startDepth < near)
+                start = Vector3.Lerp(start, end,
+                    (near - startDepth) / (endDepth - startDepth));
+            else if (endDepth < near)
+                end = Vector3.Lerp(start, end,
+                    (startDepth - near) / (startDepth - endDepth));
+            Vector3 a = cameraView.WorldToScreenPoint(start);
+            Vector3 b = cameraView.WorldToScreenPoint(end);
+            Line(new Vector2(a.x, Screen.height - a.y),
+                 new Vector2(b.x, Screen.height - b.y),
+                 Mathf.Max(1f, pixelScale), C(239,61,75));
         }
 
         private static void Draw(float x,float y,float w,float h,Color color)

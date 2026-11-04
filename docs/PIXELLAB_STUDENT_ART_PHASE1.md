@@ -119,14 +119,19 @@ existing windup, then holds column 4. The existing `ShotFlash` starts column
 returns to Light Walk while moving, or eight-direction Idle while stopped.
 The sheet retains the earlier controlled-return mapping `[0,1,2,3,4,5,6,3,1]`.
 
-The warning line and initial red rail visual originate near the raised left
-fingertip. The initial anchor is cell pixel (80,50), measured from top-left;
-this is an approximate visual anchor requiring local Play Mode review.
-The adapter compensates billboard quad handedness, not source-art mirroring.
-The rail's cosmetic offset blends onto the original trajectory within 1.2
-world units. Gameplay launch position, locked direction, collision, damage,
-speed, cooldown, difficulty and AI remain unchanged. Other projectile types
-and formal modes receive no cosmetic offset.
+The red rail now fires from the **centered original gameplay origin**;
+the left-hand cosmetic launch offset is no longer passed to the projectile
+field. The raised-left-hand character animation stays unchanged.
+
+During `IsAiming`, a thin red warning line starts at the center of the
+character and follows the existing locked firing direction. The line is
+wall-clipped and clipped against the camera near plane before projection.
+Previously the entire line disappeared when its far endpoint went behind
+the camera (common when aiming toward the player); that case now renders
+the visible segment. Warning disappears once aiming ends.
+
+AI, locked direction, collision, damage, speed, cooldown and difficulty
+remain unchanged.
 
 If the South attack sheet is missing or has invalid dimensions, initialization
 returns false before creating PixelLab layers, leaving the complete legacy
@@ -137,9 +142,9 @@ fallback. Missing StudentA art also retains the legacy renderer.
 
 - Press **3**: all eight movement directions use Light Walk; no pen remains.
 - During aim: South single left-hand raise, then a stable aiming pose.
-- On firing: red rail starts near the left fingertip; recoil and recovery
+- On firing: red rail starts from the character center; recoil and recovery
   finish before returning to movement/Idle. Check from multiple distances.
-- Verify aim warning begins at the hand, no character mirroring, repeated
+- Verify a thin red aim warning starts at the center, including when its far\n  endpoint crosses behind the camera; no character mirroring, repeated
   shots, retreats, damage, death and restart.
 - Remove both obsolete weapon PNGs: the new visual must still load.
 - Temporarily rename the South body attack PNG (also test invalid dimensions):
