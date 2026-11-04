@@ -63,3 +63,33 @@ The overlay sheets are specific to Student A's hand positions. Future character 
 ## Validation
 
 This phase was inspected statically. The connected environment does not have a Unity Editor/Unity C# compiler or game view, so actual import, compilation, camera orientation and runtime smoke tests **remain to be performed in the user's local Unity Editor**. Do not merge into main until Play Mode is tested.
+
+
+## Real South bat attack, provided Nov 4 (v1 hand alignment)
+
+The user supplied \`Idle_custom-Create_an_8-frame_heavy_melee_south.gif\` with **nine**
+124×124 frames (original Idle frame + eight unique attack frames). Frame zero
+is pixel-identical to the original South Idle. Transparent green GIF pixels
+are normalized to alpha=0 PNG; there is no visible chroma-key background.
+
+The separately downloadable \`StudentA_BatAttackSouth_Unity_Addon.zip\`
+contains these files to extract under \`Assets/Resources/HellStudent/\`:
+
+- \`StudentA_BatAttackSouth.png\` (1116×124; first idle + eight action frames)
+- \`StudentA_BatAttackSouth_Weapon.png\` (1116×124; corresponding independently
+  placed bat sprites for each action frame, initial artistic alignment)
+
+When **both** textures exist, \`HellStudentSpriteVisual\` selects the
+nine-cell attack body/weapon atlases **together** while the existing Rusher
+combat timer drives action-frame progress. It disables procedural weapon
+rotation during the supplied hand-aligned attack overlay to prevent double
+motion. If the per-frame bat overlay is missing, the previous procedural
+weapon movement is retained; if body attack art is missing, idle/old fallback
+is used with a clear Console warning.
+
+**Do not regenerate the animation.** Test this import directly in TRAINING
+with key 1. Review hand grip especially at frames 4–8, as the grip markers
+are hand-estimated from flat 2D sprites and have not been Unity Play Mode
+validated. The character animation's motion looks more like a side-swing
+than a strict overhead slam, so artistic acceptance is required. Original
+AI windup/damage frames and actual hitboxes are never changed.
