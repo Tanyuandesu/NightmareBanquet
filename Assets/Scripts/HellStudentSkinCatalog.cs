@@ -151,6 +151,47 @@ namespace TaninSokuJigoku
             return offsets;
         }
 
+
+        // Optional real South melee trajectory. Hand position still comes
+        // from BatAttack entries in WeaponOffsets.txt; these orient the bat.
+        // A positive Unity Z angle raises a down-pointing bat IMAGE LEFT.
+        public bool TryLoadBatAttackAngles(out float[] angles)
+        {
+            angles = null;
+            TextAsset asset = Resources.Load<TextAsset>(
+                "HellStudent/" + SkinId + "/BatAttackAngles");
+            if (asset == null) return false;
+            string[] parts = asset.text.Trim().Split(',');
+            if (parts.Length != 9)
+            {
+                HellStudentSkinCatalog.WarnOnce(SkinId + "/bad-bat-angles",
+                    "HELL PixelLab [" + SkinId +
+                    "]: BatAttackAngles.txt needs 9 comma-separated degrees.");
+                return false;
+            }
+            float[] loaded = new float[9];
+            for (int i = 0; i < loaded.Length; i++)
+            {
+                float angle;
+                if (!float.TryParse(parts[i].Trim(),
+                        System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.InvariantCulture,
+                        out angle) ||
+                    float.IsNaN(angle) || float.IsInfinity(angle) ||
+                    angle < -180f || angle > 180f)
+                {
+                    HellStudentSkinCatalog.WarnOnce(SkinId + "/bad-bat-angles",
+                        "HELL PixelLab [" + SkinId +
+                        "]: invalid BatAttackAngles.txt at frame " + i +
+                        "; using legacy procedural rotation.");
+                    return false;
+                }
+                loaded[i] = angle;
+            }
+            angles = loaded;
+            return true;
+        }
+
         private static bool TryParseAxis(string token, int max, out int index)
         {
             index = -1;

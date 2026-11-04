@@ -58,6 +58,9 @@ namespace TaninSokuJigoku
         // Different pose families share a weapon texture but must NOT share
         // alignment deltas. This table follows the real South melee frames.
         private Vector2[,] weaponAttackFrameOffsets;
+        private float[] batAttackAngles;
+        // Shared idle bat was authored against Student A's (47,74) hand.
+        private Vector2 overlaySourceGrip = new Vector2(47f, 74f);
         // Visual-only yaw: never rotate the gameplay root / NavMeshAgent.
         private const float TurnDegreesPerSecond = 480f;
         private const float DirectionHysteresisDegrees = 6f;
@@ -142,7 +145,22 @@ namespace TaninSokuJigoku
                 weaponFrameOffsets = skin.LoadWeaponOffsets(
                     held == HeldWeapon.Bat ? "Bat" : "Megaphone");
                 if (held == HeldWeapon.Bat)
+                {
                     weaponAttackFrameOffsets = skin.LoadWeaponOffsets("BatAttack");
+                    skin.TryLoadBatAttackAngles(out batAttackAngles);
+                    // A borrowed full-cell overlay is aligned to the
+                    // ORIGINAL Student A grip, not the current student.
+                    overlaySourceGrip = borrowedOverlay
+                        ? new Vector2(47f, 74f) : weaponGrip;
+                    if (batAttackAngles != null && !hasWeaponGrip)
+                    {
+                        HellStudentSkinCatalog.WarnOnce(skinId + "/bat-socket",
+                            "HELL PixelLab [" + skinId +
+                            "]: BatAttackAngles needs a valid WeaponGrip; " +
+                            "falling back to procedural weapon animation.");
+                        batAttackAngles = null;
+                    }
+                }
             }
             health = hp;
             player = target;
@@ -648,6 +666,33 @@ namespace TaninSokuJigoku
             // has its X axis reversed by ShowCell; keep authored handedness.
             Vector3 offsetWorld = new Vector3(-offsetPixels.x,
                 -offsetPixels.y, 0f) * (CanvasWorldHeight / Cell * scale);
+            if (held == HeldWeapon.Bat && useAttackArt &&
+                !useFrameWeapon && batAttackAngles != null &&
+                weaponAttackFrameOffsets != null)
+            {
+                // Use the *actual* body attack frame and hand location,
+                // never the old -142 degree procedural bat arc.
+                // UV X was reversed by ShowCell. Both the image-X right
+                // and image-Y down correspond to NEGATIVE billboard axes.
+                int pose = Mathf.Clamp(frame, 0, 8);
+                Vector2 target = weaponGrip +
+                    weaponAttackFrameOffsets[0, pose];
+                float pxWorld = CanvasWorldHeight / Cell * scale;
+                Vector3 targetLocal = new Vector3(
+                    Cell * .5f - target.x, Cell * .5f - target.y, 0f)
+                    * pxWorld;
+                Vector3 sourceLocal = new Vector3(
+                    Cell * .5f - overlaySourceGrip.x,
+                    Cell * .5f - overlaySourceGrip.y, 0f) * pxWorld;
+                Quaternion poseRotation = Quaternion.Euler(
+                    0f, 0f, batAttackAngles[pose]);
+                Vector3 shift = targetLocal - poseRotation * sourceLocal;
+                bodyQuad.localRotation = Quaternion.identity;
+                weaponQuad.localRotation = poseRotation;
+                weaponQuad.localPosition =
+                    new Vector3(shift.x, .5f + shift.y, .012f);
+                return;
+            }
             if (useFrameWeapon)
             {
                 // Both attack images occupy matching 124px cells. The weapon

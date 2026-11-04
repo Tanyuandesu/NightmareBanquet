@@ -130,3 +130,11 @@ and the separate `BatAttack` attachment-offset table. This is a source-
 faithful compromise with a duplicated frame, not a new animation design.
 Rusher's attack is now eligible to play real body frames once the ZIP is
 imported and Unity Editor compiles the updated visual adapter.
+
+## Student B melee trajectory v3 (2026-11-04)
+
+Reported reversed bat swing was traced to a generic procedural weapon arc
+not following the real South hand, compounded by the UV X reversal.
+The new adapter supports `BatAttackAngles.txt` plus exact target-grip
+placement from `BatAttack` offsets in `WeaponOffsets.txt`.
+See `docs/PIXELLAB_SKIN_SYSTEM.md`. Unity Play Mode check still pending.

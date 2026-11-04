@@ -184,3 +184,40 @@ to +/-8 pixels and one-frame wrong-hand jumps were smoothed (22 offsets
 revised). The separate BatAttack hand offsets retain their original full
 swing amplitude, so the weapon can cross the body during the real strike.
 This is still an estimated visual alignment until Unity is inspected.
+
+## Student B melee trajectory v3: fix for reversed bat (2026-11-04)
+
+User's Unity test identified opposite bat motion despite the real South
+body animation and a separate attack socket table. The old adapter rotated
+a full-cell Student A bat by a generic `-142° → +16°`, then translated the
+weapon. That rotation does not correspond to Student B's changing hand
+pose or the reversed UV image X axis.
+
+**Fix:** Import `StudentB/BatAttackAngles.txt` with the nine-angle series
+`0,45,95,130,130,-50,-50,-25,0`. In the current billboard, positive
+angles lift a downward-pointing bat toward IMAGE LEFT. Each real South
+body frame takes its position from `BatAttack` in WeaponOffsets.txt,
+and angles orient the bat while its handle stays pinned.
+
+The weapon quad is translated by
+`targetGripLocal - poseRotation * sourceGripLocal`. The original
+shared bat's source grip remains **Student A's (47,74)** while the
+destination follows **Student B's own idle grip + frame offsets**.
+Both image X-right and image Y-down are converted to negative
+billboard-local coordinates. This avoids the previous pivot reversal.
+
+The override is enabled only for an actor with both a valid
+`BatAttackSouth.png` and `BatAttackAngles.txt`, and only when the
+shared bat's procedural preview would otherwise run.
+Student A's existing animation is unaffected. No changes to AI,
+attack timing, hitboxes, damage, velocity or projectiles.
+
+Updated ChatGPT import pack:
+`StudentB_Unity_AttackTrajectory_v3.zip`.
+Retains Body/Finger/Book/BatAttack sheets, WeaponGrip and
+WeaponOffsets; adds `BatAttackAngles.txt`. Shared original bat and
+megaphone PNGs must still be present in the local Unity project.
+The source animation still substitutes a clean copy of source frame 6
+for its sword-contaminated frame 5. Unity Editor / Play Mode acceptance
+remains pending. If the source bat's actual idle tip direction differs,
+edit the nine degrees without modifying game logic.
