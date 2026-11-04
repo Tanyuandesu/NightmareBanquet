@@ -564,7 +564,7 @@ namespace TaninSokuJigoku
             return true;
         }
 
-        private bool Spawn(SpawnRequest q)
+        private bool Spawn(SpawnRequest q, bool substitute = false)
         {
             // Do not spawn at a queued location if the player has since moved
             // near it. Prefer a distant cell BEHIND a wall, then fall back
@@ -574,10 +574,14 @@ namespace TaninSokuJigoku
             bool normalBoss=Profile.Difficulty==HellRunDifficulty.Normal &&
                             q.Kind==EnemyType.Boss;
             Vector3 projected;
-            if (!(normalBoss ?
+            if(substitute)
+            {
+                if(navigation==null || !navigation.TryProject(q.Position,out projected) ||
+                   (projected-q.Position).sqrMagnitude>.55f*.55f)return false;
+            }
+            else if (!(normalBoss ?
                   TryNormalBossSpawn(q.Position,out projected) :
-                  TrySafeSpawn(q.Position,out projected)))
-                return false;
+                  TrySafeSpawn(q.Position,out projected))) return false;
 
             var root = new GameObject("RUN " + q.Kind);
             root.transform.position = projected;
@@ -663,9 +667,10 @@ namespace TaninSokuJigoku
             EnemyType[] pool={EnemyType.Rusher,EnemyType.Shooter,
                               EnemyType.Prefect,EnemyType.Warden};
             EnemyType kind=pool[random.Next(pool.Length)];
-            if(Spawn(new SpawnRequest {Position=origin,Kind=kind}))
+            if(Spawn(new SpawnRequest {Position=origin,Kind=kind},true))
             {
                 Combatant decoy=enemies[enemies.Count-1];
+                decoy.Root.AddComponent<HellBossSubstitute>().Initialize();
                 decoy.FirstHit=true;
                 DecoysCreated++;
                 float decoyDelay=.25f+(float)random.NextDouble()*.35f;
@@ -898,3 +903,4 @@ namespace TaninSokuJigoku
         }
     }
 }
+

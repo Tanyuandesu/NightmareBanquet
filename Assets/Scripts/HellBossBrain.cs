@@ -39,6 +39,8 @@ namespace TaninSokuJigoku
         private int retreatCount;
         private int side;
         private float retreatTime, retreatRepath, retreatStuck;
+        private float retreatPressureTime, retreatPressureDistance;
+        public string LastBlinkTrigger { get; private set; } = "None";
         private float blinkCooldown, blinkFlash, burstCooldown;
         private float cannonCooldown, cannonAimDistance, cannonFiringRemaining;
         private bool cannonUnlocked, chargingCannon;
@@ -883,6 +885,8 @@ namespace TaninSokuJigoku
             retreatCount++;
             HellCombatAudio.Play(HellSfx.Warn);
             retreatTime=12f;
+            retreatPressureTime=0f;
+            retreatPressureDistance=Vector3.Distance(transform.position,player.position);
             PeakRetreatStuckSeconds=0f;
             retreatStuck=0f;
             strafeTime=0f;
@@ -984,9 +988,25 @@ namespace TaninSokuJigoku
             PeakRetreatStuckSeconds=Mathf.Max(PeakRetreatStuckSeconds,retreatStuck);
             if(retreatStuck>=.42f)
             {
+                LastBlinkTrigger="Stuck";
                 if(BlinkEscape())return;
                 retreatRepath=0f;
             }
+            // Moving but unable to shake a close visible pursuer: substitution.
+            // Only active retreat ticks count; committed attacks remain intact.
+            if(perception.PlayerVisible && distance<4.2f)
+            {
+                if(retreatPressureTime<=0f)retreatPressureDistance=distance;
+                if(distance>=retreatPressureDistance+.75f)
+                { retreatPressureTime=0f;retreatPressureDistance=distance; }
+                else retreatPressureTime+=dt;
+                if(retreatPressureTime>=1.5f && blinkCooldown<=0f)
+                {
+                    LastBlinkTrigger="Close pursuit without separation";
+                    if(BlinkEscape())return;
+                }
+            }
+            else retreatPressureTime=0f;
         }
 
         private Vector3 ChooseBlinkPoint(bool requireFar)
@@ -1043,11 +1063,11 @@ namespace TaninSokuJigoku
             LastBlinkDistance=Vector3.Distance(from,transform.position);
             LastBlinkResult=LastBlinkDistance<.01f ? "Warp succeeded without displacement" : "Warp succeeded";
 
-            // Decoy has REAL HP, movement, projectile/melee AI and counts for
-            // victory, just as HTML spawnBossDecoy() adds an enemy to enemies[].
+            // Substitute uses one existing attack, then expires without a kill reward.
             createDecoy?.Invoke(from);
             HellCombatAudio.Play(HellSfx.Warn);
             blinkCooldown=8f;
+            retreatPressureTime=0f;
             blinkFlash=.45f;
             retreatStuck=0f;
             RebuildRetreatRoute();
@@ -1070,6 +1090,7 @@ namespace TaninSokuJigoku
         }
     }
 }
+
 
 
 

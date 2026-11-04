@@ -9,6 +9,8 @@ namespace TaninSokuJigoku
     /// </summary>
     public sealed class HellRusherCombat : MonoBehaviour
     {
+        public bool SingleAttackOnly { get; set; }
+        public int ResolvedAttacks { get; private set; }
         private HellEnemyPerception perception;
         private HellEnemyMovement movement;
         private HellPlayerHealth playerHp;
@@ -48,6 +50,7 @@ namespace TaninSokuJigoku
             cooldown = (.4f + (float)random.NextDouble() * 1.2f) *
                 HellEnemyTuning.EasyAttackCadence;
             remaining = swing = 0;
+            ResolvedAttacks = 0;
         }
 
         public void Tick(float dt, float distance)
@@ -61,6 +64,7 @@ namespace TaninSokuJigoku
                 return;
             }
 
+            if (SingleAttackOnly && ResolvedAttacks > 0) return;
             if (playerHp == null || playerHp.IsDead || player == null) return;
             if (perception.PlayerVisible && distance < HellEnemyTuning.MeleeTriggerDistance &&
                 cooldown <= 0)
@@ -92,6 +96,7 @@ namespace TaninSokuJigoku
             if (playerHp == null || playerHp.IsDead) return;
             movement.Lunge(lockedPlayerPosition, HellEnemyTuning.MeleeLungeDistance);
             swing = .18f;
+            ResolvedAttacks++;
             HellCombatAudio.Play(HellSfx.Slash);
             Vector3 displacement = player.position - transform.position;
             displacement.y = 0;
@@ -101,3 +106,4 @@ namespace TaninSokuJigoku
         }
     }
 }
+

@@ -10,6 +10,8 @@ namespace TaninSokuJigoku
     /// </summary>
     public sealed class HellRangedEnemyCombat : MonoBehaviour
     {
+        public bool SingleAttackOnly { get; set; }
+        public int ResolvedAttacks { get; private set; }
         private HellEnemyKind kind;
         private HellEnemyPerception perception;
         private HellEnemyMovement movement;
@@ -69,6 +71,7 @@ namespace TaninSokuJigoku
             player = target;
             map = school;
             rng = new System.Random(seed);
+            ResolvedAttacks = 0;
             previousPlayerPosition = player.position;
             smoothedPlayerVelocity = Vector3.zero;
             cooldown = (.4f + (float)rng.NextDouble() * 1.2f);
@@ -117,6 +120,7 @@ namespace TaninSokuJigoku
                 if (aimRemaining <= 0) ShootRail();
                 return;
             }
+            if (SingleAttackOnly && ResolvedAttacks > 0) return;
             if (playerHealth == null || playerHealth.IsDead || player == null ||
                 projectiles == null || !perception.Pursuing)
                 return;
@@ -140,6 +144,7 @@ namespace TaninSokuJigoku
                     cooldown = (1.65f + (float)rng.NextDouble() * .55f) *
                                Cadence * HellEnemyArchetypes.BlueOrbCooldownMultiplier;
                     ShotFlash = .12f;
+                    ResolvedAttacks++;
                 }
             }
             else if (kind == HellEnemyKind.Prefect)
@@ -195,6 +200,7 @@ namespace TaninSokuJigoku
                                Cadence * HellEnemyArchetypes.AmberCooldownMultiplier;
                     WardenCastRemaining = WardenCastDuration;
                     ShotFlash = .12f;
+                    ResolvedAttacks++;
                 }
             }
         }
@@ -239,6 +245,7 @@ namespace TaninSokuJigoku
             if (playerHealth == null || playerHealth.IsDead || player == null) return;
             movement.Lunge(lockedTarget, .18f);
             swingRemaining = .24f;
+            ResolvedAttacks++;
             HellCombatAudio.Play(HellSfx.Slash);
             Vector3 delta = player.position - transform.position;
             delta.y = 0;
@@ -254,6 +261,7 @@ namespace TaninSokuJigoku
                              30f * profile.Damage,
                              HellEnemyProjectileField.HellShotKind.Rail);
             ShotFlash = .12f;
+            ResolvedAttacks++;
         }
 
         private static Vector3 HorizontalDirection(Vector3 from, Vector3 to)
@@ -272,5 +280,6 @@ namespace TaninSokuJigoku
         }
     }
 }
+
 
 

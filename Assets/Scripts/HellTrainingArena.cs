@@ -196,10 +196,16 @@ namespace TaninSokuJigoku
             return nav.HasCompletePath(hero,projected);
         }
 
-        private bool Spawn(Kind kind, Vector3? preferred = null)
+        private bool Spawn(Kind kind, Vector3? preferred = null, bool substitute = false)
         {
             if (!Active || AliveCount >= MaxAlive || random == null) return false;
-            if (!TryPosition(out Vector3 position, preferred)) return false;
+            Vector3 position;
+            if(substitute)
+            {
+                if(!preferred.HasValue || !nav.TryProject(preferred.Value,out position) ||
+                   (position-preferred.Value).sqrMagnitude>.55f*.55f)return false;
+            }
+            else if (!TryPosition(out position, preferred)) return false;
             var root = new GameObject("TRAINING - " + kind);
             root.transform.position = position;
             // Assign independent art identity BEFORE the enemy brain creates
@@ -251,6 +257,7 @@ namespace TaninSokuJigoku
             actor.OnDeath = () => OnEnemyDied(actor);
             health.Died += actor.OnDeath;
             actors.Add(actor);
+            if(substitute)root.AddComponent<HellBossSubstitute>().Initialize();
             return true;
         }
 
@@ -258,7 +265,7 @@ namespace TaninSokuJigoku
         {
             if(!Active || playerHealth == null || playerHealth.IsDead)return;
             Kind[] pool = {Kind.Rusher,Kind.Shooter,Kind.Prefect,Kind.Warden};
-            Spawn(pool[random.Next(pool.Length)],origin);
+            Spawn(pool[random.Next(pool.Length)],origin,true);
         }
 
         private void OnEnemyDied(Actor actor)
@@ -336,3 +343,4 @@ namespace TaninSokuJigoku
         private void OnDestroy() { Clear(); }
     }
 }
+
