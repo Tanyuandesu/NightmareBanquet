@@ -100,3 +100,19 @@ removing the training-only hookup, visual event declaration and post-success
 notification. No new combat branch or random call was inserted. Pool caps,
 threshold/healing monotonicity, atlas clamp guards and event-unsubscription
 paths were checked. These are source/model checks, not Unity runtime tests.
+
+
+## Runtime initialization fix (Nov 4)
+
+The first Unity test exposed a native MaterialPropertyBlock allocation in
+MonoBehaviour field initializers (CreateImpl exception). This aborted
+construction, so Initialize and OnDisable then encountered null fields and
+no FX were rendered. All property blocks, including pool blocks, are now
+created explicitly inside Initialize on Unity's main thread. Cleanup guards
+both incomplete pools and absent renderers; re-enable checks the root and
+Boss reference. No gameplay or shader behavior changes in this fix.
+
+Retest by stopping Play Mode, pulling the fix, waiting for compilation,
+clearing Console, then entering TRAINING and summoning a fresh Boss with 5.
+Check the always-present outline/ground ring first, then attacks and reset.
+Unity runtime confirmation of this fix is still pending.

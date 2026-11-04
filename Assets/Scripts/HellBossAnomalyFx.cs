@@ -20,7 +20,7 @@ namespace TaninSokuJigoku
         {
             public Transform Transform;
             public MeshRenderer Renderer;
-            public MaterialPropertyBlock Block = new MaterialPropertyBlock();
+            public MaterialPropertyBlock Block;
             public Frame Frame;
             public float Remaining, Duration;
         }
@@ -28,7 +28,7 @@ namespace TaninSokuJigoku
         {
             public Transform Transform;
             public MeshRenderer Renderer;
-            public MaterialPropertyBlock Block = new MaterialPropertyBlock();
+            public MaterialPropertyBlock Block;
             public Vector3 Position;
             public Quaternion Rotation;
             public float Remaining, Duration, StartRadius, EndRadius;
@@ -37,7 +37,7 @@ namespace TaninSokuJigoku
         {
             public Transform Transform;
             public MeshRenderer Renderer;
-            public MaterialPropertyBlock Block = new MaterialPropertyBlock();
+            public MaterialPropertyBlock Block;
             public Vector3 Start, End;
             public float Remaining, Duration, Size;
             public bool Inward;
@@ -45,7 +45,7 @@ namespace TaninSokuJigoku
         private readonly Shard[] shards = new Shard[24];
         private Transform leftPalm, rightPalm, finger, starH, starV;
         private MeshRenderer leftRenderer, rightRenderer, fingerRenderer, starHRenderer, starVRenderer;
-        private readonly MaterialPropertyBlock coreBlock = new MaterialPropertyBlock();
+        private MaterialPropertyBlock coreBlock;
         private System.Random visualRandom;
         private float lastPurple, cannonGlow, starRemaining, hitRemaining, gatherTimer;
         private bool wasFiring;
@@ -58,8 +58,8 @@ namespace TaninSokuJigoku
         private MeshRenderer outlineRenderer, groundRenderer;
         private Material material;
         private Mesh quadMesh, ringMesh;
-        private readonly MaterialPropertyBlock outlineBlock = new MaterialPropertyBlock();
-        private readonly MaterialPropertyBlock groundBlock = new MaterialPropertyBlock();
+        private MaterialPropertyBlock outlineBlock;
+        private MaterialPropertyBlock groundBlock;
         private readonly Echo[] echoes = new Echo[2];
         private readonly Pulse[] pulses = new Pulse[3];
         private Frame current;
@@ -71,13 +71,19 @@ namespace TaninSokuJigoku
         public int VisualStage => stage;
         public int ActiveEchoCount
         {
-            get { int count = 0; foreach (Echo echo in echoes)
+            get { int count = 0; if (echoes == null) return 0; foreach (Echo echo in echoes)
                 if (echo != null && echo.Remaining > 0f) count++; return count; }
         }
 
         public void Initialize(HellBossBrain ai, HellEnemyHealth hp)
         {
             if (ready || !HellTrainingArena.IsActive) return;
+            if (ai == null || hp == null) { enabled = false; return; }
+            // Unity native handles must be created on the main thread here,
+            // never in MonoBehaviour constructors or field initializers.
+            coreBlock = new MaterialPropertyBlock();
+            outlineBlock = new MaterialPropertyBlock();
+            groundBlock = new MaterialPropertyBlock();
             boss = ai; health = hp;
             student = GetComponent<HellStudentSpriteVisual>();
             legacy = GetComponent<HellBossVisual>();
@@ -95,12 +101,12 @@ namespace TaninSokuJigoku
             ground = Layer("Broken ground ring", ringMesh, out groundRenderer);
             for (int i = 0; i < echoes.Length; i++)
             {
-                var e = new Echo(); e.Transform = Layer("Pooled phase echo", quadMesh, out e.Renderer);
+                var e = new Echo { Block = new MaterialPropertyBlock() }; e.Transform = Layer("Pooled phase echo", quadMesh, out e.Renderer);
                 e.Renderer.enabled = false; echoes[i] = e;
             }
             for (int i = 0; i < pulses.Length; i++)
             {
-                var p = new Pulse(); p.Transform = Layer("Pooled pulse", ringMesh, out p.Renderer);
+                var p = new Pulse { Block = new MaterialPropertyBlock() }; p.Transform = Layer("Pooled pulse", ringMesh, out p.Renderer);
                 p.Renderer.enabled = false; pulses[i] = p;
             }
             leftPalm = Layer("Left palm pixel core", quadMesh, out leftRenderer);
@@ -112,7 +118,7 @@ namespace TaninSokuJigoku
             starHRenderer.enabled = starVRenderer.enabled = false;
             for (int i = 0; i < shards.Length; i++)
             {
-                var shard = new Shard();
+                var shard = new Shard { Block = new MaterialPropertyBlock() };
                 shard.Transform = Layer("Pooled purple pixel", quadMesh, out shard.Renderer);
                 shard.Renderer.enabled = false; shards[i] = shard;
             }
@@ -396,7 +402,8 @@ namespace TaninSokuJigoku
         }
         private void OnEnable()
         {
-            if (!ready || dead || subscribed || health == null || !health.Alive) return;
+            if (!ready || dead || subscribed || boss == null || root == null ||
+                health == null || !health.Alive) return;
             boss.Blinked += OnBlink; health.Damaged += OnDamaged; health.Died += OnDied;
             subscribed = true; root.gameObject.SetActive(true);
             sampledPosition = false;
@@ -404,12 +411,12 @@ namespace TaninSokuJigoku
         private void OnDisable()
         {
             Unsubscribe(); if (root != null) root.gameObject.SetActive(false);
-            foreach (Echo echo in echoes) if (echo != null)
-            { echo.Remaining = 0f; echo.Renderer.enabled = false; }
-            foreach (Pulse pulse in pulses) if (pulse != null)
-            { pulse.Remaining = 0f; pulse.Renderer.enabled = false; }
-            foreach (Shard shard in shards) if (shard != null)
-            { shard.Remaining = 0f; shard.Renderer.enabled = false; }
+            if (echoes != null) foreach (Echo echo in echoes) if (echo != null)
+            { echo.Remaining = 0f; if (echo.Renderer != null) echo.Renderer.enabled = false; }
+            if (pulses != null) foreach (Pulse pulse in pulses) if (pulse != null)
+            { pulse.Remaining = 0f; if (pulse.Renderer != null) pulse.Renderer.enabled = false; }
+            if (shards != null) foreach (Shard shard in shards) if (shard != null)
+            { shard.Remaining = 0f; if (shard.Renderer != null) shard.Renderer.enabled = false; }
             if (leftRenderer != null) leftRenderer.enabled = false;
             if (rightRenderer != null) rightRenderer.enabled = false;
             if (fingerRenderer != null) fingerRenderer.enabled = false;
