@@ -71,6 +71,14 @@ namespace TaninSokuJigoku
             Redraw(0,false,0);
         }
 
+        public bool TryGetAnomalyFrame(out Texture2D atlas, out Transform quad,
+                                       out Vector4 rect, out Vector2 pixels)
+        {
+            atlas = texture; quad = image; rect = new Vector4(0, 0, 1, 1);
+            pixels = new Vector2(W, H);
+            return texture != null && image != null;
+        }
+
         private void HitArea(Vector3 center,Vector3 size,bool head)
         {
             var o=new GameObject(head?"Boss head trigger":"Boss torso trigger");
@@ -248,3 +256,4 @@ namespace TaninSokuJigoku
         }
     }
 }
+

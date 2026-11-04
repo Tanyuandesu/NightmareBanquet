@@ -65,6 +65,8 @@ namespace TaninSokuJigoku
         // This keeps repeated purple barrages symmetrical over time.
         private bool extraFanBulletOnRight;
 
+        public event Action<Vector3, Vector3> Blinked;
+
         public bool Alive => health!=null&&health.Alive;
         public bool Retreating => retreatTime>0;
         public int RetreatCount => retreatCount;
@@ -143,6 +145,7 @@ namespace TaninSokuJigoku
                             "drawEnemy(boss) rectangles") renderer.enabled = false;
                 }
                 else Destroy(art);
+                gameObject.AddComponent<HellBossAnomalyFx>().Initialize(this, health, motor.View);
             }
             health.Damaged+=OnDamaged;
             health.Died+=OnDied;
@@ -797,6 +800,8 @@ namespace TaninSokuJigoku
             if(agent==null||!agent.enabled||!agent.isOnNavMesh||
                !agent.Warp(destination))return false;
 
+            Blinked?.Invoke(from, destination); // successful Warp only; visual notification
+
             // Decoy has REAL HP, movement, projectile/melee AI and counts for
             // victory, just as HTML spawnBossDecoy() adds an enemy to enemies[].
             createDecoy?.Invoke(from);
@@ -821,4 +826,5 @@ namespace TaninSokuJigoku
         }
     }
 }
+
 

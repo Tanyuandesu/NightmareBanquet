@@ -76,6 +76,20 @@ namespace TaninSokuJigoku
         public bool Ready => ready;
         public string SkinId => skinId;
 
+        // Read-only rendering snapshot for anomaly outlines/echoes. No texture copies.
+        public bool TryGetAnomalyFrame(out Texture2D atlas, out Transform quad,
+                                       out Vector4 rect, out Vector2 pixels)
+        {
+            atlas = displayedBodyAtlas; quad = bodyQuad;
+            pixels = new Vector2(Cell, Cell); rect = Vector4.zero;
+            if (!ready || atlas == null || quad == null || lastBodyRow < 0) return false;
+            int rows = usingAttackTexture ? 1 : BodyRows;
+            rect = new Vector4(lastBodyCol / (float)Columns,
+                1f - (lastBodyRow + 1f) / rows,
+                (lastBodyCol + 1f) / Columns, 1f - lastBodyRow / (float)rows);
+            return true;
+        }
+
         public bool Initialize(HellEnemyHealth hp, Transform target, HeldWeapon weapon,
                                HellRusherCombat melee = null,
                                HellRangedEnemyCombat rangedCombat = null,
@@ -907,6 +921,7 @@ namespace TaninSokuJigoku
         }
     }
 }
+
 
 
 
