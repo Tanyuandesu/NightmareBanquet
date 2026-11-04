@@ -221,3 +221,12 @@ The source animation still substitutes a clean copy of source frame 6
 for its sword-contaminated frame 5. Unity Editor / Play Mode acceptance
 remains pending. If the source bat's actual idle tip direction differs,
 edit the nine degrees without modifying game logic.
+
+**V3 ZIP verification:** SHA-256
+`4f145854435a20bb6ce77f3843db5c4f92d900b66fbdb297b07d3ad48d2f6f45`.
+The source BatAttackSouth PNG matches v2 byte for byte. The all-nine-frame
+mathematical anchor test confirms calculated weapon-grip positions coincide
+with the specified Student B target hand pixels under each new rotation
+(within floating-point precision). **This is a geometry check, NOT a Unity
+Editor visual acceptance**: exact weapon sprite grip art and angle direction
+still must be inspected in Play Mode.
