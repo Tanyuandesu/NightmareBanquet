@@ -52,6 +52,8 @@ namespace TaninSokuJigoku
         private HellBossBrain boss;
         private HeldWeapon held;
         private string skinId = HellStudentSkinCatalog.DefaultSkinId;
+        private Vector2 weaponGrip = new Vector2(47f, 74f);
+        private bool hasWeaponGrip = true;
         // Visual-only yaw: never rotate the gameplay root / NavMeshAgent.
         private const float TurnDegreesPerSecond = 480f;
         private const float DirectionHysteresisDegrees = 6f;
@@ -107,6 +109,16 @@ namespace TaninSokuJigoku
             }
 
             held = weapon;
+            if (needsOverlay)
+            {
+                hasWeaponGrip = skin.TryGetGrip(held == HeldWeapon.Bat,
+                                                out weaponGrip);
+                if (!hasWeaponGrip)
+                    HellStudentSkinCatalog.WarnOnce(skinId + "/unaligned-" + held,
+                        "HELL PixelLab [" + skinId + "]: missing/invalid " +
+                        "WeaponGrip.txt. Holding the full-cell overlay in its " +
+                        "authored location until a calibrated pivot is supplied.");
+            }
             health = hp;
             player = target;
             rusher = melee;
@@ -606,6 +618,15 @@ namespace TaninSokuJigoku
                 weaponQuad.localPosition = new Vector3(0f, .5f, .012f);
                 return;
             }
+            if (!hasWeaponGrip)
+            {
+                // No reliable grip calibration for this character. Do not
+                // rotate Student B's weapon about Student A's hand position.
+                bodyQuad.localRotation = Quaternion.identity;
+                weaponQuad.localRotation = Quaternion.identity;
+                weaponQuad.localPosition = new Vector3(0f, .5f, .012f);
+                return;
+            }
             float rotation = 0f;
             float bodyTilt = 0f;
             float forward = 0f;
@@ -651,10 +672,10 @@ namespace TaninSokuJigoku
             weaponQuad.localRotation = Quaternion.Euler(0f, 0f, rotation);
 
             // Per-direction weapon overlays remain independent of the body.
-            // Right-hand anchor (South): x=47/124, y=74/124.
-            // Rotate the whole canvas around that grip (pixel-accurate
-            // original PNG overlay contains the weapon only).
-            Vector2 grip = new Vector2(-15f / Cell, 12f / Cell) * CanvasWorldHeight;
+            // Rotate about THIS skin's calibrated South hand pivot.
+            // All walk/attack overlays remain full pre-aligned 124px cells.
+            Vector2 grip = (weaponGrip - new Vector2(Cell * .5f, Cell * .5f))
+                           / Cell * CanvasWorldHeight;
             Vector2 rotated = Quaternion.Euler(0f, 0f, rotation) * grip;
             Vector2 shift = (grip - rotated) * scale;
             weaponQuad.localPosition = new Vector3(shift.x,

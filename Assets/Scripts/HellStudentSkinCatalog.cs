@@ -40,6 +40,37 @@ namespace TaninSokuJigoku
         {
             return "Assets/Resources/HellStudent/" + SkinId + "/" + name + ".png";
         }
+
+        // Optional StudentB/WeaponGrip.txt: batX,batY,megaphoneX,megaphoneY.
+        // Pixel coordinates are relative to the TOP-LEFT of the South 124px cell.
+        // No grip data for B..S means keep the authored overlay position
+        // without applying Student A's procedural weapon pivot.
+        public bool TryGetGrip(bool bat, out Vector2 pixels)
+        {
+            pixels = new Vector2(47f, 74f); // existing Student A pivot
+            TextAsset asset = Resources.Load<TextAsset>(
+                "HellStudent/" + SkinId + "/WeaponGrip");
+            if (asset == null) return SkinId == "StudentA";
+            string[] values = asset.text.Trim().Split(',');
+            int offset = bat ? 0 : 2;
+            if (values.Length != 4 ||
+                !float.TryParse(values[offset].Trim(),
+                    System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out float x) ||
+                !float.TryParse(values[offset + 1].Trim(),
+                    System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out float y) ||
+                x < 0f || x >= 124f || y < 0f || y >= 124f)
+            {
+                HellStudentSkinCatalog.WarnOnce(
+                    SkinId + "/WeaponGrip-invalid",
+                    "HELL PixelLab [" + SkinId +
+                    "]: invalid WeaponGrip.txt; using aligned static overlay.");
+                return SkinId == "StudentA";
+            }
+            pixels = new Vector2(x, y);
+            return true;
+        }
     }
 
     /// <summary>Discovers StudentA through StudentS from imported Resources.</summary>
@@ -90,17 +121,4 @@ namespace TaninSokuJigoku
         }
     }
 
-    /// <summary>
-    /// Visual-only tag, assigned before enemy brain Initialize.
-    /// Does not interact with NavMesh, projectiles, AI or damage.
-    /// </summary>
-    public sealed class HellStudentSkinTag : MonoBehaviour
-    {
-        [SerializeField] private string skinId = HellStudentSkinCatalog.DefaultSkinId;
-        public string SkinId { get { return skinId; } }
-        public void Assign(string id)
-        {
-            skinId = HellStudentSkinCatalog.Resolve(id).SkinId;
-        }
-    }
 }

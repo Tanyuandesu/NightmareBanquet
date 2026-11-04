@@ -32,6 +32,7 @@ Assets/Resources/HellStudent/StudentB/
   FingerAttackSouth.png       1116x124
   BookAttackSouth.png         1116x124
   MegaphoneAttackSouth.png    1116x124 (OPTIONAL)
+  WeaponGrip.txt              optional: batX,batY,megaphoneX,megaphoneY
 ```
 
 All source sprites: transparent PNG, 124x124 cell, Point/no mipmaps/no
@@ -43,6 +44,12 @@ individually aligned to the character's hands, columns 0..8.
 South attack: one horizontal row, Idle column 0 + eight action frames.
 Direction order: South, SE, E, NE, N, NW, W, SW.
 Keep the original left hand for Prefect, no image mirroring.
+If a character uses procedural bat/megaphone weapon rotation, provide an
+optional `WeaponGrip.txt` (example: `47,74,47,74` for Student A).
+Coordinates are per-South-cell pixel positions measured from top-left.
+Without this file on StudentB..S, the weapon uses its authored full-cell
+overlay without borrowing Student A's pivot, so procedural swing/lift is
+suppressed until calibrated; real per-frame bat attacks still work.
 No weapon for Prefect/Boss. Warden shares code-generated Closed/Open book.
 Boss reuses that character's Book attack and Finger attack. No extra Boss art.
 
@@ -57,7 +64,8 @@ The RedPen historical enum/filename DOES NOT imply a red-pen weapon.
 
 Missing/incorrect Body or required overlay: leave complete legacy art visible.
 Missing/invalid Finger or Book South for Prefect/Warden/Boss: retain legacy.
-Missing Rusher/Shooter South: use existing procedural weapon-only fallback.
+Missing Rusher/Shooter South: use procedural weapon-only fallback when a
+valid grip is available, otherwise show the unrotated, hand-aligned overlay.
 Warnings contain skin ID / expected path. Never silently mix Student A
 art into Student B. `MegaphoneAttackSouth` is optional.
 
