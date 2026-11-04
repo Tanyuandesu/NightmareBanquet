@@ -59,6 +59,15 @@ namespace TaninSokuJigoku
         // contact, otherwise a distant procedurally placed Boss just wanders.
         private bool seekingFirstContact;
         private float recentDashWindow;
+        // Short-term observations and navigation choices, not combat stats.
+        private float circleHabit, stationaryHabit, reversalMemory;
+        private Vector3 observedPlayerPosition, observedVelocity;
+        private bool hasVisibleMotion;
+        private float nextTacticalMove;
+        private bool tacticalSideBlocked;
+        private Vector3 tacticalRetreatTarget;
+        private float nextTacticalRetreat;
+        public string MovementIntent { get; private set; } = "Patrol";
         public string CurrentTactic => lastTactic.ToString();
         public int TacticalDecisions => decisions;
         // Odd fan sizes alternate which wing carries the extra projectile.
@@ -121,6 +130,11 @@ namespace TaninSokuJigoku
             recentDashWindow=0f;
             playerWasDashing=false;
             seekingFirstContact=false;
+            circleHabit=stationaryHabit=reversalMemory=0f;
+            hasVisibleMotion=false; observedVelocity=Vector3.zero;
+            nextTacticalMove=nextTacticalRetreat=0f;
+            tacticalSideBlocked=false;
+            MovementIntent="Patrol";
             previousPosition=transform.position;
             previousPlayerPosition=player.position;
             health=GetComponent<HellEnemyHealth>();
@@ -182,7 +196,9 @@ namespace TaninSokuJigoku
             // HTML hit knockback / short strafe, suppressed during withdrawal.
             if(!Retreating)
             {
-                side*=-1;strafeTime=.8f+Next()*.4f;
+                // A hit requests a fresh escape-side evaluation, rather than
+                // making every bullet reverse the Boss into a visible zigzag.
+                nextTacticalMove=0f;strafeTime=.8f+Next()*.4f;
             }
             float d=Vector3.Distance(transform.position,player.position);
             float kick=.13f*(1f-d/24f);
@@ -237,6 +253,18 @@ namespace TaninSokuJigoku
             Vector3 now=transform.position;
             now.y=0;
             float travel=(now-previousPosition).magnitude;
+            if(travel>1f)
+            {
+                // Re-evaluate cached local routes after a successful blink.
+                nextTacticalMove=nextTacticalRetreat=0f;
+                tacticalSideBlocked=false;
+            }
+            if(travel>1f)
+            {
+                // Re-evaluate cached local routes after a successful blink.
+                nextTacticalMove=nextTacticalRetreat=0f;
+                tacticalSideBlocked=false;
+            }
             previousPosition=now;
             if(dt>.0001f)
             {
@@ -263,6 +291,7 @@ namespace TaninSokuJigoku
             strafeTime=Mathf.Max(0f,strafeTime-dt);
 
             perception.Observe();
+            ObservePlayerHabits(dt);
             // Keep the cannon attached to a stationary Boss through its
             // full 1.8-second firing window. The rotating beam, not the
             // Boss's feet or an instant teleport, chases the player.
@@ -318,7 +347,7 @@ namespace TaninSokuJigoku
             // but continue selecting and firing attacks in the same frame.
             bool evasive=strafeTime>0f&&distance>1.1f;
             if(evasive && perception.PlayerVisible)
-                movement.Strafe(player.position,CurrentSpeed*1.2f,side);
+                TacticalStrafe(CurrentSpeed*1.2f);
             if(!perception.PlayerVisible)
             {
                 movement.Pursue(perception.LastKnownPosition,CurrentSpeed);
@@ -334,23 +363,23 @@ namespace TaninSokuJigoku
             if(distance<4.8f)
             {
                 if(cooldown<=0f)ChooseAttack(distance,false);
-                if(!evasive)RetreatFromPlayer(CurrentSpeed*.62f);
+                if(!evasive && !CommittedAttack)RetreatFromPlayer(CurrentSpeed*.62f);
                 return;
             }
             if(distance<9.5f)
             {
                 if(cooldown<=0f)ChooseAttack(distance,false);
-                if(!evasive)movement.Strafe(player.position,CurrentSpeed*.72f,side);
+                if(!evasive && !CommittedAttack)TacticalStrafe(CurrentSpeed*.72f);
                 return;
             }
             if(distance<20f)
             {
                 if(cooldown<=0f)ChooseAttack(distance,false);
-                if(!evasive)
+                if(!evasive && !CommittedAttack)
                 {
                     if(distance<12f)RetreatFromPlayer(CurrentSpeed*.55f);
                     else if(distance>16f)movement.Pursue(player.position,CurrentSpeed*.7f);
-                    else movement.Strafe(player.position,CurrentSpeed*.55f,side);
+                    else if(!CommittedAttack)TacticalStrafe(CurrentSpeed*.55f);
                 }
                 return;
             }
@@ -416,6 +445,29 @@ namespace TaninSokuJigoku
             if(priorTactic==Tactic.PurpleWings)purple-=.3f;
             if(priorTactic==Tactic.AmberDelay)amber-=.3f;
 
+            // React to OBSERVED habits. Scores change only which existing
+            // attack is selected; its shot parameters/timing remain untouched.
+            float reversal=Mathf.Clamp01(reversalMemory/1.2f);
+            float laneRoom=PurpleLaneRoom();
+            purple+=circleHabit*1.1f-(1f-laneRoom)*1.8f;
+            blue+=circleHabit*.8f+(1f-laneRoom)*.7f;
+            amber+=reversal*1.2f;
+            rail+=stationaryHabit*1.15f-reversal*.8f;
+            if(playerDash!=null&&playerDash.IsDashing)rail-=2f;
+            // Follow a denial attack with the shot that fits the actual
+            // escape, rather than always preferring the same fixed combo.
+            if(lastTactic==Tactic.PurpleWings)
+            {
+                blue+=circleHabit*1.2f;
+                amber+=reversal*.7f;
+                rail+=stationaryHabit*.7f;
+            }
+            if(lastTactic==Tactic.AmberDelay)
+            {
+                rail+=stationaryHabit*.7f;
+                blue+=circleHabit*.6f;
+            }
+
             // Low, seeded tie-break variation, no new hit probability or
             // omniscient aim through school walls.
             purple+=Next()*.18f;
@@ -476,9 +528,143 @@ namespace TaninSokuJigoku
             Vector3 d=player.position-transform.position;d.y=0;
             return d.sqrMagnitude>.0001f?d.normalized:transform.forward;
         }
+        private bool CommittedAttack => aimRemaining>0f || meleeRemaining>0f || cannonFiringRemaining>0f;
+
+        private void ObservePlayerHabits(float dt)
+        {
+            reversalMemory=Mathf.Max(0f,reversalMemory-dt);
+            if(!perception.PlayerVisible || dt<=.0001f)
+            {
+                // No tracking of motion through walls or reacquisition jump.
+                hasVisibleMotion=false;
+                circleHabit=Mathf.MoveTowards(circleHabit,0f,dt);
+                stationaryHabit=Mathf.MoveTowards(stationaryHabit,0f,dt);
+                return;
+            }
+            Vector3 position=player.position;position.y=0f;
+            if(!hasVisibleMotion)
+            {
+                observedPlayerPosition=position;observedVelocity=Vector3.zero;
+                hasVisibleMotion=true;return;
+            }
+            Vector3 velocity=(position-observedPlayerPosition)/dt;
+            observedPlayerPosition=position;
+            // Ignore teleport-sized samples, including player test resets.
+            if(velocity.sqrMagnitude>144f)
+            {
+                observedVelocity=Vector3.zero;return;
+            }
+            float speed=velocity.magnitude;
+            if(speed>1.2f && observedVelocity.sqrMagnitude>1.44f &&
+               Vector3.Dot(velocity.normalized,observedVelocity.normalized)<-.25f)
+                reversalMemory=1.2f;
+            observedVelocity=velocity;
+            float lateral=Mathf.Abs(Vector3.Cross(TowardPlayer(),velocity).y);
+            float circling=speed>1.2f && lateral>speed*.65f?1f:0f;
+            circleHabit=Mathf.MoveTowards(circleHabit,circling,dt*.8f);
+            stationaryHabit=Mathf.MoveTowards(stationaryHabit,speed<.5f?1f:0f,dt);
+        }
+
+        private float PurpleLaneRoom()
+        {
+            if(map==null)return 1f;
+            Vector3 forward=TowardPlayer();
+            Vector3 left=Quaternion.AngleAxis(-24f,Vector3.up)*forward;
+            Vector3 right=Quaternion.AngleAxis(24f,Vector3.up)*forward;
+            float room=Mathf.Min(map.WallRayDistance(transform.position,left,3f),
+                                 map.WallRayDistance(transform.position,right,3f));
+            return Mathf.Clamp01((room-.72f)/2.28f);
+        }
+
+        // Direct NavMesh segment validation avoids choosing a "side step"
+        // which projection snapped through a wall or back onto our own feet.
+        private bool TryTacticalPoint(Vector3 desired,out Vector3 point)
+        {
+            point=transform.position;
+            if(navigation==null || !movement.Ready ||
+               !navigation.TryProject(desired,out point))return false;
+            Vector3 correction=point-desired;correction.y=0f;
+            if(correction.sqrMagnitude>.09f)return false;
+            var agent=GetComponent<NavMeshAgent>();
+            if(agent==null || !agent.enabled || !agent.isOnNavMesh)return false;
+            return !NavMesh.Raycast(transform.position,point,out NavMeshHit hit,agent.areaMask);
+        }
+
+        private float TacticalRoom(Vector3 position)
+        {
+            if(map==null)return 0f;
+            return map.WallRayDistance(position,Vector3.right,1.05f)+
+                   map.WallRayDistance(position,Vector3.left,1.05f)+
+                   map.WallRayDistance(position,Vector3.forward,1.05f)+
+                   map.WallRayDistance(position,Vector3.back,1.05f);
+        }
+
+        private void TacticalStrafe(float speed)
+        {
+            if(CommittedAttack){movement.Stop();return;}
+            Vector3 tangent=Vector3.Cross(Vector3.up,TowardPlayer());
+            if(Time.time>=nextTacticalMove)
+            {
+                nextTacticalMove=Time.time+.22f;
+                float best=float.NegativeInfinity;int chosen=0;
+                for(int candidate=-1;candidate<=1;candidate+=2)
+                {
+                    Vector3 desired=transform.position+tangent*(candidate*.7f);
+                    if(!TryTacticalPoint(desired,out Vector3 point))continue;
+                    // Prefer open floor, retain a side to avoid jitter, and
+                    // cut across a sustained circle from its approaching side.
+                    float intercept=hasVisibleMotion?
+                        -Vector3.Dot(observedVelocity,tangent*candidate)*circleHabit:0f;
+                    float score=TacticalRoom(point)+intercept*.25f+(candidate==side?.25f:0f);
+                    if(score>best){best=score;chosen=candidate;}
+                }
+                tacticalSideBlocked=chosen==0;
+                if(chosen!=0)side=chosen;
+            }
+            if(tacticalSideBlocked)
+            {
+                MovementIntent="Find firing lane";
+                Vector3 forward=TowardPlayer();
+                Vector3 desired=transform.position+forward*
+                    (perception.DistanceToPlayer>9.5f?.7f:-.7f);
+                if(TryTacticalPoint(desired,out Vector3 point))movement.Pursue(point,speed);
+                else movement.Stop();
+                return;
+            }
+            MovementIntent=side<0?"Left flank":"Right flank";
+            movement.Strafe(player.position,speed,side);
+        }
+
         private void RetreatFromPlayer(float speed)
         {
-            movement.Pursue(transform.position-TowardPlayer()*3f,speed);
+            if(CommittedAttack){movement.Stop();return;}
+            Vector3 away=-TowardPlayer();
+            Vector3 desired=transform.position+away*3f;
+            // Preserve the original direct back-off when the route is open.
+            if(TryTacticalPoint(desired,out Vector3 direct))
+            {
+                MovementIntent="Keep distance";
+                movement.Pursue(direct,speed);return;
+            }
+            // Against a wall, step toward a reachable side pocket instead of
+            // repeatedly requesting an impossible straight retreat.
+            if(Time.time>=nextTacticalRetreat)
+            {
+                nextTacticalRetreat=Time.time+.22f;
+                float best=float.NegativeInfinity;
+                tacticalRetreatTarget=transform.position;
+                for(int candidate=-1;candidate<=1;candidate+=2)
+                {
+                    Vector3 direction=Quaternion.AngleAxis(candidate*65f,Vector3.up)*away;
+                    if(!TryTacticalPoint(transform.position+direction*.9f,out Vector3 point))continue;
+                    float score=TacticalRoom(point)+(point-player.position).magnitude;
+                    if(score>best){best=score;tacticalRetreatTarget=point;}
+                }
+            }
+            MovementIntent="Escape wall pressure";
+            if((tacticalRetreatTarget-transform.position).sqrMagnitude>.04f)
+                movement.Pursue(tacticalRetreatTarget,speed);
+            else TacticalStrafe(speed);
         }
         private void Fire(Vector3 dir,float speed,float damage,
                           HellEnemyProjectileField.HellShotKind kind)
@@ -825,5 +1011,6 @@ namespace TaninSokuJigoku
         }
     }
 }
+
 
 
