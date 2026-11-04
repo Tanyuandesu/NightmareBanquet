@@ -11,7 +11,7 @@ namespace TaninSokuJigoku
     /// </summary>
     public sealed class HellStudentSpriteVisual : MonoBehaviour
     {
-        public enum HeldWeapon { Bat, Megaphone }
+        public enum HeldWeapon { Bat, Megaphone, RedPen }
 
         private const int Cell = 124;
         private const int Columns = 9;
@@ -20,7 +20,7 @@ namespace TaninSokuJigoku
         private const float CanvasWorldHeight = 1.21f;
         private const float VisibleWorldHeight = .86f;
         private const float WalkFps = 8f;
-        private static bool warnedMissingBatAttack, warnedMissingMegaphoneAttack;
+        private static bool warnedMissingBatAttack, warnedMissingMegaphoneAttack, warnedMissingRedPenAttack;
 
         private static readonly string[] Names =
         {
@@ -67,9 +67,9 @@ namespace TaninSokuJigoku
         {
             bodyAtlas = Resources.Load<Texture2D>("HellStudent/StudentA");
             weaponAtlas = Resources.Load<Texture2D>(
-                weapon == HeldWeapon.Bat
-                    ? "HellStudent/BatOverlay"
-                    : "HellStudent/MegaphoneOverlay");
+                weapon == HeldWeapon.Bat ? "HellStudent/BatOverlay" :
+                weapon == HeldWeapon.RedPen ? "HellStudent/RedPenOverlay" :
+                "HellStudent/MegaphoneOverlay");
 
             // No art? The old HTML pixel renderer remains fully operational.
             if (bodyAtlas == null || weaponAtlas == null) return false;
@@ -96,14 +96,16 @@ namespace TaninSokuJigoku
             // No PNG is shipped with this code change; procedural animation
             // below remains visible until the artist imports those frames.
             attackAtlas = Resources.Load<Texture2D>(
-                weapon == HeldWeapon.Bat
-                    ? "HellStudent/StudentA_BatAttackSouth"
-                    : "HellStudent/StudentA_MegaphoneAttackSouth");
+                weapon == HeldWeapon.Bat ? "HellStudent/StudentA_BatAttackSouth" :
+                weapon == HeldWeapon.RedPen ? "HellStudent/StudentA_RedPenAttackSouth" :
+                "HellStudent/StudentA_MegaphoneAttackSouth");
             hasAttackAtlas = attackAtlas != null &&
                              attackAtlas.width == Cell * Columns &&
                              attackAtlas.height == Cell;
             attackWeaponAtlas = held == HeldWeapon.Bat
                 ? Resources.Load<Texture2D>("HellStudent/StudentA_BatAttackSouth_Weapon")
+                : held == HeldWeapon.RedPen
+                ? Resources.Load<Texture2D>("HellStudent/StudentA_RedPenAttackSouth_Weapon")
                 : null;
             hasAttackWeaponAtlas = attackWeaponAtlas != null &&
                                    attackWeaponAtlas.width == Cell * Columns &&
@@ -124,19 +126,21 @@ namespace TaninSokuJigoku
             }
             else
             {
-                bool alreadyWarned = weapon == HeldWeapon.Bat
-                    ? warnedMissingBatAttack : warnedMissingMegaphoneAttack;
+                bool alreadyWarned = weapon == HeldWeapon.Bat ? warnedMissingBatAttack :
+                                     weapon == HeldWeapon.RedPen ? warnedMissingRedPenAttack :
+                                     warnedMissingMegaphoneAttack;
                 if (!alreadyWarned)
                 {
-                    string expected = weapon == HeldWeapon.Bat
-                        ? "StudentA_BatAttackSouth.png"
-                        : "StudentA_MegaphoneAttackSouth.png";
+                    string expected = weapon == HeldWeapon.Bat ? "StudentA_BatAttackSouth.png" :
+                                      weapon == HeldWeapon.RedPen ? "StudentA_RedPenAttackSouth.png" :
+                                      "StudentA_MegaphoneAttackSouth.png";
                     Debug.LogWarning(
                         "HELL PixelLab: missing real CHARACTER attack frames: " +
                         "Assets/Resources/HellStudent/" + expected +
                         " (1116x124, Idle + eight South attack frames). " +
                         "Only the WEAPON moves until the PixelLab spritesheet is imported.");
                     if (weapon == HeldWeapon.Bat) warnedMissingBatAttack = true;
+                    else if (weapon == HeldWeapon.RedPen) warnedMissingRedPenAttack = true;
                     else warnedMissingMegaphoneAttack = true;
                 }
             }
@@ -346,6 +350,30 @@ namespace TaninSokuJigoku
 
             if (ranged != null)
             {
+                if (held == HeldWeapon.RedPen)
+                {
+                    // Prefect: windup holds the aiming frame until EXISTING
+                    // combat fires the rail; flash then triggers recoil and
+                    // recovery. Visuals never decide projectile spawn time.
+                    float flash = ranged.ShotFlash;
+                    if (flash > lastShotFlash + .025f)
+                        shotFinishUntil = Time.time + .32f;
+                    lastShotFlash = flash;
+                    if (ranged.IsAiming)
+                    {
+                        progress = Mathf.Min(.40f,
+                            .40f * Mathf.Clamp01(ranged.AimProgress / .30f));
+                        return true;
+                    }
+                    if (flash > 0f || Time.time < shotFinishUntil)
+                    {
+                        float elapsed = Mathf.Clamp01(
+                            1f - (shotFinishUntil - Time.time) / .32f);
+                        progress = .51f + .45f * elapsed;
+                        return true;
+                    }
+                    return false;
+                }
                 float flash = ranged.ShotFlash;
                 // Detect an independent shot, not an arbitrary FPS update.
                 if (flash > lastShotFlash + .025f)
@@ -449,7 +477,7 @@ namespace TaninSokuJigoku
             int direction = DirectionFacingCamera(motion);
             bool attacking = TryAttackPose(out float attackProgress);
             bool walking = motion.sqrMagnitude > .00000625f;
-            if (held == HeldWeapon.Bat && attacking) walking = false;
+            if (held != HeldWeapon.Megaphone && attacking) walking = false;
             int frame = walking ? Mathf.FloorToInt(Time.time * WalkFps) % 8 + 1 : 0;
             bool useAttackArt = attacking && hasAttackAtlas;
             bool useAttackWeapon = useAttackArt && hasAttackWeaponAtlas;
@@ -479,7 +507,8 @@ namespace TaninSokuJigoku
             // remains visible, the old body continues for a transitional
             // frame; the swing overlay still follows its valid direction.
             int bodyRow = useAttackArt ? 0 :
-                frame == 0 ? 0 : (held == HeldWeapon.Bat ? 9 : 1) + direction;
+                frame == 0 ? 0 :
+                (held == HeldWeapon.Megaphone ? 1 : 9) + direction;
             int bodyCol = useAttackArt
                 ? Mathf.Clamp(Mathf.FloorToInt(attackProgress * 8f) + 1, 1, 8)
                 : frame == 0 ? direction : frame;
