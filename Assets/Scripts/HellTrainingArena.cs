@@ -30,6 +30,7 @@ namespace TaninSokuJigoku
         private System.Random random;
         private int kills;
         private int summons;
+        private string selectedSkinId = HellStudentSkinCatalog.DefaultSkinId;
         private string notice;
         private float noticeUntil;
         public const int MaxAlive = 24;
@@ -38,6 +39,7 @@ namespace TaninSokuJigoku
         public HellRunDifficulty Difficulty => profile.Difficulty;
         public int Kills => kills;
         public int Summons => summons;
+        public string SelectedSkinId => selectedSkinId;
         public int AliveCount
         {
             get
@@ -64,6 +66,10 @@ namespace TaninSokuJigoku
             profile = difficultyProfile;
             random = new System.Random(unchecked((int)(map.Seed ^ 0x62EF7A31u)));
             kills = summons = 0;
+            List<string> skins = HellStudentSkinCatalog.AvailableSkinIds();
+            selectedSkinId = skins.Contains(HellStudentSkinCatalog.DefaultSkinId)
+                ? HellStudentSkinCatalog.DefaultSkinId
+                : (skins.Count > 0 ? skins[0] : HellStudentSkinCatalog.DefaultSkinId);
             Active = IsActive = true;
             Announce("PRESS 1-5 TO SUMMON ENEMIES");
         }
@@ -77,6 +83,11 @@ namespace TaninSokuJigoku
             actors.RemoveAll(a => a.Root == null);
             Keyboard k = Keyboard.current;
             if (k == null) return;
+            if (k.f6Key.wasPressedThisFrame)
+            {
+                CycleSkin();
+                return;
+            }
             if (k.digit1Key.wasPressedThisFrame || k.numpad1Key.wasPressedThisFrame)
                 Summon(Kind.Rusher);
             else if (k.digit2Key.wasPressedThisFrame || k.numpad2Key.wasPressedThisFrame)
@@ -89,6 +100,20 @@ namespace TaninSokuJigoku
                 Summon(Kind.Boss);
         }
 
+        private void CycleSkin()
+        {
+            List<string> available = HellStudentSkinCatalog.AvailableSkinIds();
+            if (available.Count == 0)
+            {
+                selectedSkinId = HellStudentSkinCatalog.DefaultSkinId;
+                Announce("NO PIXELLAB BODY; LEGACY VISUAL ONLY");
+                return;
+            }
+            int next = (available.IndexOf(selectedSkinId) + 1) % available.Count;
+            selectedSkinId = available[next];
+            Announce("SKIN " + selectedSkinId + " (NEXT SUMMON)");
+        }
+
         private void Summon(Kind kind)
         {
             if (AliveCount >= MaxAlive)
@@ -99,7 +124,7 @@ namespace TaninSokuJigoku
             if (Spawn(kind))
             {
                 summons++;
-                Announce("SUMMONED: " + kind.ToString().ToUpperInvariant());
+                Announce("SUMMONED: " + kind.ToString().ToUpperInvariant() + " / " + selectedSkinId);
             }
             else Announce("NO SAFE REACHABLE SPAWN POINT");
         }
@@ -177,6 +202,9 @@ namespace TaninSokuJigoku
             if (!TryPosition(out Vector3 position, preferred)) return false;
             var root = new GameObject("TRAINING - " + kind);
             root.transform.position = position;
+            // Assign independent art identity BEFORE the enemy brain creates
+            // the PixelLab adapter; no effect on combat or navigation.
+            root.AddComponent<HellStudentSkinTag>().Assign(selectedSkinId);
             var agent = root.AddComponent<NavMeshAgent>();
             agent.radius = kind == Kind.Boss ? .207f :
                            kind == Kind.Warden ? .31f : .23f;
@@ -273,7 +301,7 @@ namespace TaninSokuJigoku
                       "ALIVE "+AliveCount+"/"+MaxAlive+"    KILLS "+kills+
                       "    SUMMONED "+summons,small);
             GUI.Label(new Rect(x+12f,y+95f,310f,19f),
-                      "R RESET   ESC PAUSE   RMB/WHEEL SWITCH",small);
+                      "F6 SKIN: "+selectedSkinId+"  R RESET  ESC PAUSE",small);
             if(Time.time<noticeUntil && !string.IsNullOrEmpty(notice))
             {
                 // On a 360p prototype window, display spawn notices inside

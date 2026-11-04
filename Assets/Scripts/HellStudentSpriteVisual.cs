@@ -20,7 +20,6 @@ namespace TaninSokuJigoku
         private const float CanvasWorldHeight = 1.21f;
         private const float VisibleWorldHeight = .86f;
         private const float WalkFps = 8f;
-        private static bool warnedMissingBatAttack, warnedMissingMegaphoneAttack, warnedMissingRedPenAttack, warnedMissingBookAttack;
 
         private static readonly string[] Names =
         {
@@ -52,6 +51,7 @@ namespace TaninSokuJigoku
         private HellRangedEnemyCombat ranged;
         private HellBossBrain boss;
         private HeldWeapon held;
+        private string skinId = HellStudentSkinCatalog.DefaultSkinId;
         // Visual-only yaw: never rotate the gameplay root / NavMeshAgent.
         private const float TurnDegreesPerSecond = 480f;
         private const float DirectionHysteresisDegrees = 6f;
@@ -65,27 +65,44 @@ namespace TaninSokuJigoku
         private bool ready;
 
         public bool Ready => ready;
+        public string SkinId => skinId;
 
         public bool Initialize(HellEnemyHealth hp, Transform target, HeldWeapon weapon,
                                HellRusherCombat melee = null,
                                HellRangedEnemyCombat rangedCombat = null,
                                HellBossBrain bossCombat = null)
         {
-            bodyAtlas = Resources.Load<Texture2D>("HellStudent/StudentA");
+            // The skin identity is independent of the existing combat class.
+            HellStudentSkinTag tag = GetComponent<HellStudentSkinTag>();
+            HellStudentSkinDefinition skin = HellStudentSkinCatalog.Resolve(
+                tag != null ? tag.SkinId : null);
+            skinId = skin.SkinId;
+            bodyAtlas = skin.Load("Body");
             bool needsOverlay = weapon == HeldWeapon.Bat || weapon == HeldWeapon.Megaphone;
-            weaponAtlas = !needsOverlay ? null : Resources.Load<Texture2D>(
-                weapon == HeldWeapon.Bat ? "HellStudent/BatOverlay" :
-                "HellStudent/MegaphoneOverlay");
+            string overlayName = weapon == HeldWeapon.Bat
+                ? "BatOverlay" : "MegaphoneOverlay";
+            weaponAtlas = needsOverlay ? skin.Load(overlayName) : null;
 
             // No art? The old HTML pixel renderer remains fully operational.
-            if (bodyAtlas == null || (needsOverlay && weaponAtlas == null)) return false;
+            if (bodyAtlas == null || (needsOverlay && weaponAtlas == null))
+            {
+                string missing = bodyAtlas == null ? "Body" : overlayName;
+                HellStudentSkinCatalog.WarnOnce(skinId + "/" + missing,
+                    "HELL PixelLab [" + skinId + "]: missing required " +
+                    missing + " (" + skin.ExpectedPath(missing) +
+                    "); legacy enemy visual retained.");
+                return false;
+            }
             if (bodyAtlas.width != Cell * Columns ||
                 bodyAtlas.height != Cell * BodyRows ||
                 (needsOverlay &&
                  (weaponAtlas.width != Cell * Columns ||
                   weaponAtlas.height != Cell * WeaponRows)))
             {
-                Debug.LogWarning("HELL student art: expected 124px cells; legacy visual retained.");
+                HellStudentSkinCatalog.WarnOnce(skinId + "/dimensions",
+                    "HELL PixelLab [" + skinId +
+                    "]: invalid Body or overlay size; expected 1116x2108 " +
+                    "and 1116x992. Legacy visual retained.");
                 return false;
             }
 
@@ -103,18 +120,17 @@ namespace TaninSokuJigoku
             // Real PixelLab 9-cell (idle + 8 frames) front attack.
             // Warden cast is included in Git; other attack sheets may still
             // come from the existing local art packs.
-            attackAtlas = Resources.Load<Texture2D>(
-                weapon == HeldWeapon.Bat ? "HellStudent/StudentA_BatAttackSouth" :
-                weapon == HeldWeapon.RedPen ? "HellStudent/StudentA_RedPenAttackSouth" :
+            string attackName =
+                weapon == HeldWeapon.Bat ? "BatAttackSouth" :
+                weapon == HeldWeapon.RedPen ? "FingerAttackSouth" :
                 weapon == HeldWeapon.Grimoire || weapon == HeldWeapon.Boss
-                    ? "HellStudent/StudentA_BookAttackSouth" :
-                "HellStudent/StudentA_MegaphoneAttackSouth");
+                    ? "BookAttackSouth" : "MegaphoneAttackSouth";
+            attackAtlas = skin.Load(attackName);
             hasAttackAtlas = attackAtlas != null &&
                              attackAtlas.width == Cell * Columns &&
                              attackAtlas.height == Cell;
             attackWeaponAtlas = held == HeldWeapon.Bat
-                ? Resources.Load<Texture2D>("HellStudent/StudentA_BatAttackSouth_Weapon")
-                : null;
+                ? skin.Load("BatAttackSouth_Weapon") : null;
             hasAttackWeaponAtlas = attackWeaponAtlas != null &&
                                    attackWeaponAtlas.width == Cell * Columns &&
                                    attackWeaponAtlas.height == Cell;
@@ -134,28 +150,11 @@ namespace TaninSokuJigoku
             }
             else
             {
-                bool alreadyWarned = weapon == HeldWeapon.Bat ? warnedMissingBatAttack :
-                                     weapon == HeldWeapon.RedPen ? warnedMissingRedPenAttack :
-                                     weapon == HeldWeapon.Grimoire || weapon == HeldWeapon.Boss ? warnedMissingBookAttack :
-                                     warnedMissingMegaphoneAttack;
-                if (!alreadyWarned)
-                {
-                    string expected = weapon == HeldWeapon.Bat ? "StudentA_BatAttackSouth.png" :
-                                      weapon == HeldWeapon.RedPen ? "StudentA_RedPenAttackSouth.png" :
-                                      weapon == HeldWeapon.Grimoire || weapon == HeldWeapon.Boss ? "StudentA_BookAttackSouth.png" :
-                                      "StudentA_MegaphoneAttackSouth.png";
-                    Debug.LogWarning(
-                        "HELL PixelLab: missing real CHARACTER attack frames: " +
-                        "Assets/Resources/HellStudent/" + expected +
-                        " (1116x124, Idle + eight South attack frames). " +
-                        (!needsOverlay
-                            ? "Legacy enemy visual retained."
-                            : "Only the WEAPON moves until the PixelLab spritesheet is imported."));
-                    if (weapon == HeldWeapon.Bat) warnedMissingBatAttack = true;
-                    else if (weapon == HeldWeapon.RedPen) warnedMissingRedPenAttack = true;
-                    else if (weapon == HeldWeapon.Grimoire || weapon == HeldWeapon.Boss) warnedMissingBookAttack = true;
-                    else warnedMissingMegaphoneAttack = true;
-                }
+                HellStudentSkinCatalog.WarnOnce(skinId + "/" + attackName,
+                    "HELL PixelLab [" + skinId + "]: missing/invalid " +
+                    attackName + " (1116x124) at " + skin.ExpectedPath(attackName) +
+                    (!needsOverlay ? "; legacy visual retained." :
+                    "; existing procedural weapon animation retained."));
             }
 
             // Unarmed Prefect and book Warden require real body attacks;
@@ -163,11 +162,14 @@ namespace TaninSokuJigoku
             if (!needsOverlay && !hasAttackAtlas) return false;
             if (held == HeldWeapon.Boss)
             {
-                bossFingerAtlas = Resources.Load<Texture2D>("HellStudent/StudentA_RedPenAttackSouth");
+                bossFingerAtlas = skin.Load("FingerAttackSouth");
                 if (boss == null || bossFingerAtlas == null ||
                     bossFingerAtlas.width != Cell * Columns || bossFingerAtlas.height != Cell)
                 {
-                    Debug.LogWarning("HELL Boss: missing/invalid South finger sheet or Boss brain; legacy visual retained.");
+                    HellStudentSkinCatalog.WarnOnce(skinId + "/BossFinger",
+                        "HELL PixelLab [" + skinId +
+                        "]: Boss requires FingerAttackSouth (1116x124) and " +
+                        "a Boss brain; legacy enemy visual retained.");
                     return false;
                 }
                 bossFingerAtlas.filterMode = FilterMode.Point;
@@ -187,7 +189,7 @@ namespace TaninSokuJigoku
                 weaponAtlas.wrapMode = TextureWrapMode.Clamp;
             }
 
-            var root = new GameObject("PixelLab Student A - visual only");
+            var root = new GameObject("PixelLab " + skinId + " - visual only");
             root.transform.SetParent(transform, false);
             billboard = root.transform;
             CreateLayer("Student body", bodyAtlas,
@@ -201,7 +203,7 @@ namespace TaninSokuJigoku
             weaponRenderer.sortingOrder = 1;
             weaponRenderer.enabled = held != HeldWeapon.RedPen && held != HeldWeapon.Boss;
             ready = true;
-            Debug.Log("HELL PixelLab: " + Names[0] + " student + " + held +
+            Debug.Log("HELL PixelLab: " + Names[0] + " " + skinId + " + " + held +
                       " visual loaded (8 directions; no bone rigging).");
             return true;
         }
