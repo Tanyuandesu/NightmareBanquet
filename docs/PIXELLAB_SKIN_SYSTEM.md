@@ -123,3 +123,58 @@ Student A flat legacy file names remain supported, including historical
 
 No Unity Editor or local C# compiler is available in this environment.
 Do not merge PR #1 or enable formal mode art until actual Play Mode tests.
+
+## Student B Rusher attack + frame-based connection repair (2026-11-04)
+
+**Problem:** Previous StudentB ZIP omitted `BatAttackSouth.png`, so the
+visual adapter had no real South Rusher body animation to invoke and only
+performed a procedural overlay weapon swing. The old shared weapon attachment
+used the weapon's idle column 0 while attacking, so offsets targeting actual
+body attack frames were never read.
+
+**Solution:**
+- The new local `StudentB_Unity_AttackAndSockets_v2.zip` adds
+  `StudentB/BatAttackSouth.png` (1116×124, original Idle + 8 attack cells).
+  Source frames 0,1,2,3,4,6,7,8 are copied **pixel-identically** from the
+  supplied PixelLab animation. Source frame 5 embeds a sword/slash; rather
+  than contaminate the separate-weapon body, atlas frame 5 repeats original
+  source frame 6. This creates one duplicated moment, subject to visual
+  acceptance; no character art was regenerated.
+- Adds `WeaponGrip.txt` measured from Student B's South idle right-hand
+  position (47.5,75.2). Shared weapon texture is still required.
+- Adds `WeaponOffsets.txt` with a *first-pass* per-direction, per-frame
+  hand-motion correction for `Bat` Heavy Walk and `Megaphone` Light Walk,
+  plus an **independent** `BatAttack` South frame correction (1..8).
+- The adapter now reads the actual **body attack frame** for `BatAttack`
+  offsets even though the SHARED bat overlay still uses UV idle column 0.
+  The original procedural weapon swing is retained, but double procedural
+  torso tilt is disabled while authentic South body attack art plays.
+- All correction settings operate on weapon visuals only and do not modify
+  the attack trigger, melee warning, strike window, navigation, damage,
+  cooldown or gameplay root.
+- `BatAttackSouth_Weapon.png` is still NOT present, since the new workflow
+  intentionally reuses the existing bat overlay. The visual consistency of
+  the procedural bat while the real body attacks must be verified in Editor.
+
+**Use:** Install the new ZIP on top of the original Student A weapon pack.
+Extract `Assets/` to project root, replacing older Student B Body/Finger/
+Book art files only with the same source-accurate versions.
+TRAINING → F6 StudentB → key 1. Watch first windup (source frames 1-4),
+strike (source frame 6 used for slots 5 and 6), recovery (7-8), and return
+to Heavy Walk. Also use keys 2-5 to test regressions.
+
+For alignment corrections edit
+`Assets/Resources/HellStudent/StudentB/WeaponOffsets.txt`.
+`BatAttack,0,4,-12,-34.7` means the shared bat overlay will be shifted
+left by 12px and up by 34.7px while actual South attack frame 4 is
+displayed, separate from the `Bat,0,4` walking correction. The current
+values are estimated from skin-colored hand clusters in source frames and
+are NOT Unity Play Mode-validated; they may require adjustment.
+Source archive contaminated frame 5 remains only in the package's
+`REVIEW_NOT_FOR_ASSETS` directory.
+
+**Local artifact SHA-256:**
+`8543f76484f0dfa11dc8288d965f1822ffe533976b65909596bebc178da2a53e`.
+No binary PNG committed to GitHub, as with earlier local Student B art packages.
+Keep PR #1 Draft until local Editor compilation, all-frame grip check,
+animation acceptance and existing combat behavior are tested.

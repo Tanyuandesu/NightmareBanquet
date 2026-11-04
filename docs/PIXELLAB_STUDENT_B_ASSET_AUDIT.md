@@ -119,3 +119,14 @@ Student A art pack is locally present). Neither the preview pivot nor
 the hand alignment has been approved in Unity Editor. The source Rusher
 South clip still contains a baked slash and is excluded, so Rusher
 currently uses the existing procedural swing.
+
+## Student B attack remediation (2026-11-04)
+
+The earlier omission of the real Rusher attack atlas is now corrected **in
+an attached local import ZIP**, not in Git binary assets. See
+`docs/PIXELLAB_SKIN_SYSTEM.md` for the details, replacement of the sword-
+contaminated original source frame 5 with a clean existing source frame 6,
+and the separate `BatAttack` attachment-offset table. This is a source-
+faithful compromise with a duplicated frame, not a new animation design.
+Rusher's attack is now eligible to play real body frames once the ZIP is
+imported and Unity Editor compiles the updated visual adapter.

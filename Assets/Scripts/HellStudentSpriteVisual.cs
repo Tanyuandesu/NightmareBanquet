@@ -55,6 +55,9 @@ namespace TaninSokuJigoku
         private Vector2 weaponGrip = new Vector2(47f, 74f);
         private bool hasWeaponGrip = true;
         private Vector2[,] weaponFrameOffsets;
+        // Different pose families share a weapon texture but must NOT share
+        // alignment deltas. This table follows the real South melee frames.
+        private Vector2[,] weaponAttackFrameOffsets;
         // Visual-only yaw: never rotate the gameplay root / NavMeshAgent.
         private const float TurnDegreesPerSecond = 480f;
         private const float DirectionHysteresisDegrees = 6f;
@@ -138,6 +141,8 @@ namespace TaninSokuJigoku
                         "valid WeaponGrip.txt; holding authored position.");
                 weaponFrameOffsets = skin.LoadWeaponOffsets(
                     held == HeldWeapon.Bat ? "Bat" : "Megaphone");
+                if (held == HeldWeapon.Bat)
+                    weaponAttackFrameOffsets = skin.LoadWeaponOffsets("BatAttack");
             }
             health = hp;
             player = target;
@@ -595,8 +600,9 @@ namespace TaninSokuJigoku
         /// is an intentionally limited weapon-motion preview.
         /// </summary>
         private void SetAttackMotion(int direction, int frame,
-                                     bool attacking, float progress,
-                                     float scale, bool useFrameWeapon)
+                                     bool attacking, bool useAttackArt,
+                                     float progress, float scale,
+                                     bool useFrameWeapon)
         {
             if (held == HeldWeapon.Grimoire)
             {
@@ -629,9 +635,15 @@ namespace TaninSokuJigoku
                 bodyQuad.localRotation = Quaternion.identity;
                 return;
             }
-            Vector2 offsetPixels = weaponFrameOffsets == null ? Vector2.zero :
-                weaponFrameOffsets[Mathf.Clamp(direction, 0, 7),
-                                   Mathf.Clamp(frame, 0, 8)];
+            // A shared weapon still needs different sockets for walking
+            // and the real body attack. Frame 0..8 now tracks the BODY pose,
+            // not the idle weapon UV cell. No gameplay hitbox is moved.
+            Vector2[,] sockets = held == HeldWeapon.Bat && useAttackArt &&
+                                  weaponAttackFrameOffsets != null
+                ? weaponAttackFrameOffsets : weaponFrameOffsets;
+            Vector2 offsetPixels = sockets == null ? Vector2.zero :
+                sockets[Mathf.Clamp(direction, 0, 7),
+                        Mathf.Clamp(frame, 0, 8)];
             // Source PNG x increases to the right and y downward. The quad
             // has its X axis reversed by ShowCell; keep authored handedness.
             Vector3 offsetWorld = new Vector3(-offsetPixels.x,
@@ -697,6 +709,13 @@ namespace TaninSokuJigoku
                                                    Mathf.PI);
                     bodyTilt = 1.4f * Mathf.Sin(progress * Mathf.PI);
                 }
+            }
+            // A real South body atlas already contains the torso motion.
+            // Avoid adding another procedural body tilt over PixelLab art.
+            if (held == HeldWeapon.Bat && useAttackArt)
+            {
+                bodyTilt = 0f;
+                forward = 0f;
             }
             bodyQuad.localRotation = Quaternion.Euler(0f, 0f, bodyTilt);
             weaponQuad.localRotation = Quaternion.Euler(0f, 0f, rotation);
@@ -809,8 +828,13 @@ namespace TaninSokuJigoku
             bodyQuad.localPosition = new Vector3(0f, .5f, 0f);
             // Keep an independent weapon layer; attack motion runs around
             // the static right-hand anchor rather than rotating the avatar.
-            SetAttackMotion(weaponDirection, weaponFrame, attacking,
-                            attackProgress, scale, useAttackWeapon);
+            // When a real South attack plays but no matching per-frame
+            // weapon texture exists, the shared overlay still uses its idle
+            // UV (column 0), while attachment chooses the actual body frame.
+            int attachmentFrame = useAttackArt ? bodyCol : weaponFrame;
+            SetAttackMotion(weaponDirection, attachmentFrame, attacking,
+                            useAttackArt, attackProgress, scale,
+                            useAttackWeapon);
 
             bool hit = health != null && health.HitFlash > 0f;
             Color tint = boss != null && boss.BlinkFlash > 0f
