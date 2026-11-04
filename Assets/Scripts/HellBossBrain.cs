@@ -79,6 +79,24 @@ namespace TaninSokuJigoku
         public bool Alive => health!=null&&health.Alive;
         public bool Retreating => retreatTime>0;
         public int RetreatCount => retreatCount;
+        // Read-only blink diagnostics. These never participate in decisions.
+        public int BlinkAttempts { get; private set; }
+        public int BlinkSuccesses { get; private set; }
+        public int BlinkCooldownBlocks { get; private set; }
+        public int BlinkNavigationBlocks { get; private set; }
+        public int BlinkWarpFailures { get; private set; }
+        public float LastBlinkDistance { get; private set; }
+        public string LastBlinkResult { get; private set; } = "Not requested";
+        public float RetreatStuckSeconds => retreatStuck;
+        public float PeakRetreatStuckSeconds { get; private set; }
+        public float RetreatRemainingSeconds => retreatTime;
+        public float BlinkCooldownSeconds => blinkCooldown;
+        public string RetreatDiagnostic => !Retreating ? "Not retreating" :
+            IsFiringCannon ? "Firing cannon; retreat tick paused" :
+            IsAiming ? "Aiming; retreat tick paused" :
+            IsMeleeWarning ? "Melee windup; retreat tick paused" :
+            !movement.Ready ? "Navigation unavailable" :
+            retreatStuck >= .42f ? "Stuck threshold reached" : "Moving / below stuck threshold";
         public float BlinkFlash => blinkFlash;
         public float ShotFlash => shotFlash;
         // Animation-only windows. Never consulted by attack/AI decisions.
@@ -118,6 +136,9 @@ namespace TaninSokuJigoku
             playerDash=motor.GetComponent<HellPlayerDash>();
             projectiles=shots;createDecoy=decoy;rng=new System.Random(seed);
             firstHit=false;side=rng.Next(2)==0?-1:1;
+            BlinkAttempts=BlinkSuccesses=BlinkCooldownBlocks=BlinkNavigationBlocks=BlinkWarpFailures=0;
+            LastBlinkDistance=PeakRetreatStuckSeconds=0f;
+            LastBlinkResult="Not requested";
             cannonCooldown=0f;
             cannonFiringRemaining=0f;
             PurpleVisualRemaining=FingerVisualRemaining=0f;
@@ -862,6 +883,7 @@ namespace TaninSokuJigoku
             retreatCount++;
             HellCombatAudio.Play(HellSfx.Warn);
             retreatTime=12f;
+            PeakRetreatStuckSeconds=0f;
             retreatStuck=0f;
             strafeTime=0f;
             aimRemaining=meleeRemaining=swingTime=0f;
@@ -933,7 +955,16 @@ namespace TaninSokuJigoku
         private void TickRetreat(float dt,float distance,float moved)
         {
             retreatTime=Mathf.Max(0f,retreatTime-dt);
-            if(retreatTime<=0f){retreatPath.Clear();return;}
+            if(retreatTime<=0f)
+            {
+                retreatPath.Clear();
+                Debug.Log("HELL Boss retreat ended: peakStuck=" +
+                    PeakRetreatStuckSeconds.ToString("F3") +
+                    "s / 0.420s, blinkAttempts=" + BlinkAttempts +
+                    ", blinkSuccesses=" + BlinkSuccesses +
+                    ", lastBlink=" + LastBlinkResult, this);
+                return;
+            }
             retreatRepath-=dt;
             if(retreatRepath<=0f||waypoint>=retreatPath.Count||distance<4.2f)
             {
@@ -950,6 +981,7 @@ namespace TaninSokuJigoku
             if(moved<CurrentSpeed*dt*.22f)
                 retreatStuck+=dt;
             else retreatStuck=Mathf.Max(0f,retreatStuck-dt*3f);
+            PeakRetreatStuckSeconds=Mathf.Max(PeakRetreatStuckSeconds,retreatStuck);
             if(retreatStuck>=.42f)
             {
                 if(BlinkEscape())return;
@@ -977,14 +1009,39 @@ namespace TaninSokuJigoku
 
         private bool BlinkEscape()
         {
-            if(blinkCooldown>0f||!movement.Ready)return false;
+            BlinkAttempts++;
+            if(blinkCooldown>0f)
+            {
+                BlinkCooldownBlocks++;
+                LastBlinkResult="Cooldown";
+                return false;
+            }
+            if(!movement.Ready)
+            {
+                BlinkNavigationBlocks++;
+                LastBlinkResult="Movement not NavMesh-ready";
+                return false;
+            }
             Vector3 from=transform.position;
             Vector3 destination=ChooseBlinkPoint(true);
             if(Vector3.Distance(destination,from)<4.95f)
                 destination=ChooseBlinkPoint(false);
             NavMeshAgent agent=GetComponent<NavMeshAgent>();
-            if(agent==null||!agent.enabled||!agent.isOnNavMesh||
-               !agent.Warp(destination))return false;
+            if(agent==null||!agent.enabled||!agent.isOnNavMesh)
+            {
+                BlinkNavigationBlocks++;
+                LastBlinkResult="Agent unavailable";
+                return false;
+            }
+            if(!agent.Warp(destination))
+            {
+                BlinkWarpFailures++;
+                LastBlinkResult="Warp returned false";
+                return false;
+            }
+            BlinkSuccesses++;
+            LastBlinkDistance=Vector3.Distance(from,transform.position);
+            LastBlinkResult=LastBlinkDistance<.01f ? "Warp succeeded without displacement" : "Warp succeeded";
 
             // Decoy has REAL HP, movement, projectile/melee AI and counts for
             // victory, just as HTML spawnBossDecoy() adds an enemy to enemies[].
@@ -998,7 +1055,9 @@ namespace TaninSokuJigoku
             perception.Alert(player.position);
             cooldown=Mathf.Max(cooldown,.38f);
             previousPosition=destination; // no false stuck impulse next frame
-            Debug.Log("HELL Boss: PHASE SHIFT - live decoy left behind");
+            Debug.Log("HELL Boss: PHASE SHIFT - live decoy left behind; distance=" +
+                LastBlinkDistance.ToString("F2") + ", from=" + from +
+                ", to=" + transform.position + ", count=" + BlinkSuccesses, this);
             Blinked?.Invoke(from, destination); // success only, after all original gameplay work
             return true;
         }
