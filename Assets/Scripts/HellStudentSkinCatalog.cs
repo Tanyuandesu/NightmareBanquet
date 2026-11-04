@@ -59,8 +59,8 @@ namespace TaninSokuJigoku
 
         // Optional StudentB/WeaponGrip.txt: batX,batY,megaphoneX,megaphoneY.
         // Pixel coordinates are relative to the TOP-LEFT of the South 124px cell.
-        // No grip data for B..S means keep the authored overlay position
-        // without applying Student A's procedural weapon pivot.
+        // Missing grip keeps character-owned overlays static. Borrowed
+        // overlays may use Student A's pivot as a provisional preview.
         public bool TryGetGrip(bool bat, out Vector2 pixels)
         {
             pixels = new Vector2(47f, 74f); // existing Student A pivot

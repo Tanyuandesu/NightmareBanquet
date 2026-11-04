@@ -95,8 +95,11 @@ namespace TaninSokuJigoku
                 string missing = bodyAtlas == null ? "Body" : overlayName;
                 HellStudentSkinCatalog.WarnOnce(skinId + "/" + missing,
                     "HELL PixelLab [" + skinId + "]: missing required " +
-                    missing + " (" + skin.ExpectedPath(missing) +
-                    "); legacy enemy visual retained.");
+                    missing + (missing == "Body"
+                        ? " (" + skin.ExpectedPath(missing) + ")"
+                        : " (searched skin-specific, HellStudent/Shared/" +
+                          missing + ", and HellStudent/" + missing + ")") +
+                    "; legacy enemy visual retained.");
                 return false;
             }
             if (bodyAtlas.width != Cell * Columns ||
