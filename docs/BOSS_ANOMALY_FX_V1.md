@@ -4,7 +4,8 @@ Branch: feat/pixellab-enemy-visual-v1. PR #1 stays Draft.
 
 Batch 1: atlas-clamped pixel outline, procedural broken ground ring and
 successful-Warp source echo / destination contraction ring implemented.
-Batch 2: attack cores and hit fragments pending.
+Batch 2: double-palm release fragments/pulse/hold cores, cannon compression/
+converging pixels/firing star/fade and damaged-event fragments implemented.
 Batch 3: monotonic HP stages, moving phase echoes and final tuning pending.
 
 Resources: Assets/Resources/HellBossAnomaly.shader is included in Git and
@@ -32,3 +33,14 @@ watch outline at every direction and South frame; provoke a successful blink
 and verify an echo at departure, contraction at arrival. Test missing art
 for legacy fallback, pause, death, reset and scene exit. Keys 1–4 and formal
 modes must have no anomaly FX. Play Mode/640×360 acceptance is pending.
+
+
+Batch 2 notes: all attack cues read existing state outputs. Purple burst is
+edge-detected from PurpleVisualRemaining; no windup is introduced. Cannon
+reads IsChargingCannon/IsFiringCannon/AimProgress, retains the existing beam
+and warning unchanged, and fades its core in .15s. Cores are source-canvas
+anchors (palms .33/.67 x, .61 y; finger .645 x, .40 y), visual-only and need
+per-character alignment review. They never move a projectile or hitbox.
+Damaged event adds .14s outline flash and five .15s square fragments; body
+red hit tint remains untouched. 24 pooled squares, skipped when exhausted.
+System.Random is local to this FX and does not advance combat/global RNG.
