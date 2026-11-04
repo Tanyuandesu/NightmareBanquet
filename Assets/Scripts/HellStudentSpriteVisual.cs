@@ -28,7 +28,9 @@ namespace TaninSokuJigoku
             "North", "North-West", "West", "South-West"
         };
 
-        private Texture2D bodyAtlas, weaponAtlas, attackAtlas;
+        private Texture2D bodyAtlas, weaponAtlas, attackAtlas, attackWeaponAtlas;
+        private bool hasAttackWeaponAtlas;
+        private bool usingAttackWeaponTexture;
         private bool hasAttackAtlas;
         private bool usingAttackTexture;
         private float recoveryUntil, shotFinishUntil, lastShotFlash;
@@ -100,6 +102,17 @@ namespace TaninSokuJigoku
             hasAttackAtlas = attackAtlas != null &&
                              attackAtlas.width == Cell * Columns &&
                              attackAtlas.height == Cell;
+            attackWeaponAtlas = held == HeldWeapon.Bat
+                ? Resources.Load<Texture2D>("HellStudent/StudentA_BatAttackSouth_Weapon")
+                : null;
+            hasAttackWeaponAtlas = attackWeaponAtlas != null &&
+                                   attackWeaponAtlas.width == Cell * Columns &&
+                                   attackWeaponAtlas.height == Cell;
+            if (hasAttackWeaponAtlas)
+            {
+                attackWeaponAtlas.filterMode = FilterMode.Point;
+                attackWeaponAtlas.wrapMode = TextureWrapMode.Clamp;
+            }
             if (attackAtlas != null && !hasAttackAtlas)
                 Debug.LogWarning("HELL PixelLab: attack sheet has invalid dimensions. " +
                                  "Expected one South row, 1116x124 PNG: " + attackAtlas.name);
@@ -355,8 +368,18 @@ namespace TaninSokuJigoku
         /// is an intentionally limited weapon-motion preview.
         /// </summary>
         private void SetAttackMotion(int direction, bool attacking, float progress,
-                                     float scale)
+                                     float scale, bool useFrameWeapon)
         {
+            if (useFrameWeapon)
+            {
+                // Both attack images occupy matching 124px cells. The weapon
+                // overlay contains a unique hand-aligned placement per frame:
+                // absolutely no procedural rotation / re-anchoring is needed.
+                bodyQuad.localRotation = Quaternion.identity;
+                weaponQuad.localRotation = Quaternion.identity;
+                weaponQuad.localPosition = new Vector3(0f, .5f, .012f);
+                return;
+            }
             float rotation = 0f;
             float bodyTilt = 0f;
             float forward = 0f;
@@ -429,6 +452,7 @@ namespace TaninSokuJigoku
             if (held == HeldWeapon.Bat && attacking) walking = false;
             int frame = walking ? Mathf.FloorToInt(Time.time * WalkFps) % 8 + 1 : 0;
             bool useAttackArt = attacking && hasAttackAtlas;
+            bool useAttackWeapon = useAttackArt && hasAttackWeaponAtlas;
             if (usingAttackTexture != useAttackArt)
             {
                 Texture2D atlas = useAttackArt ? attackAtlas : bodyAtlas;
@@ -438,6 +462,17 @@ namespace TaninSokuJigoku
                     bodyMaterial.SetTexture("_MainTex", atlas);
                 usingAttackTexture = useAttackArt;
                 lastBodyRow = lastBodyCol = -1;
+            }
+            if (usingAttackWeaponTexture != useAttackWeapon)
+            {
+                Texture2D atlas = useAttackWeapon
+                    ? attackWeaponAtlas : weaponAtlas;
+                if (weaponMaterial.HasProperty("_BaseMap"))
+                    weaponMaterial.SetTexture("_BaseMap", atlas);
+                if (weaponMaterial.HasProperty("_MainTex"))
+                    weaponMaterial.SetTexture("_MainTex", atlas);
+                usingAttackWeaponTexture = useAttackWeapon;
+                lastWeaponRow = lastWeaponCol = -1;
             }
 
             // Only South is drawn for attacks. When another facing angle
@@ -455,10 +490,11 @@ namespace TaninSokuJigoku
                 lastBodyCol = bodyCol;
             }
             int weaponDirection = attacking && useAttackArt ? 0 : direction;
-            int weaponFrame = attacking ? 0 : frame;
+            int weaponFrame = useAttackWeapon ? bodyCol : attacking ? 0 : frame;
             if (lastWeaponRow != weaponDirection || lastWeaponCol != weaponFrame)
             {
-                ShowCell(weaponMesh, weaponDirection, weaponFrame, WeaponRows);
+                ShowCell(weaponMesh, weaponDirection, weaponFrame,
+                         useAttackWeapon ? 1 : WeaponRows);
                 lastWeaponRow = weaponDirection;
                 lastWeaponCol = weaponFrame;
             }
@@ -486,7 +522,8 @@ namespace TaninSokuJigoku
             bodyQuad.localPosition = new Vector3(0f, .5f, 0f);
             // Keep an independent weapon layer; attack motion runs around
             // the static right-hand anchor rather than rotating the avatar.
-            SetAttackMotion(weaponDirection, attacking, attackProgress, scale);
+            SetAttackMotion(weaponDirection, attacking, attackProgress,
+                            scale, useAttackWeapon);
 
             bool hit = health != null && health.HitFlash > 0f;
             Color tint = hit ? new Color(1f, .68f, .68f) : Color.white;
