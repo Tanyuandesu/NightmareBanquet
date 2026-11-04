@@ -93,3 +93,22 @@ are hand-estimated from flat 2D sprites and have not been Unity Play Mode
 validated. The character animation's motion looks more like a side-swing
 than a strict overhead slam, so artistic acceptance is required. Original
 AI windup/damage frames and actual hitboxes are never changed.
+
+
+## Red pen / Prefect trial: single-handed South attack
+
+*Scope*: four-room Training **key 3**. No changes to the production modes or Prefect damage / lock-on behaviour.
+
+The original user-supplied `Idle_custom-Create_an_8-frame_one-handed_a_south.gif` contains **9 frames, 124×124**. The raised arm is actually the **character's left hand** (screen-right in South), even though the original prompt had asked for right. The trial preserves the original student art instead of mirroring hairstyle/uniform. Hence both this weapon's walk overlay and attack overlay are **left-handed**.
+
+The raw GIF's frame 8 introduces an unwanted sideways step. The trial game sheet maps animation columns to source GIF indices `[0,1,2,3,4,5,6,3,1]`, using frames 7–8 as a controlled return. The original user GIF is never changed.
+
+Download **RedPen_Attack_Trial_Unity_Assets.zip** from this conversation and extract into the project's root, preserving `Assets/Resources/HellStudent/`. It contains:
+
+- `RedPenOverlay.png`: 1116×992, 8 directions × 9 frames; **Heavy Walk**; per-frame approximated one-hand carry offsets.
+- `StudentA_RedPenAttackSouth.png`: 1116×124, real one-handed South body attack, retained Idle + eight used animation poses.
+- `StudentA_RedPenAttackSouth_Weapon.png`: 1116×124, per-frame matching weapon sprite poses.
+
+Train/test: press **3** for a Prefect, observe 8-direction heavy carry while moving, one-handed South raising on `IsAiming`, hold at frame 4 during aim, frame 5 with the existing `ShotFlash` (the real rail is fired by existing `HellRangedEnemyCombat`), then frames 6–8 for recovery. Try evasions, deaths and gunfire after multiple attacks. If `RedPenOverlay.png` is missing, the legacy Prefect visual remains visible.
+
+This is intentionally a **visual alignment trial**, not verified final art. The weapon was sourced from the earlier concept sheet, programmatically downscaled and anchored by estimated hand coordinates; side/back weapon placement and the line-of-fire silhouette require live Play Mode acceptance. There is **no bone rigging or AI/stat change**.
