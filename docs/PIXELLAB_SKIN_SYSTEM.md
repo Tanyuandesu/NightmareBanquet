@@ -230,3 +230,12 @@ with the specified Student B target hand pixels under each new rotation
 (within floating-point precision). **This is a geometry check, NOT a Unity
 Editor visual acceptance**: exact weapon sprite grip art and angle direction
 still must be inspected in Play Mode.
+
+
+## Student C (Nov 4)
+
+Third character's clean Body/attack atlases, sharing Bat/Megaphone overlays,
+with independent hand/angle configuration and explicit import checklist:
+[Student C asset audit](PIXELLAB_STUDENT_C_ASSET_AUDIT.md).
+Binary PNGs are delivered as a ZIP in the ChatGPT conversation and are
+**not in this GitHub branch**. Unity Play Mode acceptance is outstanding.
