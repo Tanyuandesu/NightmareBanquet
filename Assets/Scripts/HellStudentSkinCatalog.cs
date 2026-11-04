@@ -110,8 +110,8 @@ namespace TaninSokuJigoku
                     !string.Equals(cells[0].Trim(), role,
                         System.StringComparison.OrdinalIgnoreCase))
                     continue;
-                int direction, frame;
-                float dx, dy;
+                int direction = -1, frame = -1;
+                float dx = 0f, dy = 0f;
                 bool valid = cells.Length == 5 &&
                     TryParseAxis(cells[1].Trim(), 7, out direction) &&
                     TryParseAxis(cells[2].Trim(), 8, out frame) &&
