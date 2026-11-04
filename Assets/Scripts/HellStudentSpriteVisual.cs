@@ -66,17 +66,17 @@ namespace TaninSokuJigoku
                                HellRangedEnemyCombat rangedCombat = null)
         {
             bodyAtlas = Resources.Load<Texture2D>("HellStudent/StudentA");
-            weaponAtlas = Resources.Load<Texture2D>(
+            weaponAtlas = weapon == HeldWeapon.RedPen ? null : Resources.Load<Texture2D>(
                 weapon == HeldWeapon.Bat ? "HellStudent/BatOverlay" :
-                weapon == HeldWeapon.RedPen ? "HellStudent/RedPenOverlay" :
                 "HellStudent/MegaphoneOverlay");
 
             // No art? The old HTML pixel renderer remains fully operational.
-            if (bodyAtlas == null || weaponAtlas == null) return false;
+            if (bodyAtlas == null || (weapon != HeldWeapon.RedPen && weaponAtlas == null)) return false;
             if (bodyAtlas.width != Cell * Columns ||
                 bodyAtlas.height != Cell * BodyRows ||
-                weaponAtlas.width != Cell * Columns ||
-                weaponAtlas.height != Cell * WeaponRows)
+                (weapon != HeldWeapon.RedPen &&
+                 (weaponAtlas.width != Cell * Columns ||
+                  weaponAtlas.height != Cell * WeaponRows)))
             {
                 Debug.LogWarning("HELL student art: expected 124px cells; legacy visual retained.");
                 return false;
@@ -104,8 +104,6 @@ namespace TaninSokuJigoku
                              attackAtlas.height == Cell;
             attackWeaponAtlas = held == HeldWeapon.Bat
                 ? Resources.Load<Texture2D>("HellStudent/StudentA_BatAttackSouth_Weapon")
-                : held == HeldWeapon.RedPen
-                ? Resources.Load<Texture2D>("HellStudent/StudentA_RedPenAttackSouth_Weapon")
                 : null;
             hasAttackWeaponAtlas = attackWeaponAtlas != null &&
                                    attackWeaponAtlas.width == Cell * Columns &&
@@ -138,33 +136,62 @@ namespace TaninSokuJigoku
                         "HELL PixelLab: missing real CHARACTER attack frames: " +
                         "Assets/Resources/HellStudent/" + expected +
                         " (1116x124, Idle + eight South attack frames). " +
-                        "Only the WEAPON moves until the PixelLab spritesheet is imported.");
+                        (weapon == HeldWeapon.RedPen
+                            ? "Legacy Prefect visual retained."
+                            : "Only the WEAPON moves until the PixelLab spritesheet is imported."));
                     if (weapon == HeldWeapon.Bat) warnedMissingBatAttack = true;
                     else if (weapon == HeldWeapon.RedPen) warnedMissingRedPenAttack = true;
                     else warnedMissingMegaphoneAttack = true;
                 }
             }
 
+            // Prefect needs the real empty-hand attack; missing/invalid art
+            // leaves the legacy renderer and its combat FX fully operational.
+            if (held == HeldWeapon.RedPen && !hasAttackAtlas) return false;
             bodyAtlas.filterMode = FilterMode.Point;
-            weaponAtlas.filterMode = FilterMode.Point;
             bodyAtlas.wrapMode = TextureWrapMode.Clamp;
-            weaponAtlas.wrapMode = TextureWrapMode.Clamp;
+            if (weaponAtlas != null)
+            {
+                weaponAtlas.filterMode = FilterMode.Point;
+                weaponAtlas.wrapMode = TextureWrapMode.Clamp;
+            }
 
             var root = new GameObject("PixelLab Student A - visual only");
             root.transform.SetParent(transform, false);
             billboard = root.transform;
             CreateLayer("Student body", bodyAtlas,
                         out bodyQuad, out bodyMesh, out bodyRenderer, out bodyMaterial);
-            CreateLayer("Independent held weapon", weaponAtlas,
+            CreateLayer("Independent held weapon", weaponAtlas != null ? weaponAtlas : bodyAtlas,
                         out weaponQuad, out weaponMesh, out weaponRenderer, out weaponMaterial);
 
             // Character and weapon use separate transparent quads and atlases.
             // Weapon overlay cells have pixel-accurate hand offsets for Student A.
             bodyRenderer.sortingOrder = 0;
             weaponRenderer.sortingOrder = 1;
+            weaponRenderer.enabled = held != HeldWeapon.RedPen;
             ready = true;
             Debug.Log("HELL PixelLab: " + Names[0] + " student + " + held +
                       " visual loaded (8 directions; no bone rigging).");
+            return true;
+        }
+
+        // South source art raises the character's LEFT hand (screen-right).
+        // Pixel coordinate is measured from the top-left of a 124px cell.
+        // ShowCell compensates quad handedness, so local X is negated here
+        // too; this does not mirror the source character.
+        public bool TryGetPrefectFingertip(out Vector3 position)
+        {
+            position = transform.position;
+            if (!ready || held != HeldWeapon.RedPen || !hasAttackAtlas ||
+                view == null || health == null || !health.Alive) return false;
+            Vector3 toward = view.transform.position - transform.position;
+            toward.y = 0f;
+            Quaternion facing = toward.sqrMagnitude > .0001f
+                ? Quaternion.LookRotation(toward, Vector3.up) : billboard.rotation;
+            float scale = bodyQuad.localScale.y;
+            position = transform.position + Vector3.up * .5f + facing *
+                new Vector3(-(80f / Cell - .5f) * scale,
+                            (.5f - 50f / Cell) * scale, .012f);
             return true;
         }
 
@@ -355,17 +382,17 @@ namespace TaninSokuJigoku
                     // Prefect: windup holds the aiming frame until EXISTING
                     // combat fires the rail; flash then triggers recoil and
                     // recovery. Visuals never decide projectile spawn time.
-                    float flash = ranged.ShotFlash;
-                    if (flash > lastShotFlash + .025f)
+                    float prefectFlash = ranged.ShotFlash;
+                    if (prefectFlash > lastShotFlash + .025f)
                         shotFinishUntil = Time.time + .32f;
-                    lastShotFlash = flash;
+                    lastShotFlash = prefectFlash;
                     if (ranged.IsAiming)
                     {
                         progress = Mathf.Min(.40f,
                             .40f * Mathf.Clamp01(ranged.AimProgress / .30f));
                         return true;
                     }
-                    if (flash > 0f || Time.time < shotFinishUntil)
+                    if (prefectFlash > 0f || Time.time < shotFinishUntil)
                     {
                         float elapsed = Mathf.Clamp01(
                             1f - (shotFinishUntil - Time.time) / .32f);
@@ -398,6 +425,11 @@ namespace TaninSokuJigoku
         private void SetAttackMotion(int direction, bool attacking, float progress,
                                      float scale, bool useFrameWeapon)
         {
+            if (held == HeldWeapon.RedPen)
+            {
+                bodyQuad.localRotation = Quaternion.identity;
+                return;
+            }
             if (useFrameWeapon)
             {
                 // Both attack images occupy matching 124px cells. The weapon
@@ -508,7 +540,7 @@ namespace TaninSokuJigoku
             // frame; the swing overlay still follows its valid direction.
             int bodyRow = useAttackArt ? 0 :
                 frame == 0 ? 0 :
-                (held == HeldWeapon.Megaphone ? 1 : 9) + direction;
+                (held == HeldWeapon.Bat ? 9 : 1) + direction;
             int bodyCol = useAttackArt
                 ? Mathf.Clamp(Mathf.FloorToInt(attackProgress * 8f) + 1, 1, 8)
                 : frame == 0 ? direction : frame;
@@ -576,3 +608,4 @@ namespace TaninSokuJigoku
         }
     }
 }
+

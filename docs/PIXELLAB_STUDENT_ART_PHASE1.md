@@ -57,7 +57,7 @@ The overlay sheets are specific to Student A's hand positions. Future character 
 - Observe slow blue projectiles, red melee warnings, attacks, death and reset with no errors.
 - **Attack preview**: Rusher holds its bat in a visible raised anticipation (existing 0.38s/ difficulty-dependent windup), swings it down at its current melee timing (0.18s), then lowers it. Shooter raises the megaphone and recoils during its 0.12s `ShotFlash`. Red warning and projectiles still come from existing combat scripts. The character hands themselves remain static until South attack art is imported.
 - **Optional art check**: place 1116×124 `StudentA_BatAttackSouth.png` or `StudentA_MegaphoneAttackSouth.png` in the same Resources directory; import and test attack. Remove files to verify auto fallback. Unity uses a single South attack, not eight attack directions.
-- 3/4/5 keep legacy artwork. Formal Easy/Normal/Hard also keep legacy art.
+- 3: unarmed Prefect, eight-direction Light Walk and South finger-shot attack (see below). 4/5 and formal Easy/Normal/Hard keep legacy art.
 - Temporarily rename or remove \`StudentA.png\` then retry: old visuals automatically return.
 
 ## Validation
@@ -95,20 +95,58 @@ than a strict overhead slam, so artistic acceptance is required. Original
 AI windup/damage frames and actual hitboxes are never changed.
 
 
-## Red pen / Prefect trial: single-handed South attack
+## Prefect: unarmed supernatural sniper (Nov 4)
 
-*Scope*: four-room Training **key 3**. No changes to the production modes or Prefect damage / lock-on behaviour.
+Scope: four-room TRAINING **key 3**, on `feat/pixellab-enemy-visual-v1`.
+Prefect now uses eight-direction **Light Walk**, with no weapon overlay.
+The internal `HeldWeapon.RedPen` enum remains for compatibility with the
+existing training spawner; it now selects the unarmed Prefect visual.
 
-The original user-supplied `Idle_custom-Create_an_8-frame_one-handed_a_south.gif` contains **9 frames, 124×124**. The raised arm is actually the **character's left hand** (screen-right in South), even though the original prompt had asked for right. The trial preserves the original student art instead of mirroring hairstyle/uniform. Hence both this weapon's walk overlay and attack overlay are **left-handed**.
+Required local art:
 
-The raw GIF's frame 8 introduces an unwanted sideways step. The trial game sheet maps animation columns to source GIF indices `[0,1,2,3,4,5,6,3,1]`, using frames 7–8 as a controlled return. The original user GIF is never changed.
+- `Assets/Resources/HellStudent/StudentA.png`: existing 9×17-cell body atlas.
+- `Assets/Resources/HellStudent/StudentA_RedPenAttackSouth.png`: 1116×124,
+  retained Idle + eight South attack poses. Keep this existing filename.
 
-Download **RedPen_Attack_Trial_Unity_Assets.zip** from this conversation and extract into the project's root, preserving `Assets/Resources/HellStudent/`. It contains:
+`RedPenOverlay.png` and `StudentA_RedPenAttackSouth_Weapon.png` are **never
+loaded** by this adapter. Old copies may remain on disk without appearing.
+The original South character is preserved without mirroring: the raised
+hand is the character's **left hand**, on screen-right.
 
-- `RedPenOverlay.png`: 1116×992, 8 directions × 9 frames; **Heavy Walk**; per-frame approximated one-hand carry offsets.
-- `StudentA_RedPenAttackSouth.png`: 1116×124, real one-handed South body attack, retained Idle + eight used animation poses.
-- `StudentA_RedPenAttackSouth_Weapon.png`: 1116×124, per-frame matching weapon sprite poses.
+`IsAiming` raises the hand through columns 1–4 during the first 30% of the
+existing windup, then holds column 4. The existing `ShotFlash` starts column
+5 recoil followed by columns 6–8 recovery over 0.32 seconds. The body then
+returns to Light Walk while moving, or eight-direction Idle while stopped.
+The sheet retains the earlier controlled-return mapping `[0,1,2,3,4,5,6,3,1]`.
 
-Train/test: press **3** for a Prefect, observe 8-direction heavy carry while moving, one-handed South raising on `IsAiming`, hold at frame 4 during aim, frame 5 with the existing `ShotFlash` (the real rail is fired by existing `HellRangedEnemyCombat`), then frames 6–8 for recovery. Try evasions, deaths and gunfire after multiple attacks. If `RedPenOverlay.png` is missing, the legacy Prefect visual remains visible.
+The warning line and initial red rail visual originate near the raised left
+fingertip. The initial anchor is cell pixel (80,50), measured from top-left;
+this is an approximate visual anchor requiring local Play Mode review.
+The adapter compensates billboard quad handedness, not source-art mirroring.
+The rail's cosmetic offset blends onto the original trajectory within 1.2
+world units. Gameplay launch position, locked direction, collision, damage,
+speed, cooldown, difficulty and AI remain unchanged. Other projectile types
+and formal modes receive no cosmetic offset.
 
-This is intentionally a **visual alignment trial**, not verified final art. The weapon was sourced from the earlier concept sheet, programmatically downscaled and anchored by estimated hand coordinates; side/back weapon placement and the line-of-fire silhouette require live Play Mode acceptance. There is **no bone rigging or AI/stat change**.
+If the South attack sheet is missing or has invalid dimensions, initialization
+returns false before creating PixelLab layers, leaving the complete legacy
+Prefect visual and combat operational. No red-pen asset is required for this
+fallback. Missing StudentA art also retains the legacy renderer.
+
+### TRAINING acceptance checklist
+
+- Press **3**: all eight movement directions use Light Walk; no pen remains.
+- During aim: South single left-hand raise, then a stable aiming pose.
+- On firing: red rail starts near the left fingertip; recoil and recovery
+  finish before returning to movement/Idle. Check from multiple distances.
+- Verify aim warning begins at the hand, no character mirroring, repeated
+  shots, retreats, damage, death and restart.
+- Remove both obsolete weapon PNGs: the new visual must still load.
+- Temporarily rename the South body attack PNG (also test invalid dimensions):
+  legacy Prefect appears and attacks normally without exceptions.
+- Compare to the previous branch head: AI and attack cadence, locked rail
+  trajectory, damage and hit detection are unchanged.
+
+Validation: source and diff checks only in the connected environment; no
+Unity Editor/compiler is installed. Actual import, compilation, fingertip
+alignment and TRAINING Play Mode acceptance remain pending locally.

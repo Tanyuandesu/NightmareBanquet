@@ -14,6 +14,8 @@ namespace TaninSokuJigoku
         private sealed class Shot
         {
             public Vector3 Position, Velocity;
+            public Vector3 VisualOffset;
+            public float VisualOffsetDistance;
             public float Radius, Damage, Life;
             // Amber/Warden bullets only: visually exist at their launch
             // positions, but do not advance or damage until HoldRemaining=0.
@@ -290,9 +292,10 @@ namespace TaninSokuJigoku
         }
 
         public void Fire(Vector3 from, Vector3 flatDirection, float speed, float damage,
-                         HellShotKind kind)
+                         HellShotKind kind, Vector3? visualOrigin = null)
         {
-            FireInternal(from, flatDirection, speed, damage, kind, 0f, 0f, 0f);
+            FireInternal(from, flatDirection, speed, damage, kind, 0f, 0f, 0f,
+                         visualOrigin: visualOrigin);
         }
 
         /// <summary>
@@ -391,7 +394,8 @@ namespace TaninSokuJigoku
                                   float degreesPerSecond, float degreesToTurn,
                                   float holdSeconds,
                                   Vector3? launchPosition = null,
-                                  bool aimOnRelease = false)
+                                  bool aimOnRelease = false,
+                                  Vector3? visualOrigin = null)
         {
             if (map == null || player == null || player.IsDead) return;
             flatDirection.y = 0;
@@ -406,6 +410,8 @@ namespace TaninSokuJigoku
             var shot = new Shot
             {
                 Position = position, Velocity = direction * speed,
+                VisualOffset = kind == HellShotKind.Rail && visualOrigin.HasValue
+                    ? visualOrigin.Value - (position + Vector3.up * .5f) : Vector3.zero,
                 Damage = damage, Radius = radius, Life = rail ? 1.65f : 6f,
                 Kind = kind,
                 HoldRemaining = holdSeconds,
@@ -421,7 +427,7 @@ namespace TaninSokuJigoku
             // Visual size/shape changes cannot modify collision radius.
             shot.View = visuals.Create(kind, transform,
                                        shot.IsCenterAmber || shot.IsAimedPurple);
-            visuals.Place(shot.View, shot.Position, shot.Velocity, playerCamera,
+            visuals.Place(shot.View, shot.Position + shot.VisualOffset, shot.Velocity, playerCamera,
                           shot.HoldDuration > 0f ? 0f : -1f,
                           shot.IsCenterAmber);
             shots.Add(shot);
@@ -498,6 +504,7 @@ namespace TaninSokuJigoku
                         { remove = true; break; }
 
                         shot.Position = candidate;
+                        shot.VisualOffsetDistance += shot.Velocity.magnitude * substepTime;
                         Vector3 playerOffset = playerTransform.position - candidate;
                         playerOffset.y = 0;
                         float combinedRadius = HellWorldScale.PlayerColliderRadius +
@@ -524,7 +531,9 @@ namespace TaninSokuJigoku
                     float charge = shot.HoldRemaining > 0f && shot.HoldDuration > 0f
                         ? Mathf.Clamp01(1f - shot.HoldRemaining / shot.HoldDuration)
                         : -1f;
-                    visuals.Place(shot.View, shot.Position, shot.Velocity, playerCamera,
+                    visuals.Place(shot.View, shot.Position + shot.VisualOffset *
+                                  Mathf.Clamp01(1f - shot.VisualOffsetDistance / 1.2f),
+                                  shot.Velocity, playerCamera,
                                   charge, shot.IsCenterAmber || shot.IsAimedPurple,
                                   shot.ReleaseFlash /
                                   HellEnemyArchetypes.AmberReleaseFlashSeconds);
@@ -573,3 +582,4 @@ namespace TaninSokuJigoku
         }
     }
 }
+

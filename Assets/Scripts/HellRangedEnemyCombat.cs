@@ -241,9 +241,13 @@ namespace TaninSokuJigoku
         private void ShootRail()
         {
             if (playerHealth == null || playerHealth.IsDead || projectiles == null) return;
+            var student = GetComponent<HellStudentSpriteVisual>();
+            Vector3? visualOrigin = student != null &&
+                student.TryGetPrefectFingertip(out Vector3 fingertip)
+                ? fingertip : (Vector3?)null;
             projectiles.Fire(transform.position, lockedDirection, profile.RailSpeed,
                              30f * profile.Damage,
-                             HellEnemyProjectileField.HellShotKind.Rail);
+                             HellEnemyProjectileField.HellShotKind.Rail, visualOrigin);
             ShotFlash = .12f;
         }
 
@@ -263,3 +267,4 @@ namespace TaninSokuJigoku
         }
     }
 }
+

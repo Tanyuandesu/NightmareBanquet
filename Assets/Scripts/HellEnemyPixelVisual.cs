@@ -315,8 +315,11 @@ namespace TaninSokuJigoku
                     lockOn ? "LOCK" : "CRUSH",text);
                 if (lockOn)
                 {
-                    Vector3 origin = cameraView.WorldToScreenPoint(
-                        transform.position + Vector3.up * .66f);
+                    Vector3 warningOrigin = transform.position + Vector3.up * .66f;
+                    var student = GetComponent<HellStudentSpriteVisual>();
+                    if (student != null && student.TryGetPrefectFingertip(out Vector3 fingertip))
+                        warningOrigin = fingertip;
+                    Vector3 origin = cameraView.WorldToScreenPoint(warningOrigin);
                     Vector3 target = cameraView.WorldToScreenPoint(
                         transform.position + combat.LockedDirection * 14f +
                         Vector3.up * .50f);
@@ -368,3 +371,4 @@ namespace TaninSokuJigoku
         }
     }
 }
+
