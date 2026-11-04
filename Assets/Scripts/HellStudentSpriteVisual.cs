@@ -54,6 +54,7 @@ namespace TaninSokuJigoku
         private string skinId = HellStudentSkinCatalog.DefaultSkinId;
         private Vector2 weaponGrip = new Vector2(47f, 74f);
         private bool hasWeaponGrip = true;
+        private Vector2[,] weaponFrameOffsets;
         // Visual-only yaw: never rotate the gameplay root / NavMeshAgent.
         private const float TurnDegreesPerSecond = 480f;
         private const float DirectionHysteresisDegrees = 6f;
@@ -84,6 +85,9 @@ namespace TaninSokuJigoku
             string overlayName = weapon == HeldWeapon.Bat
                 ? "BatOverlay" : "MegaphoneOverlay";
             weaponAtlas = needsOverlay ? skin.Load(overlayName) : null;
+            bool borrowedOverlay = needsOverlay &&
+                Resources.Load<Texture2D>(
+                    "HellStudent/" + skinId + "/" + overlayName) == null;
 
             // No art? The old HTML pixel renderer remains fully operational.
             if (bodyAtlas == null || (needsOverlay && weaponAtlas == null))
@@ -113,11 +117,24 @@ namespace TaninSokuJigoku
             {
                 hasWeaponGrip = skin.TryGetGrip(held == HeldWeapon.Bat,
                                                 out weaponGrip);
-                if (!hasWeaponGrip)
+                if (!hasWeaponGrip && borrowedOverlay)
+                {
+                    // First-pass preview deliberately keeps Student A's old
+                    // procedural swing/recoil, pending hand alignment tests.
+                    weaponGrip = new Vector2(47f, 74f);
+                    hasWeaponGrip = true;
+                    HellStudentSkinCatalog.WarnOnce(skinId + "/shared-" + held,
+                        "HELL PixelLab [" + skinId + "]: shared " + overlayName +
+                        " loaded with Student A's temporary grip (47,74). " +
+                        "Inspect hand alignment in TRAINING; optional " +
+                        "WeaponGrip.txt / WeaponOffsets.txt can correct it.");
+                }
+                else if (!hasWeaponGrip)
                     HellStudentSkinCatalog.WarnOnce(skinId + "/unaligned-" + held,
-                        "HELL PixelLab [" + skinId + "]: missing/invalid " +
-                        "WeaponGrip.txt. Holding the full-cell overlay in its " +
-                        "authored location until a calibrated pivot is supplied.");
+                        "HELL PixelLab [" + skinId + "]: local overlay has no " +
+                        "valid WeaponGrip.txt; holding authored position.");
+                weaponFrameOffsets = skin.LoadWeaponOffsets(
+                    held == HeldWeapon.Bat ? "Bat" : "Megaphone");
             }
             health = hp;
             player = target;
@@ -574,7 +591,8 @@ namespace TaninSokuJigoku
         /// The arm remains part of the source body sprite, so the fallback
         /// is an intentionally limited weapon-motion preview.
         /// </summary>
-        private void SetAttackMotion(int direction, bool attacking, float progress,
+        private void SetAttackMotion(int direction, int frame,
+                                     bool attacking, float progress,
                                      float scale, bool useFrameWeapon)
         {
             if (held == HeldWeapon.Grimoire)
@@ -608,6 +626,13 @@ namespace TaninSokuJigoku
                 bodyQuad.localRotation = Quaternion.identity;
                 return;
             }
+            Vector2 offsetPixels = weaponFrameOffsets == null ? Vector2.zero :
+                weaponFrameOffsets[Mathf.Clamp(direction, 0, 7),
+                                   Mathf.Clamp(frame, 0, 8)];
+            // Source PNG x increases to the right and y downward. The quad
+            // has its X axis reversed by ShowCell; keep authored handedness.
+            Vector3 offsetWorld = new Vector3(-offsetPixels.x,
+                -offsetPixels.y, 0f) * (CanvasWorldHeight / Cell * scale);
             if (useFrameWeapon)
             {
                 // Both attack images occupy matching 124px cells. The weapon
@@ -615,7 +640,8 @@ namespace TaninSokuJigoku
                 // absolutely no procedural rotation / re-anchoring is needed.
                 bodyQuad.localRotation = Quaternion.identity;
                 weaponQuad.localRotation = Quaternion.identity;
-                weaponQuad.localPosition = new Vector3(0f, .5f, .012f);
+                weaponQuad.localPosition = new Vector3(0f, .5f, .012f) +
+                    offsetWorld;
                 return;
             }
             if (!hasWeaponGrip)
@@ -624,7 +650,8 @@ namespace TaninSokuJigoku
                 // rotate Student B's weapon about Student A's hand position.
                 bodyQuad.localRotation = Quaternion.identity;
                 weaponQuad.localRotation = Quaternion.identity;
-                weaponQuad.localPosition = new Vector3(0f, .5f, .012f);
+                weaponQuad.localPosition = new Vector3(0f, .5f, .012f) +
+                    offsetWorld;
                 return;
             }
             float rotation = 0f;
@@ -681,7 +708,8 @@ namespace TaninSokuJigoku
             weaponQuad.localPosition = new Vector3(shift.x,
                 .5f + shift.y + forward / Cell * CanvasWorldHeight * scale,
                 direction == 0 || direction == 1 ||
-                direction == 2 || direction == 7 ? .012f : -.012f);
+                direction == 2 || direction == 7 ? .012f : -.012f) +
+                offsetWorld;
         }
 
         private void LateUpdate()
@@ -778,8 +806,8 @@ namespace TaninSokuJigoku
             bodyQuad.localPosition = new Vector3(0f, .5f, 0f);
             // Keep an independent weapon layer; attack motion runs around
             // the static right-hand anchor rather than rotating the avatar.
-            SetAttackMotion(weaponDirection, attacking, attackProgress,
-                            scale, useAttackWeapon);
+            SetAttackMotion(weaponDirection, weaponFrame, attacking,
+                            attackProgress, scale, useAttackWeapon);
 
             bool hit = health != null && health.HitFlash > 0f;
             Color tint = boss != null && boss.BlinkFlash > 0f

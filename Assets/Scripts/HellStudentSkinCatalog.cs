@@ -13,15 +13,31 @@ namespace TaninSokuJigoku
         {
             Texture2D art = Resources.Load<Texture2D>(
                 "HellStudent/" + SkinId + "/" + name);
-            if (art != null || SkinId != "StudentA") return art;
+            if (art != null) return art;
+
+            // Overlay art is a shared WEAPON, not a character identity.
+            // Student A's old paths take priority for full compatibility.
+            if (name == "BatOverlay" || name == "MegaphoneOverlay")
+            {
+                if (SkinId == "StudentA")
+                {
+                    art = Resources.Load<Texture2D>("HellStudent/" + name);
+                    if (art != null) return art;
+                }
+                art = Resources.Load<Texture2D>(
+                    "HellStudent/Shared/" + name);
+                if (art != null) return art;
+                return Resources.Load<Texture2D>("HellStudent/" + name);
+            }
+            // Never borrow another student's body, attacks, or attack
+            // weapon overlay: those must match the actual character poses.
+            if (SkinId != "StudentA") return null;
 
             // Student A's existing root-level PNG files must keep working.
             string legacy;
             switch (name)
             {
                 case "Body": legacy = "StudentA"; break;
-                case "BatOverlay": legacy = "BatOverlay"; break;
-                case "MegaphoneOverlay": legacy = "MegaphoneOverlay"; break;
                 case "BatAttackSouth": legacy = "StudentA_BatAttackSouth"; break;
                 case "BatAttackSouth_Weapon":
                     legacy = "StudentA_BatAttackSouth_Weapon"; break;
@@ -70,6 +86,79 @@ namespace TaninSokuJigoku
             }
             pixels = new Vector2(x, y);
             return true;
+        }
+
+        // Optional per-skin hand alignment for shared overlay atlases.
+        // Format: Role, DirectionIndex, FrameIndex, DeltaX, DeltaY
+        // Role = Bat/Megaphone; direction 0..7, frame 0..8; * matches all.
+        // Pixel delta is in SOURCE image coordinates: +X right, +Y down.
+        // Specific entries should appear after broad wildcard defaults.
+        public Vector2[,] LoadWeaponOffsets(string role)
+        {
+            var offsets = new Vector2[8, 9];
+            TextAsset asset = Resources.Load<TextAsset>(
+                "HellStudent/" + SkinId + "/WeaponOffsets");
+            if (asset == null) return offsets;
+            string[] lines = asset.text.Replace("\r", "").Split('\n');
+            for (int index = 0; index < lines.Length; index++)
+            {
+                string line = lines[index].Trim();
+                if (line.Length == 0 || line.StartsWith("#")) continue;
+                string[] cells = line.Split(',');
+                // Lines for other weapon roles do not apply here.
+                if (cells.Length > 0 &&
+                    !string.Equals(cells[0].Trim(), role,
+                        System.StringComparison.OrdinalIgnoreCase))
+                    continue;
+                int direction, frame;
+                float dx, dy;
+                bool valid = cells.Length == 5 &&
+                    TryParseAxis(cells[1].Trim(), 7, out direction) &&
+                    TryParseAxis(cells[2].Trim(), 8, out frame) &&
+                    float.TryParse(cells[3].Trim(),
+                        System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.InvariantCulture, out dx) &&
+                    float.TryParse(cells[4].Trim(),
+                        System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.InvariantCulture, out dy);
+                if (!valid)
+                {
+                    HellStudentSkinCatalog.WarnOnce(
+                        SkinId + "/offset-line-" + index,
+                        "HELL PixelLab [" + SkinId +
+                        "]: invalid WeaponOffsets.txt line " + (index + 1) +
+                        "; expected Bat,*,*,dx,dy or Megaphone,0,4,dx,dy.");
+                    continue;
+                }
+                // Reject non-finite values and accidental large corrections.
+                if (float.IsNaN(dx) || float.IsInfinity(dx) ||
+                    float.IsNaN(dy) || float.IsInfinity(dy) ||
+                    Mathf.Abs(dx) > 124f || Mathf.Abs(dy) > 124f)
+                {
+                    HellStudentSkinCatalog.WarnOnce(
+                        SkinId + "/offset-range-" + index,
+                        "HELL PixelLab [" + SkinId +
+                        "]: WeaponOffsets.txt line " + (index + 1) +
+                        " exceeds the supported +/-124 pixel correction.");
+                    continue;
+                }
+                for (int d = 0; d < 8; d++)
+                    if (direction < 0 || direction == d)
+                        for (int f = 0; f < 9; f++)
+                            if (frame < 0 || frame == f)
+                                offsets[d, f] = new Vector2(dx, dy);
+            }
+            return offsets;
+        }
+
+        private static bool TryParseAxis(string token, int max, out int index)
+        {
+            index = -1;
+            if (token == "*") return true;
+            return int.TryParse(token,
+                        System.Globalization.NumberStyles.Integer,
+                        System.Globalization.CultureInfo.InvariantCulture,
+                        out index) && index >= 0 && index <= max;
         }
     }
 

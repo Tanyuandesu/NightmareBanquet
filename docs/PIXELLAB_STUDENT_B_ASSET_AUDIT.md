@@ -80,3 +80,25 @@ Student A's left-hand pose. The resource is unmirrored.
 Future StudentC..S should supply per-character Bat and Megaphone overlays
 and validated clean melee attack art in the standardized folder to qualify
 for all five visual archetypes.
+
+## Update: shared weapon fallback (2026-11-04)
+
+The first audit's “Rusher/Shooter remain legacy” is **superseded** for
+projects where the original Student A `BatOverlay.png` and
+`MegaphoneOverlay.png` are already installed.
+
+The new skin loader reuses those two existing weapon overlay textures
+when StudentB does not contain character-specific copies. StudentB now
+can render with its own Body for all five enemy professions. Rusher
+retains the original procedural bat strike when no clean StudentB
+South attack is supplied, while Shooter retains its procedural
+megaphone firing animation. Default weapon alignment is an **untested
+Student A preview**, not a claim of correct per-frame placement.
+Use optional `StudentB/WeaponGrip.txt` and
+`StudentB/WeaponOffsets.txt` to refine hand alignment after Unity tests.
+The source Rusher slash frame is still rejected; no weapon was baked into
+the Body. See `docs/PIXELLAB_SKIN_SYSTEM.md`.
+
+The original Student A PNGs are NOT in this repository; both original
+local art import and the StudentB PNG import are needed for a five-class
+TRAINING preview.
