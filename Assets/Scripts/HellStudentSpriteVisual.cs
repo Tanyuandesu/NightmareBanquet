@@ -11,7 +11,7 @@ namespace TaninSokuJigoku
     /// </summary>
     public sealed class HellStudentSpriteVisual : MonoBehaviour
     {
-        public enum HeldWeapon { Bat, Megaphone, RedPen, Grimoire }
+        public enum HeldWeapon { Bat, Megaphone, RedPen, Grimoire, Boss }
 
         private const int Cell = 124;
         private const int Columns = 9;
@@ -30,6 +30,8 @@ namespace TaninSokuJigoku
 
         private Texture2D bodyAtlas, weaponAtlas, attackAtlas, attackWeaponAtlas;
         private Texture2D closedBook, openBook;
+        private Texture2D bossFingerAtlas, displayedBodyAtlas;
+        private bool bossUsesFinger;
         private bool bookOpen;
         private bool hasAttackWeaponAtlas;
         private bool usingAttackWeaponTexture;
@@ -48,6 +50,7 @@ namespace TaninSokuJigoku
         private HellEnemyHealth health;
         private HellRusherCombat rusher;
         private HellRangedEnemyCombat ranged;
+        private HellBossBrain boss;
         private HeldWeapon held;
         // Visual-only yaw: never rotate the gameplay root / NavMeshAgent.
         private const float TurnDegreesPerSecond = 480f;
@@ -65,7 +68,8 @@ namespace TaninSokuJigoku
 
         public bool Initialize(HellEnemyHealth hp, Transform target, HeldWeapon weapon,
                                HellRusherCombat melee = null,
-                               HellRangedEnemyCombat rangedCombat = null)
+                               HellRangedEnemyCombat rangedCombat = null,
+                               HellBossBrain bossCombat = null)
         {
             bodyAtlas = Resources.Load<Texture2D>("HellStudent/StudentA");
             bool needsOverlay = weapon == HeldWeapon.Bat || weapon == HeldWeapon.Megaphone;
@@ -90,6 +94,7 @@ namespace TaninSokuJigoku
             player = target;
             rusher = melee;
             ranged = rangedCombat;
+            boss = bossCombat;
             perception = GetComponent<HellEnemyPerception>();
             navAgent = GetComponent<NavMeshAgent>();
             var motor = player != null ? player.GetComponent<HellPlayerMotor>() : null;
@@ -101,7 +106,8 @@ namespace TaninSokuJigoku
             attackAtlas = Resources.Load<Texture2D>(
                 weapon == HeldWeapon.Bat ? "HellStudent/StudentA_BatAttackSouth" :
                 weapon == HeldWeapon.RedPen ? "HellStudent/StudentA_RedPenAttackSouth" :
-                weapon == HeldWeapon.Grimoire ? "HellStudent/StudentA_BookAttackSouth" :
+                weapon == HeldWeapon.Grimoire || weapon == HeldWeapon.Boss
+                    ? "HellStudent/StudentA_BookAttackSouth" :
                 "HellStudent/StudentA_MegaphoneAttackSouth");
             hasAttackAtlas = attackAtlas != null &&
                              attackAtlas.width == Cell * Columns &&
@@ -130,13 +136,13 @@ namespace TaninSokuJigoku
             {
                 bool alreadyWarned = weapon == HeldWeapon.Bat ? warnedMissingBatAttack :
                                      weapon == HeldWeapon.RedPen ? warnedMissingRedPenAttack :
-                                     weapon == HeldWeapon.Grimoire ? warnedMissingBookAttack :
+                                     weapon == HeldWeapon.Grimoire || weapon == HeldWeapon.Boss ? warnedMissingBookAttack :
                                      warnedMissingMegaphoneAttack;
                 if (!alreadyWarned)
                 {
                     string expected = weapon == HeldWeapon.Bat ? "StudentA_BatAttackSouth.png" :
                                       weapon == HeldWeapon.RedPen ? "StudentA_RedPenAttackSouth.png" :
-                                      weapon == HeldWeapon.Grimoire ? "StudentA_BookAttackSouth.png" :
+                                      weapon == HeldWeapon.Grimoire || weapon == HeldWeapon.Boss ? "StudentA_BookAttackSouth.png" :
                                       "StudentA_MegaphoneAttackSouth.png";
                     Debug.LogWarning(
                         "HELL PixelLab: missing real CHARACTER attack frames: " +
@@ -147,7 +153,7 @@ namespace TaninSokuJigoku
                             : "Only the WEAPON moves until the PixelLab spritesheet is imported."));
                     if (weapon == HeldWeapon.Bat) warnedMissingBatAttack = true;
                     else if (weapon == HeldWeapon.RedPen) warnedMissingRedPenAttack = true;
-                    else if (weapon == HeldWeapon.Grimoire) warnedMissingBookAttack = true;
+                    else if (weapon == HeldWeapon.Grimoire || weapon == HeldWeapon.Boss) warnedMissingBookAttack = true;
                     else warnedMissingMegaphoneAttack = true;
                 }
             }
@@ -155,6 +161,18 @@ namespace TaninSokuJigoku
             // Unarmed Prefect and book Warden require real body attacks;
             // missing/invalid art retains the complete legacy visual.
             if (!needsOverlay && !hasAttackAtlas) return false;
+            if (held == HeldWeapon.Boss)
+            {
+                bossFingerAtlas = Resources.Load<Texture2D>("HellStudent/StudentA_RedPenAttackSouth");
+                if (boss == null || bossFingerAtlas == null ||
+                    bossFingerAtlas.width != Cell * Columns || bossFingerAtlas.height != Cell)
+                {
+                    Debug.LogWarning("HELL Boss: missing/invalid South finger sheet or Boss brain; legacy visual retained.");
+                    return false;
+                }
+                bossFingerAtlas.filterMode = FilterMode.Point;
+                bossFingerAtlas.wrapMode = TextureWrapMode.Clamp;
+            }
             if (held == HeldWeapon.Grimoire)
             {
                 closedBook = BuildBookTexture(false);
@@ -181,7 +199,7 @@ namespace TaninSokuJigoku
             // Weapon overlay cells have pixel-accurate hand offsets for Student A.
             bodyRenderer.sortingOrder = 0;
             weaponRenderer.sortingOrder = 1;
-            weaponRenderer.enabled = held != HeldWeapon.RedPen;
+            weaponRenderer.enabled = held != HeldWeapon.RedPen && held != HeldWeapon.Boss;
             ready = true;
             Debug.Log("HELL PixelLab: " + Names[0] + " student + " + held +
                       " visual loaded (8 directions; no bone rigging).");
@@ -320,7 +338,9 @@ namespace TaninSokuJigoku
 
         private bool IsAttackLocked()
         {
-            return rusher != null && (rusher.WindingUp || rusher.Swinging) ||
+            return boss != null && (boss.IsAiming || boss.IsFiringCannon ||
+                       boss.IsMeleeWarning || boss.IsSwinging) ||
+                   rusher != null && (rusher.WindingUp || rusher.Swinging) ||
                    ranged != null && (ranged.IsAiming || ranged.IsMeleeWarning ||
                                        ranged.IsSwinging);
         }
@@ -416,6 +436,32 @@ namespace TaninSokuJigoku
         private bool TryAttackPose(out float progress)
         {
             progress = 0f;
+            if (boss != null)
+            {
+                bossUsesFinger = boss.IsAiming || boss.IsFiringCannon ||
+                                 boss.FingerVisualRemaining > 0f;
+                if (bossUsesFinger)
+                {
+                    if (boss.IsAiming)
+                        progress = .40f * Mathf.Clamp01(boss.AimProgress / .30f);
+                    else if (boss.IsFiringCannon)
+                        progress = .51f; // original FireCannon event: firing frame 5
+                    else
+                        progress = .51f + .45f * Mathf.Clamp01(1f -
+                            boss.FingerVisualRemaining / HellBossBrain.VisualRecoverySeconds);
+                    return true;
+                }
+                if (boss.PurpleVisualRemaining > 0f)
+                {
+                    // Purple Fan is immediate in gameplay. Start at open
+                    // palms (frame 4), hold through inner-shot delayed release.
+                    progress = boss.PurpleVisualRemaining > HellBossBrain.VisualRecoverySeconds
+                        ? .40f : .51f + .45f * Mathf.Clamp01(1f -
+                            boss.PurpleVisualRemaining / HellBossBrain.VisualRecoverySeconds);
+                    return true;
+                }
+                return false;
+            }
             if (rusher != null)
             {
                 bool winding = rusher.WindingUp;
@@ -543,7 +589,7 @@ namespace TaninSokuJigoku
                 }
                 return;
             }
-            if (held == HeldWeapon.RedPen)
+            if (held == HeldWeapon.RedPen || held == HeldWeapon.Boss)
             {
                 bodyQuad.localRotation = Quaternion.identity;
                 return;
@@ -631,24 +677,29 @@ namespace TaninSokuJigoku
             int frame = walking ? Mathf.FloorToInt(Time.time * WalkFps) % 8 + 1 : 0;
             bool useAttackArt = attacking && hasAttackAtlas;
             bool useAttackWeapon = useAttackArt && hasAttackWeaponAtlas;
-            if (usingAttackTexture != useAttackArt)
+            Texture2D atlas = useAttackArt
+                ? (boss != null && bossUsesFinger ? bossFingerAtlas : attackAtlas)
+                : bodyAtlas;
+            // Both attack states use a South atlas. Switching book -> finger
+            // must rebind even when useAttackArt stays true across the switch.
+            if (usingAttackTexture != useAttackArt || displayedBodyAtlas != atlas)
             {
-                Texture2D atlas = useAttackArt ? attackAtlas : bodyAtlas;
                 if (bodyMaterial.HasProperty("_BaseMap"))
                     bodyMaterial.SetTexture("_BaseMap", atlas);
                 if (bodyMaterial.HasProperty("_MainTex"))
                     bodyMaterial.SetTexture("_MainTex", atlas);
                 usingAttackTexture = useAttackArt;
+                displayedBodyAtlas = atlas;
                 lastBodyRow = lastBodyCol = -1;
             }
             if (usingAttackWeaponTexture != useAttackWeapon)
             {
-                Texture2D atlas = useAttackWeapon
+                Texture2D weaponTexture = useAttackWeapon
                     ? attackWeaponAtlas : weaponAtlas;
                 if (weaponMaterial.HasProperty("_BaseMap"))
-                    weaponMaterial.SetTexture("_BaseMap", atlas);
+                    weaponMaterial.SetTexture("_BaseMap", weaponTexture);
                 if (weaponMaterial.HasProperty("_MainTex"))
-                    weaponMaterial.SetTexture("_MainTex", atlas);
+                    weaponMaterial.SetTexture("_MainTex", weaponTexture);
                 usingAttackWeaponTexture = useAttackWeapon;
                 lastWeaponRow = lastWeaponCol = -1;
             }
@@ -692,10 +743,12 @@ namespace TaninSokuJigoku
             {
                 float projection = (view.pixelWidth * .5f) /
                     Mathf.Tan(HellWorldScale.HorizontalFovDegrees * Mathf.Deg2Rad * .5f);
-                float heightOnScreen = projection * VisibleWorldHeight / perp;
+                float heightOnScreen = projection * VisibleWorldHeight *
+                    (boss != null ? .90f : 1f) / perp;
                 if (heightOnScreen > view.pixelHeight * 1.8f)
                     scale = view.pixelHeight * 1.8f / heightOnScreen;
             }
+            if (boss != null) scale *= .90f;
             bodyQuad.localScale = new Vector3(CanvasWorldHeight * scale,
                                                CanvasWorldHeight * scale, 1f);
             weaponQuad.localScale = bodyQuad.localScale;
@@ -706,7 +759,9 @@ namespace TaninSokuJigoku
                             scale, useAttackWeapon);
 
             bool hit = health != null && health.HitFlash > 0f;
-            Color tint = hit ? new Color(1f, .68f, .68f) : Color.white;
+            Color tint = boss != null && boss.BlinkFlash > 0f
+                ? new Color(1f, .72f, 1f)
+                : hit ? new Color(1f, .68f, .68f) : Color.white;
             if (bodyMaterial.HasProperty("_BaseColor"))
                 bodyMaterial.SetColor("_BaseColor", tint);
             else if (bodyMaterial.HasProperty("_Color"))
@@ -729,5 +784,6 @@ namespace TaninSokuJigoku
         }
     }
 }
+
 
 

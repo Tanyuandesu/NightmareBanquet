@@ -70,6 +70,10 @@ namespace TaninSokuJigoku
         public int RetreatCount => retreatCount;
         public float BlinkFlash => blinkFlash;
         public float ShotFlash => shotFlash;
+        // Animation-only windows. Never consulted by attack/AI decisions.
+        public const float VisualRecoverySeconds = .28f;
+        public float PurpleVisualRemaining { get; private set; }
+        public float FingerVisualRemaining { get; private set; }
         public bool IsAiming => aimRemaining>0f;
         public bool IsChargingCannon => chargingCannon && aimRemaining>0f;
         public bool IsFiringCannon => cannonFiringRemaining>0f;
@@ -105,6 +109,7 @@ namespace TaninSokuJigoku
             firstHit=false;side=rng.Next(2)==0?-1:1;
             cannonCooldown=0f;
             cannonFiringRemaining=0f;
+            PurpleVisualRemaining=FingerVisualRemaining=0f;
             cannonAimDistance=0f;
             cannonUnlocked=chargingCannon=false;
             cannonDirection=Vector3.zero;
@@ -125,6 +130,20 @@ namespace TaninSokuJigoku
             cooldown=(.4f+Next()*1.2f)*profile.AttackCadence;
             visual=gameObject.AddComponent<HellBossVisual>();
             visual.Initialize(health,this,player);
+            // Same art-preview scope as the other enemies. Keep the legacy
+            // component for hitboxes, health bars, warnings and melee FX.
+            if (HellTrainingArena.IsActive)
+            {
+                var art = gameObject.AddComponent<HellStudentSpriteVisual>();
+                if (art.Initialize(health, player,
+                    HellStudentSpriteVisual.HeldWeapon.Boss, bossCombat: this))
+                {
+                    foreach (MeshRenderer renderer in GetComponentsInChildren<MeshRenderer>(true))
+                        if (renderer != null && renderer.gameObject.name ==
+                            "drawEnemy(boss) rectangles") renderer.enabled = false;
+                }
+                else Destroy(art);
+            }
             health.Damaged+=OnDamaged;
             health.Died+=OnDied;
         }
@@ -196,6 +215,7 @@ namespace TaninSokuJigoku
         public void Cancel()
         {
             aimRemaining=meleeRemaining=swingTime=shotFlash=0f;
+            PurpleVisualRemaining=FingerVisualRemaining=0f;
             chargingCannon=false;
             cannonFiringRemaining=0f;
             retreatTime=0f;
@@ -229,6 +249,8 @@ namespace TaninSokuJigoku
             recentDashWindow=Mathf.Max(0f,recentDashWindow-dt);
             cooldown-=dt;
             shotFlash=Mathf.Max(0f,shotFlash-dt);
+            PurpleVisualRemaining=Mathf.Max(0f,PurpleVisualRemaining-dt);
+            FingerVisualRemaining=Mathf.Max(0f,FingerVisualRemaining-dt);
             blinkFlash=Mathf.Max(0f,blinkFlash-dt);
             blinkCooldown=Mathf.Max(0f,blinkCooldown-dt);
             burstCooldown=Mathf.Max(0f,burstCooldown-dt);
@@ -463,6 +485,10 @@ namespace TaninSokuJigoku
         }
         private void Fan(int count,float angularSpread,float speed,float damage)
         {
+            // Existing immediate volley enters the open-palms hold pose now;
+            // do not invent a windup or move the actual projectile release.
+            PurpleVisualRemaining=HellEnemyProjectileField.BossInnerArcHoldSeconds+
+                                  VisualRecoverySeconds;
             // Purple ultimate: two actual C-shaped outward wings, not straight
             // fan rays. Each projectile keeps its original speed and damage.
             // The first ~1.3–1.55 seconds curve away from the centerline;
@@ -594,6 +620,7 @@ namespace TaninSokuJigoku
             // Both difficulty and Dash guard affect survival.
             projectiles.FireBossBeam(transform,cannonDirection,Damage(.18f));
             cannonFiringRemaining=HellEnemyProjectileField.BossBeamDuration;
+            FingerVisualRemaining=cannonFiringRemaining+VisualRecoverySeconds;
             movement.Stop();
             shotFlash=.28f;
         }
@@ -610,6 +637,7 @@ namespace TaninSokuJigoku
         }
         private void Rail()
         {
+            FingerVisualRemaining=VisualRecoverySeconds;
             // HTML bossRail uses 1.08x Prefect rail speed and .78 base damage.
             // Unlike fan/orb velocity, the v7.4 rail uses the absolute
             // profile rail speed and must NOT be multiplied by projectileScale.
@@ -793,3 +821,4 @@ namespace TaninSokuJigoku
         }
     }
 }
+

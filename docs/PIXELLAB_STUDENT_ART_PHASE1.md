@@ -59,7 +59,8 @@ The overlay sheets are specific to Student A's hand positions. Future character 
 - **Optional art check**: place 1116×124 `StudentA_BatAttackSouth.png` or `StudentA_MegaphoneAttackSouth.png` in the same Resources directory; import and test attack. Remove files to verify auto fallback. Unity uses a single South attack, not eight attack directions.
 - 3: unarmed Prefect, eight-direction Light Walk and South attack.
 - 4: Warden, Light Walk, South casting animation and a floating two-state grimoire.
-- 5 and formal Easy/Normal/Hard keep legacy art.
+- 5: Boss, Light Walk with reused book / finger South attacks, no weapon.
+- Formal Easy/Normal/Hard keep legacy art.
 - Temporarily rename or remove \`StudentA.png\` then retry: old visuals automatically return.
 
 ## Validation
@@ -146,7 +147,8 @@ fallback. Missing StudentA art also retains the legacy renderer.
 - During aim: South single left-hand raise, then a stable aiming pose.
 - On firing: red rail starts from the character center; recoil and recovery
   finish before returning to movement/Idle. Check from multiple distances.
-- Verify a thin red aim warning starts at the center, including when its far\n  endpoint crosses behind the camera; no character mirroring, repeated
+- Verify a thin red aim warning starts at the center, including when its far
+  endpoint crosses behind the camera; no character mirroring, repeated
   shots, retreats, damage, death and restart.
 - Remove both obsolete weapon PNGs: the new visual must still load.
 - Temporarily rename the South body attack PNG (also test invalid dimensions):
@@ -218,3 +220,66 @@ melee arcs and projectile effects continue to be owned by their old components.
 Validation: GIF-to-atlas pixel equality, timer/frame mapping, source/diff
 checks. Unity Editor compilation and Play Mode acceptance remain pending;
 this environment has no Unity Editor or C# compiler.
+
+
+
+## Boss: reuse two existing South attacks (Nov 4)
+
+Scope: current art branch, TRAINING **key 5**. No new body/weapon art is
+created. All production Boss AI, attack selection, damage, hitboxes, bullet
+counts, trajectories, delays, cannon charge and firing duration are unchanged.
+
+Required existing local resources (all sheets use 124px cells):
+
+- `HellStudent/StudentA`: eight-direction Idle + Light Walk body atlas.
+- `HellStudent/StudentA_BookAttackSouth`: double-palms South cast, 1116×124.
+- `HellStudent/StudentA_RedPenAttackSouth`: single-hand South finger shot,
+  1116×124. The original character's raised left hand is preserved.
+
+The Boss visual adapter creates **no visible weapon** and loads neither book
+textures nor pen/bat/megaphone overlays. It uses Light Walk while moving,
+Idle while stationary, and the existing 90% Boss silhouette scaling on the
+visual quad only. Legacy Boss components still own original hitboxes, HP UI,
+telegraphs, melee arcs and cleanup; only `drawEnemy(boss) rectangles` is hidden.
+If any required sheet is missing/invalid, the complete legacy Boss stays visible.
+
+### Timing contract
+
+- **Purple wings:** the established `Fan()` releases immediately. At that
+  same event, select the book attack's open-palms **frame 4**. There is no new
+  preparatory delay. Hold through `BossInnerArcHoldSeconds` (0.65s), then
+  play frames 5–8 over 0.28s and return to Light Walk/Idle.
+- **Magic cannon:** use the first 30% of existing AimProgress to raise through
+  finger frames 1–4, then hold frame 4. Existing `FireCannon()` enters firing
+  **frame 5** without altering when the beam spawns. Hold that pose throughout
+  the existing 1.8s beam, then recover through frames 5–8 over 0.28s.
+- The existing ordinary Boss rail also uses the finger sheet for its lock,
+  original release event and 0.28s recovery. Other attacks retain their
+  existing gameplay and legacy FX; no additional animations are introduced.
+- Finger/charging pose takes priority over a leftover purple visual recovery.
+  Switching between the two attack sheets explicitly rebinds the material
+  and invalidates cached UV cells even if both states are still attacking.
+- Pause freezes the Boss-owned cosmetic timers with gameplay. Initialize and
+  Cancel clear both timers; death hides the body and no book/weapon can remain.
+
+Interface additions: `PurpleVisualRemaining`, `FingerVisualRemaining` and
+`VisualRecoverySeconds` in `HellBossBrain` are animation-only outputs. No
+attack or AI decision reads them. `HellStudentSpriteVisual.Initialize` adds
+an optional trailing `bossCombat` parameter; all existing enemy calls remain
+compatible. `HeldWeapon.Boss` selects the weaponless two-sheet adapter.
+
+### Boss acceptance
+
+1. TRAINING → **5**: eight-direction Light Walk, no floating book or pen.
+2. Purple wings: open palms visible on the original release beat, hold across
+   inner delayed-shot release, then recover and resume movement artwork.
+3. Reduce HP below the existing 10% threshold: single-hand raise, aiming hold,
+   firing pose during the original magic cannon, recovery, then Light Walk.
+4. Observe successive purple / rail / cannon transitions with no stale atlas,
+   wrong weapon, stalled pose, double firing or extra projectile delay.
+5. Test pause, retreat/blink, death, restart, plus missing/invalid sheets for
+   fallback. Confirm keys 1–4 and formal modes retain existing behavior.
+
+Validation: source/diff and frame/timer checks only. No new PNGs are added or
+replaced by this change; installed corrected Warden/Prefect sheets are reused.
+Unity compilation and runtime acceptance require the local Unity Editor.
