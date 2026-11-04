@@ -102,3 +102,20 @@ the Body. See `docs/PIXELLAB_SKIN_SYSTEM.md`.
 The original Student A PNGs are NOT in this repository; both original
 local art import and the StudentB PNG import are needed for a five-class
 TRAINING preview.
+
+## Updated Student B test artifact (2026-11-04)
+
+Latest local chat attachment: `StudentB_Unity_SharedWeapons_Import.zip`
+SHA-256: `6f0d685b22a15464cdbf4cc1f14c4cc02e3aaf4bee4eb12df6b41993a755ce14`.
+It carries the **same three original Student B PNGs** plus an editable
+zero-default `StudentB/WeaponOffsets.txt`, instructions, and non-importable
+review frames. It does **not** contain Student A's two weapon Overlay PNGs.
+Those must already exist in the user's local Unity project.
+
+With the shared-weapon resolver in this branch, Student B Rusher and
+Shooter can preview Student B's Body with shared Bat/Megaphone textures,
+instead of immediately falling back to legacy (assuming the original
+Student A art pack is locally present). Neither the preview pivot nor
+the hand alignment has been approved in Unity Editor. The source Rusher
+South clip still contains a baked slash and is excluded, so Rusher
+currently uses the existing procedural swing.
