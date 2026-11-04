@@ -11,7 +11,7 @@ namespace TaninSokuJigoku
     /// </summary>
     public sealed class HellStudentSpriteVisual : MonoBehaviour
     {
-        public enum HeldWeapon { Bat, Megaphone, RedPen }
+        public enum HeldWeapon { Bat, Megaphone, RedPen, Grimoire }
 
         private const int Cell = 124;
         private const int Columns = 9;
@@ -20,7 +20,7 @@ namespace TaninSokuJigoku
         private const float CanvasWorldHeight = 1.21f;
         private const float VisibleWorldHeight = .86f;
         private const float WalkFps = 8f;
-        private static bool warnedMissingBatAttack, warnedMissingMegaphoneAttack, warnedMissingRedPenAttack;
+        private static bool warnedMissingBatAttack, warnedMissingMegaphoneAttack, warnedMissingRedPenAttack, warnedMissingBookAttack;
 
         private static readonly string[] Names =
         {
@@ -29,6 +29,8 @@ namespace TaninSokuJigoku
         };
 
         private Texture2D bodyAtlas, weaponAtlas, attackAtlas, attackWeaponAtlas;
+        private Texture2D closedBook, openBook;
+        private bool bookOpen;
         private bool hasAttackWeaponAtlas;
         private bool usingAttackWeaponTexture;
         private bool hasAttackAtlas;
@@ -66,15 +68,16 @@ namespace TaninSokuJigoku
                                HellRangedEnemyCombat rangedCombat = null)
         {
             bodyAtlas = Resources.Load<Texture2D>("HellStudent/StudentA");
-            weaponAtlas = weapon == HeldWeapon.RedPen ? null : Resources.Load<Texture2D>(
+            bool needsOverlay = weapon == HeldWeapon.Bat || weapon == HeldWeapon.Megaphone;
+            weaponAtlas = !needsOverlay ? null : Resources.Load<Texture2D>(
                 weapon == HeldWeapon.Bat ? "HellStudent/BatOverlay" :
                 "HellStudent/MegaphoneOverlay");
 
             // No art? The old HTML pixel renderer remains fully operational.
-            if (bodyAtlas == null || (weapon != HeldWeapon.RedPen && weaponAtlas == null)) return false;
+            if (bodyAtlas == null || (needsOverlay && weaponAtlas == null)) return false;
             if (bodyAtlas.width != Cell * Columns ||
                 bodyAtlas.height != Cell * BodyRows ||
-                (weapon != HeldWeapon.RedPen &&
+                (needsOverlay &&
                  (weaponAtlas.width != Cell * Columns ||
                   weaponAtlas.height != Cell * WeaponRows)))
             {
@@ -92,12 +95,13 @@ namespace TaninSokuJigoku
             var motor = player != null ? player.GetComponent<HellPlayerMotor>() : null;
             view = motor != null ? motor.View : Camera.main;
 
-            // Optional real PixelLab 9-cell (idle + 8 frames) front attack.
-            // No PNG is shipped with this code change; procedural animation
-            // below remains visible until the artist imports those frames.
+            // Real PixelLab 9-cell (idle + 8 frames) front attack.
+            // Warden cast is included in Git; other attack sheets may still
+            // come from the existing local art packs.
             attackAtlas = Resources.Load<Texture2D>(
                 weapon == HeldWeapon.Bat ? "HellStudent/StudentA_BatAttackSouth" :
                 weapon == HeldWeapon.RedPen ? "HellStudent/StudentA_RedPenAttackSouth" :
+                weapon == HeldWeapon.Grimoire ? "HellStudent/StudentA_BookAttackSouth" :
                 "HellStudent/StudentA_MegaphoneAttackSouth");
             hasAttackAtlas = attackAtlas != null &&
                              attackAtlas.width == Cell * Columns &&
@@ -126,28 +130,37 @@ namespace TaninSokuJigoku
             {
                 bool alreadyWarned = weapon == HeldWeapon.Bat ? warnedMissingBatAttack :
                                      weapon == HeldWeapon.RedPen ? warnedMissingRedPenAttack :
+                                     weapon == HeldWeapon.Grimoire ? warnedMissingBookAttack :
                                      warnedMissingMegaphoneAttack;
                 if (!alreadyWarned)
                 {
                     string expected = weapon == HeldWeapon.Bat ? "StudentA_BatAttackSouth.png" :
                                       weapon == HeldWeapon.RedPen ? "StudentA_RedPenAttackSouth.png" :
+                                      weapon == HeldWeapon.Grimoire ? "StudentA_BookAttackSouth.png" :
                                       "StudentA_MegaphoneAttackSouth.png";
                     Debug.LogWarning(
                         "HELL PixelLab: missing real CHARACTER attack frames: " +
                         "Assets/Resources/HellStudent/" + expected +
                         " (1116x124, Idle + eight South attack frames). " +
-                        (weapon == HeldWeapon.RedPen
-                            ? "Legacy Prefect visual retained."
+                        (!needsOverlay
+                            ? "Legacy enemy visual retained."
                             : "Only the WEAPON moves until the PixelLab spritesheet is imported."));
                     if (weapon == HeldWeapon.Bat) warnedMissingBatAttack = true;
                     else if (weapon == HeldWeapon.RedPen) warnedMissingRedPenAttack = true;
+                    else if (weapon == HeldWeapon.Grimoire) warnedMissingBookAttack = true;
                     else warnedMissingMegaphoneAttack = true;
                 }
             }
 
-            // Prefect needs the real empty-hand attack; missing/invalid art
-            // leaves the legacy renderer and its combat FX fully operational.
-            if (held == HeldWeapon.RedPen && !hasAttackAtlas) return false;
+            // Unarmed Prefect and book Warden require real body attacks;
+            // missing/invalid art retains the complete legacy visual.
+            if (!needsOverlay && !hasAttackAtlas) return false;
+            if (held == HeldWeapon.Grimoire)
+            {
+                closedBook = BuildBookTexture(false);
+                openBook = BuildBookTexture(true);
+                weaponAtlas = closedBook;
+            }
             bodyAtlas.filterMode = FilterMode.Point;
             bodyAtlas.wrapMode = TextureWrapMode.Clamp;
             if (weaponAtlas != null)
@@ -193,6 +206,61 @@ namespace TaninSokuJigoku
                 new Vector3(-(80f / Cell - .5f) * scale,
                             (.5f - 50f / Cell) * scale, .012f);
             return true;
+        }
+
+        private static Texture2D BuildBookTexture(bool open)
+        {
+            const int size = 48;
+            var pixels = new Color32[size * size];
+            Color32 ink = new Color32(25, 18, 33, 255);
+            Color32 cover = new Color32(85, 36, 71, 255);
+            Color32 gold = new Color32(219, 172, 87, 255);
+            Color32 paper = new Color32(239, 219, 173, 255);
+            Color32 shade = new Color32(183, 151, 118, 255);
+            if (open)
+            {
+                PaintBookRect(pixels, 3, 10, 42, 29, ink);
+                PaintBookRect(pixels, 4, 12, 40, 25, cover);
+                PaintBookRect(pixels, 6, 13, 17, 22, paper);
+                PaintBookRect(pixels, 25, 13, 17, 22, paper);
+                PaintBookRect(pixels, 22, 14, 4, 22, shade);
+                PaintBookRect(pixels, 23, 14, 2, 22, ink);
+                for (int y = 17; y < 33; y += 4)
+                {
+                    PaintBookRect(pixels, 9, y, 10, 1, shade);
+                    PaintBookRect(pixels, 29, y, 10, 1, shade);
+                }
+                PaintBookRect(pixels, 22, 35, 4, 7, gold);
+            }
+            else
+            {
+                PaintBookRect(pixels, 13, 5, 24, 38, ink);
+                PaintBookRect(pixels, 15, 7, 20, 34, cover);
+                PaintBookRect(pixels, 16, 8, 2, 32, gold);
+                PaintBookRect(pixels, 33, 10, 2, 28, paper);
+                PaintBookRect(pixels, 20, 11, 10, 1, gold);
+                PaintBookRect(pixels, 20, 36, 10, 1, gold);
+                PaintBookRect(pixels, 23, 20, 4, 10, gold);
+                PaintBookRect(pixels, 20, 23, 10, 4, gold);
+                PaintBookRect(pixels, 24, 23, 2, 4, paper);
+            }
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                name = open ? "OpenBook" : "ClosedBook",
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            return texture;
+        }
+
+        private static void PaintBookRect(Color32[] pixels, int x, int y,
+                                           int width, int height, Color32 color)
+        {
+            for (int row = y; row < y + height; row++)
+                for (int col = x; col < x + width; col++)
+                    pixels[(47 - row) * 48 + col] = color;
         }
 
         private void CreateLayer(string name, Texture2D atlas,
@@ -377,6 +445,30 @@ namespace TaninSokuJigoku
 
             if (ranged != null)
             {
+                if (held == HeldWeapon.Grimoire)
+                {
+                    // Preserve melee gameplay too, reusing the same cast pose.
+                    if (ranged.IsMeleeWarning)
+                    {
+                        progress = .40f * ranged.MeleeProgress;
+                        return true;
+                    }
+                    if (ranged.IsSwinging)
+                    {
+                        progress = .51f + .45f * (1f - ranged.SwingOpacity);
+                        return true;
+                    }
+                    float remaining = ranged.WardenCastRemaining;
+                    if (remaining <= 0f) return false;
+                    float elapsed = HellRangedEnemyCombat.WardenCastDuration - remaining;
+                    // Frames 1-3 gather; frame 4 holds through all delayed
+                    // releases; frames 5-8 recover. No projectile timing changes.
+                    progress = elapsed < .16f ? .40f * elapsed / .16f :
+                        remaining > HellRangedEnemyCombat.WardenCastRecovery ? .40f :
+                        .51f + .45f * (1f - remaining /
+                            HellRangedEnemyCombat.WardenCastRecovery);
+                    return true;
+                }
                 if (held == HeldWeapon.RedPen)
                 {
                     // Prefect: windup holds the aiming frame until EXISTING
@@ -425,6 +517,32 @@ namespace TaninSokuJigoku
         private void SetAttackMotion(int direction, bool attacking, float progress,
                                      float scale, bool useFrameWeapon)
         {
+            if (held == HeldWeapon.Grimoire)
+            {
+                bodyQuad.localRotation = Quaternion.identity;
+                weaponQuad.localRotation = Quaternion.identity;
+                // Billboard-local +X is screen-left. Outside face silhouette,
+                // fixed relative to the actor, independent of 8-way travel pose.
+                weaponQuad.localPosition = new Vector3(.35f * scale,
+                    .81f + .015f * Mathf.Sin(Time.time * 2.6f), .018f);
+                weaponQuad.localScale = new Vector3(.38f * scale, .38f * scale, 1f);
+                if (bookOpen != attacking || lastWeaponRow < 0)
+                {
+                    bookOpen = attacking;
+                    Texture2D book = bookOpen ? openBook : closedBook;
+                    if (weaponMaterial.HasProperty("_BaseMap"))
+                        weaponMaterial.SetTexture("_BaseMap", book);
+                    if (weaponMaterial.HasProperty("_MainTex"))
+                        weaponMaterial.SetTexture("_MainTex", book);
+                    weaponMesh.uv = new[]
+                    {
+                        new Vector2(1f,0f), new Vector2(0f,0f),
+                        new Vector2(0f,1f), new Vector2(1f,1f)
+                    };
+                    lastWeaponRow = 0;
+                }
+                return;
+            }
             if (held == HeldWeapon.RedPen)
             {
                 bodyQuad.localRotation = Quaternion.identity;
@@ -552,7 +670,8 @@ namespace TaninSokuJigoku
             }
             int weaponDirection = attacking && useAttackArt ? 0 : direction;
             int weaponFrame = useAttackWeapon ? bodyCol : attacking ? 0 : frame;
-            if (lastWeaponRow != weaponDirection || lastWeaponCol != weaponFrame)
+            if (held != HeldWeapon.Grimoire &&
+                (lastWeaponRow != weaponDirection || lastWeaponCol != weaponFrame))
             {
                 ShowCell(weaponMesh, weaponDirection, weaponFrame,
                          useAttackWeapon ? 1 : WeaponRows);
@@ -605,7 +724,10 @@ namespace TaninSokuJigoku
             if (weaponMesh != null) Destroy(weaponMesh);
             if (bodyMaterial != null) Destroy(bodyMaterial);
             if (weaponMaterial != null) Destroy(weaponMaterial);
+            if (closedBook != null) Destroy(closedBook);
+            if (openBook != null) Destroy(openBook);
         }
     }
 }
+
 

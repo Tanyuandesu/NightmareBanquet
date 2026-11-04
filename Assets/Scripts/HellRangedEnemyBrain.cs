@@ -103,17 +103,18 @@ namespace TaninSokuJigoku
                                           movement, nav, seed);
             visual = gameObject.AddComponent<HellEnemyPixelVisual>();
             visual.Initialize(kind, health, combat, player, map);
-            // Training 2/3: independently preview Shooter/Prefect art.
-            // Prefect uses Heavy Walk plus the author's one-handed South
-            // attack; aiming and rail fire are still owned by combat code.
-            // Other archetypes and formal runs keep legacy graphics.
+            // Training 2/3/4: Shooter, unarmed Prefect and grimoire Warden.
+            // These adapters read combat timers; formal runs keep legacy art.
             if (HellTrainingArena.IsActive &&
-                (kind == HellEnemyKind.Shooter || kind == HellEnemyKind.Prefect))
+                (kind == HellEnemyKind.Shooter || kind == HellEnemyKind.Prefect ||
+                 kind == HellEnemyKind.Warden))
             {
                 var art = gameObject.AddComponent<HellStudentSpriteVisual>();
                 HellStudentSpriteVisual.HeldWeapon weapon =
                     kind == HellEnemyKind.Prefect
                     ? HellStudentSpriteVisual.HeldWeapon.RedPen
+                    : kind == HellEnemyKind.Warden
+                    ? HellStudentSpriteVisual.HeldWeapon.Grimoire
                     : HellStudentSpriteVisual.HeldWeapon.Megaphone;
                 if (art.Initialize(health, player, weapon, null, combat))
                 {
@@ -320,3 +321,4 @@ namespace TaninSokuJigoku
         }
     }
 }
+

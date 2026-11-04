@@ -48,6 +48,11 @@ namespace TaninSokuJigoku
         public float MeleeProgress => IsMeleeWarning
             ? 1f - meleeRemaining / meleeMax : 0;
         public float ShotFlash { get; private set; }
+        // Cosmetic-only release window. Does not gate AI, shots or damage.
+        public const float WardenCastRecovery = .28f;
+        public static float WardenCastDuration =>
+            HellEnemyArchetypes.AmberMaxDelay + WardenCastRecovery;
+        public float WardenCastRemaining { get; private set; }
         public bool BlocksMovement => IsAiming || IsMeleeWarning;
         public Vector3 LockedDirection => lockedDirection;
 
@@ -68,6 +73,7 @@ namespace TaninSokuJigoku
             smoothedPlayerVelocity = Vector3.zero;
             cooldown = (.4f + (float)rng.NextDouble() * 1.2f);
             aimRemaining = meleeRemaining = swingRemaining = ShotFlash = 0f;
+            WardenCastRemaining = 0f;
         }
 
         public void SetDecoyCooldown(float seconds)
@@ -78,6 +84,7 @@ namespace TaninSokuJigoku
         public void Cancel()
         {
             aimRemaining = meleeRemaining = swingRemaining = ShotFlash = 0f;
+            WardenCastRemaining = 0f;
         }
 
         public void Tick(float dt, float distance)
@@ -93,6 +100,7 @@ namespace TaninSokuJigoku
             }
             cooldown -= dt;
             ShotFlash = Mathf.Max(0, ShotFlash - dt);
+            WardenCastRemaining = Mathf.Max(0f, WardenCastRemaining - dt);
             swingRemaining = Mathf.Max(0, swingRemaining - dt);
 
             // Windups continue even if the player steps behind a wall, matching
@@ -185,6 +193,7 @@ namespace TaninSokuJigoku
                     }
                     cooldown = (3.1f + (float)rng.NextDouble() * .65f) *
                                Cadence * HellEnemyArchetypes.AmberCooldownMultiplier;
+                    WardenCastRemaining = WardenCastDuration;
                     ShotFlash = .12f;
                 }
             }
@@ -263,4 +272,5 @@ namespace TaninSokuJigoku
         }
     }
 }
+
 

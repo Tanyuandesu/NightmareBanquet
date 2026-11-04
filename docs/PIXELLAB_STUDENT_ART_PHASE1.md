@@ -18,7 +18,7 @@ Branch: \`feat/pixellab-enemy-visual-v1\`
 
 ## Install binary art (needed for new visuals)
 
-GitHub's text-only editing connection cannot directly ingest this conversation's binary PNG attachments. The PNGs are provided alongside this development branch as **HellStudentArt_v1_ImportIntoUnity.zip** in the ChatGPT conversation. It has the matching \`Assets/Resources/HellStudent/\` paths.
+The original phase-1 PNGs are provided separately as **HellStudentArt_v1_ImportIntoUnity.zip** with matching `Assets/Resources/HellStudent/` paths. The later Warden South cast PNG is included directly in this branch.
 
 1. Checkout this feature branch in your Unity project.
 2. Extract the ZIP's **Assets** directory into the Unity project root, merging directories.
@@ -57,7 +57,9 @@ The overlay sheets are specific to Student A's hand positions. Future character 
 - Observe slow blue projectiles, red melee warnings, attacks, death and reset with no errors.
 - **Attack preview**: Rusher holds its bat in a visible raised anticipation (existing 0.38s/ difficulty-dependent windup), swings it down at its current melee timing (0.18s), then lowers it. Shooter raises the megaphone and recoils during its 0.12s `ShotFlash`. Red warning and projectiles still come from existing combat scripts. The character hands themselves remain static until South attack art is imported.
 - **Optional art check**: place 1116×124 `StudentA_BatAttackSouth.png` or `StudentA_MegaphoneAttackSouth.png` in the same Resources directory; import and test attack. Remove files to verify auto fallback. Unity uses a single South attack, not eight attack directions.
-- 3: unarmed Prefect, eight-direction Light Walk and South finger-shot attack (see below). 4/5 and formal Easy/Normal/Hard keep legacy art.
+- 3: unarmed Prefect, eight-direction Light Walk and South attack.
+- 4: Warden, Light Walk, South casting animation and a floating two-state grimoire.
+- 5 and formal Easy/Normal/Hard keep legacy art.
 - Temporarily rename or remove \`StudentA.png\` then retry: old visuals automatically return.
 
 ## Validation
@@ -155,3 +157,64 @@ fallback. Missing StudentA art also retains the legacy renderer.
 Validation: source and diff checks only in the connected environment; no
 Unity Editor/compiler is installed. Actual import, compilation, fingertip
 alignment and TRAINING Play Mode acceptance remain pending locally.
+
+
+
+## Warden: floating grimoire and first South cast (Nov 4)
+
+Scope: TRAINING **key 4**, on the existing feature branch. Formal modes
+remain on legacy artwork. Movement uses Student A's eight-direction Light
+Walk, while every attack uses the supplied South cast without mirroring.
+
+`Assets/Resources/HellStudent/StudentA_BookAttackSouth.png` is now committed
+with the code. It packs all **nine original 124×124 GIF frames**, unchanged
+and in order (Idle + eight action frames), into a 1116×124 transparent atlas.
+Source: `A_clean_anime_pixel_custom-Create_an_8-frame_south-facing_south (1)(1).gif`.
+No regeneration, pose replacement or weapon overlay is applied to the body.
+The existing local `StudentA.png` body atlas is still required.
+
+The book uses two code-generated, point-filtered 48×48 transparent textures,
+`ClosedBook` and `OpenBook`: plum cover, gold trim and parchment pages. No
+book PNG import, direction atlas or skeletal rig is needed. Its quad remains
+camera-facing at screen-left, above the shoulder and clear of the face;
+travel direction does not rotate or move it to another side. A small vertical
+hover is purely cosmetic.
+
+- Idle / movement: ClosedBook, Light Walk or Idle body pose.
+- Volley generation: open immediately and begin South body frames 1–3 over
+  0.16s; hold cast frame 4 until the longest existing amber delay finishes.
+- Release / recovery: keep OpenBook through every delayed release and the
+  additional 0.28s body recovery (frames 5–8), then close and restore walking.
+- Existing close-range melee: use the same cast/open-book presentation during
+  the original warning and swing, with no change to melee timing or hitboxes.
+- Death / cancellation: existing combat cancellation clears the cosmetic cast
+  timer; death hides both book and body, and textures are destroyed on cleanup.
+
+Interface: `HellRangedEnemyCombat.WardenCastRemaining` counts down only for
+visuals, starts at `AmberMaxDelay + WardenCastRecovery` when the existing
+ranged volley spawns, and resets in Initialize/Cancel. No AI condition checks
+this timer. `HeldWeapon.Grimoire` selects this adapter in the training spawner.
+The book quad never uses the nine-column/eight-direction weapon atlas UVs.
+
+Missing or malformed South cast / Student A art leaves the entire legacy
+Warden renderer operational. The legacy hitboxes, HP UI, warning bars,
+melee arcs and projectile effects continue to be owned by their old components.
+
+### Warden acceptance
+
+1. Pull this branch; keep the existing `StudentA.png` installed. No new manual
+   attack-sheet import is needed because the new PNG is included in Git.
+2. TRAINING → **4**: move around the Warden and confirm eight-direction Light
+   Walk, one closed floating book, stable side placement and no face overlap.
+3. At ranged distance: South gather → spread-arm cast → recovery; book opens
+   at attack start and stays open until the last delayed amber bullet releases.
+4. Test repeated volleys, close-range melee, pause, damage, death and restart.
+   Bullet count, lane order, 0.2–0.6s delays, aimed center shot, speed, damage,
+   cooldown, navigation and difficulty must match the previous branch head.
+5. Remove/rename the South cast PNG, then also test invalid atlas dimensions:
+   legacy Warden must remain visible and fully functional without exceptions.
+6. Recheck training keys 1/2/3 and formal modes for unchanged behavior.
+
+Validation: GIF-to-atlas pixel equality, timer/frame mapping, source/diff
+checks. Unity Editor compilation and Play Mode acceptance remain pending;
+this environment has no Unity Editor or C# compiler.
