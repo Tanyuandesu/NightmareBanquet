@@ -174,7 +174,13 @@ Source archive contaminated frame 5 remains only in the package's
 `REVIEW_NOT_FOR_ASSETS` directory.
 
 **Local artifact SHA-256:**
-`8543f76484f0dfa11dc8288d965f1822ffe533976b65909596bebc178da2a53e`.
+`1038b87108a78f919287352ddba37c0a3d353ef8f88512482c1cd9c3f7f394f3`.
 No binary PNG committed to GitHub, as with earlier local Student B art packages.
 Keep PR #1 Draft until local Editor compilation, all-frame grip check,
 animation acceptance and existing combat behavior are tested.
+
+Updated art ZIP safety pass: Student B walk-offset estimates were constrained
+to +/-8 pixels and one-frame wrong-hand jumps were smoothed (22 offsets
+revised). The separate BatAttack hand offsets retain their original full
+swing amplitude, so the weapon can cross the body during the real strike.
+This is still an estimated visual alignment until Unity is inspected.
