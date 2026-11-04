@@ -686,11 +686,11 @@ namespace TaninSokuJigoku
                     Cell * .5f - overlaySourceGrip.y, 0f) * pxWorld;
                 Quaternion poseRotation = Quaternion.Euler(
                     0f, 0f, batAttackAngles[pose]);
-                Vector3 shift = targetLocal - poseRotation * sourceLocal;
+                Vector3 attackHandShift = targetLocal - poseRotation * sourceLocal;
                 bodyQuad.localRotation = Quaternion.identity;
                 weaponQuad.localRotation = poseRotation;
                 weaponQuad.localPosition =
-                    new Vector3(shift.x, .5f + shift.y, .012f);
+                    new Vector3(attackHandShift.x, .5f + attackHandShift.y, .012f);
                 return;
             }
             if (useFrameWeapon)
