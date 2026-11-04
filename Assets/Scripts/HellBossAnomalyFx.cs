@@ -54,7 +54,6 @@ namespace TaninSokuJigoku
         private HellEnemyHealth health;
         private HellStudentSpriteVisual student;
         private HellBossVisual legacy;
-        private Camera view;
         private Transform root, outline, ground;
         private MeshRenderer outlineRenderer, groundRenderer;
         private Material material;
@@ -65,12 +64,21 @@ namespace TaninSokuJigoku
         private readonly Pulse[] pulses = new Pulse[3];
         private Frame current;
         private bool ready, subscribed, dead;
-        private float clock;
+        private float clock, phaseCooldown, leakCooldown;
+        private int stage;
+        private Vector3 previousPosition;
+        private bool sampledPosition;
+        public int VisualStage => stage;
+        public int ActiveEchoCount
+        {
+            get { int count = 0; foreach (Echo echo in echoes)
+                if (echo != null && echo.Remaining > 0f) count++; return count; }
+        }
 
-        public void Initialize(HellBossBrain ai, HellEnemyHealth hp, Camera camera)
+        public void Initialize(HellBossBrain ai, HellEnemyHealth hp)
         {
             if (ready || !HellTrainingArena.IsActive) return;
-            boss = ai; health = hp; view = camera;
+            boss = ai; health = hp;
             student = GetComponent<HellStudentSpriteVisual>();
             legacy = GetComponent<HellBossVisual>();
             Shader shader = Resources.Load<Shader>("HellBossAnomaly");
@@ -186,13 +194,16 @@ namespace TaninSokuJigoku
             if (!health.Alive) { OnDied(); return; }
             if (HellGameFlow.BlocksGameplay || HellTunePanel.IsOpen) return;
             float dt = Time.deltaTime; clock += dt;
+            TickStageAndPhase(dt);
             hitRemaining = Mathf.Max(0f, hitRemaining - dt);
             if (ReadFrame(out current))
             {
                 outlineRenderer.enabled = true; Place(outline, current);
                 BodyBlock(outlineBlock, current,
-                    new Color(.31f + hitRemaining * 2f, .13f + hitRemaining,
-                        .45f + hitRemaining * 2f, .62f + Mathf.Sin(clock * Mathf.PI) * .035f), 0f);
+                    new Color(.31f + stage * .045f + hitRemaining * 2f,
+                        .13f + stage * .025f + hitRemaining,
+                        .45f + stage * .055f + hitRemaining * 2f,
+                        .62f + stage * .045f + Mathf.Sin(clock * Mathf.PI) * .035f), 0f);
                 outlineRenderer.SetPropertyBlock(outlineBlock);
             }
             else outlineRenderer.enabled = false;
@@ -201,13 +212,38 @@ namespace TaninSokuJigoku
             // Existing Boss diameter .414; broken ring diameter .476 = 1.15x.
             ground.localScale = Vector3.one * .238f;
             groundBlock.Clear(); groundBlock.SetFloat("_Mode", 2f);
-            groundBlock.SetFloat("_Gap", Mathf.Repeat(clock, 3.7f) < .10f ? .3f : -1f);
-            groundBlock.SetColor("_Tint", new Color(.28f, .10f, .40f, .44f));
+            groundBlock.SetFloat("_Gap", Mathf.Repeat(clock, stage >= 2 ? 1.15f : 3.7f)
+                < (stage >= 2 ? .20f : .10f) ? Mathf.Repeat(clock * .37f, 1f) : -1f);
+            groundBlock.SetColor("_Tint", new Color(.28f + stage * .035f, .10f,
+                .40f + stage * .035f, .44f + (stage >= 2 ? .07f * Mathf.Sin(clock * 17f) : 0f)));
             groundRenderer.SetPropertyBlock(groundBlock);
             TickAttacks(dt);
             TickPools(dt);
             TickShards(dt);
         }
+        private void TickStageAndPhase(float dt)
+        {
+            float ratio = health.MaxHp > 0f ? health.Hp / health.MaxHp : 1f;
+            int observed = ratio <= .10f ? 3 : ratio <= .34f ? 2 : ratio <= .67f ? 1 : 0;
+            stage = Mathf.Max(stage, observed); // regeneration never reduces stage
+            Vector3 delta = transform.position - previousPosition; delta.y = 0f;
+            previousPosition = transform.position;
+            phaseCooldown = Mathf.Max(0f, phaseCooldown - dt);
+            bool moving = sampledPosition && delta.sqrMagnitude > .000004f &&
+                          delta.sqrMagnitude < .16f; // ignore Warp / teleport movement
+            sampledPosition = true;
+            if (!moving || phaseCooldown > 0f) return;
+            float rate = stage == 0 ? .04f : stage == 1 ? .22f : .55f;
+            if (visualRandom.NextDouble() >= 1f - Mathf.Exp(-rate * dt)) return;
+            foreach (Echo echo in echoes)
+                if (echo.Remaining <= 0f)
+                {
+                    EchoAt(transform.position, .15f);
+                    phaseCooldown = .38f;
+                    return;
+                }
+        }
+
         private Vector3 Anchor(float x, float y)
         {
             // Source-canvas coordinates, kept separate from gameplay origins.
@@ -256,10 +292,16 @@ namespace TaninSokuJigoku
             cannonGlow = Mathf.MoveTowards(cannonGlow, charging || firing ? 1f : 0f, dt / .15f);
             float size = charging ? Mathf.Lerp(.075f, .026f, boss.AimProgress) : .037f;
             Core(finger, fingerRenderer, tip, size, size,
-                new Color(.85f,.74f,.96f,hasFrame ? cannonGlow * .78f : 0f));
+                new Color(.85f,.74f,.96f,Mathf.Max(cannonGlow * (stage >= 3 ? .88f : .78f), stage >= 3 ? .20f : 0f)));
             float flash = starRemaining / .10f;
             Core(starH, starHRenderer, tip, .15f, .018f, new Color(.96f,.88f,1f,flash));
             Core(starV, starVRenderer, tip, .018f, .13f, new Color(.96f,.88f,1f,flash));
+            leakCooldown -= dt;
+            if (stage >= 3 && leakCooldown <= 0f)
+            {
+                leakCooldown = .42f;
+                Burst(tip, 1, .07f);
+            }
             gatherTimer -= dt;
             if (charging && gatherTimer <= 0f && hasFrame)
             {
@@ -292,6 +334,8 @@ namespace TaninSokuJigoku
         private void OnDamaged(float amount, bool headshot)
         {
             if (!ready || dead || !health.Alive) return;
+            float ratio = health.MaxHp > 0f ? health.Hp / health.MaxHp : 1f;
+            stage = Mathf.Max(stage, ratio <= .10f ? 3 : ratio <= .34f ? 2 : ratio <= .67f ? 1 : 0);
             hitRemaining = .14f;
             ReadFrame(out current);
             Burst(current.Atlas != null ? current.Position : transform.position + Vector3.up * .5f, 5, .15f);
@@ -350,9 +394,28 @@ namespace TaninSokuJigoku
             }
             subscribed = false;
         }
+        private void OnEnable()
+        {
+            if (!ready || dead || subscribed || health == null || !health.Alive) return;
+            boss.Blinked += OnBlink; health.Damaged += OnDamaged; health.Died += OnDied;
+            subscribed = true; root.gameObject.SetActive(true);
+            sampledPosition = false;
+        }
         private void OnDisable()
         {
             Unsubscribe(); if (root != null) root.gameObject.SetActive(false);
+            foreach (Echo echo in echoes) if (echo != null)
+            { echo.Remaining = 0f; echo.Renderer.enabled = false; }
+            foreach (Pulse pulse in pulses) if (pulse != null)
+            { pulse.Remaining = 0f; pulse.Renderer.enabled = false; }
+            foreach (Shard shard in shards) if (shard != null)
+            { shard.Remaining = 0f; shard.Renderer.enabled = false; }
+            if (leftRenderer != null) leftRenderer.enabled = false;
+            if (rightRenderer != null) rightRenderer.enabled = false;
+            if (fingerRenderer != null) fingerRenderer.enabled = false;
+            if (starHRenderer != null) starHRenderer.enabled = false;
+            if (starVRenderer != null) starVRenderer.enabled = false;
+            cannonGlow = starRemaining = hitRemaining = 0f;
         }
         private void OnDestroy()
         {

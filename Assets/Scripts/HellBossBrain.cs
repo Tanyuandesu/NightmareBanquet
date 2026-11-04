@@ -145,7 +145,7 @@ namespace TaninSokuJigoku
                             "drawEnemy(boss) rectangles") renderer.enabled = false;
                 }
                 else Destroy(art);
-                gameObject.AddComponent<HellBossAnomalyFx>().Initialize(this, health, motor.View);
+                gameObject.AddComponent<HellBossAnomalyFx>().Initialize(this, health);
             }
             health.Damaged+=OnDamaged;
             health.Died+=OnDied;
@@ -800,8 +800,6 @@ namespace TaninSokuJigoku
             if(agent==null||!agent.enabled||!agent.isOnNavMesh||
                !agent.Warp(destination))return false;
 
-            Blinked?.Invoke(from, destination); // successful Warp only; visual notification
-
             // Decoy has REAL HP, movement, projectile/melee AI and counts for
             // victory, just as HTML spawnBossDecoy() adds an enemy to enemies[].
             createDecoy?.Invoke(from);
@@ -815,6 +813,7 @@ namespace TaninSokuJigoku
             cooldown=Mathf.Max(cooldown,.38f);
             previousPosition=destination; // no false stuck impulse next frame
             Debug.Log("HELL Boss: PHASE SHIFT - live decoy left behind");
+            Blinked?.Invoke(from, destination); // success only, after all original gameplay work
             return true;
         }
 
