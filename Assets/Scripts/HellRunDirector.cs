@@ -240,13 +240,7 @@ namespace TaninSokuJigoku
                     ? HellRunProfile.Normal : HellRunProfile.Easy);
             if (player != null)
                 player.ResetAt(school.PlayerSpawn, school.PlayerYaw);
-            if (health != null)
-            {
-                float openingHp = Profile.PlayerHp;
-                float maximum = difficulty == HellRunDifficulty.Normal ? 400f :
-                                difficulty == HellRunDifficulty.Hard ? 300f : openingHp;
-                health.ResetHealth(Mathf.Max(maximum, openingHp), openingHp);
-            }
+            if (health != null) health.ResetHealth(Profile.PlayerHp);
             if (dash != null)
             {
                 dash.Configure(Profile);

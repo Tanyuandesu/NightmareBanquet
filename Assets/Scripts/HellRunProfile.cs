@@ -35,7 +35,7 @@ namespace TaninSokuJigoku
 
         public static HellRunProfile Easy => new HellRunProfile
         {
-            Difficulty = HellRunDifficulty.Easy, PlayerHp=220, EnemyHp=1.28f,
+            Difficulty = HellRunDifficulty.Easy, PlayerHp=440, EnemyHp=1.28f,
             Speed=1.18f, Damage=1.35f, AttackCadence=1f,
             ProjectileScale=1f, RailSpeed=14f,
             PrefectWindup=.75f, RusherWindup=.38f, WardenWindup=.58f,
@@ -45,7 +45,7 @@ namespace TaninSokuJigoku
         };
         public static HellRunProfile Normal => new HellRunProfile
         {
-            Difficulty = HellRunDifficulty.Normal, PlayerHp=150, EnemyHp=1.45f,
+            Difficulty = HellRunDifficulty.Normal, PlayerHp=400, EnemyHp=1.45f,
             Speed=1.3f, Damage=1.65f, AttackCadence=.86f,
             ProjectileScale=1.28f, RailSpeed=16.5f,
             PrefectWindup=.55f, RusherWindup=.30f, WardenWindup=.46f,
@@ -55,7 +55,7 @@ namespace TaninSokuJigoku
         };
         public static HellRunProfile Hard => new HellRunProfile
         {
-            Difficulty = HellRunDifficulty.Hard, PlayerHp=150, EnemyHp=1.595f,
+            Difficulty = HellRunDifficulty.Hard, PlayerHp=300, EnemyHp=1.595f,
             Speed=1.43f, Damage=1.815f, AttackCadence=.70f,
             ProjectileScale=1.45f, RailSpeed=18.5f,
             PrefectWindup=.44f, RusherWindup=.24f, WardenWindup=.36f,

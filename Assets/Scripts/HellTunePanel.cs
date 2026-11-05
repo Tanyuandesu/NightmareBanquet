@@ -16,14 +16,14 @@ namespace TaninSokuJigoku
     {
         private static readonly string[] Names =
         {
-            "Easy HP", "Normal HP", "Hard HP", "Move speed",
+            "Easy max HP", "Normal max HP", "Hard max HP", "Move speed",
             "Mouse sensitivity", "Revolver damage",
             "Revolver spread start", "Revolver spread / unit",
             "Revolver maximum spread", "Shotgun pellet damage",
             "Shotgun capacity", "Easy enemies", "Normal enemies",
             "Hard enemies (fixed)", "Enemy speed multiplier",
             "Enemy damage multiplier", "Regeneration delay",
-            "Regeneration / HP / sec", "Map size", "Max active enemies (1-80)"
+            "Regeneration / HP / sec", "Map size", "Max active enemies (6-20)"
         };
 
         private static readonly float[] Steps =
@@ -140,7 +140,7 @@ namespace TaninSokuJigoku
                 case 15: draft.EnemyDamageMul=v;break;
                 case 16: draft.RegenDelay=v;break;
                 case 17: draft.RegenRate=v;break;
-                case 19: draft.MaxActiveEnemies=Mathf.RoundToInt(Mathf.Clamp(v,1f,80f));break;
+                case 19: draft.MaxActiveEnemies=Mathf.RoundToInt(Mathf.Clamp(v,6f,20f));break;
                 case 18: draft.MapSize=Mathf.RoundToInt(v);break;
             }
         }

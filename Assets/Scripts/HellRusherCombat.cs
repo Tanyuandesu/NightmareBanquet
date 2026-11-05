@@ -132,7 +132,7 @@ namespace TaninSokuJigoku
                 blocked = roll.NextDouble() < .40;
                 if (blocked) visualTime = .18f;
             }
-            return blocked ? (shotgun ? .50f : .85f) : 1f;
+            return blocked ? (shotgun ? .40f : .70f) : 1f;
         }
     }
 }
