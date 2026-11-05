@@ -417,7 +417,7 @@ namespace TaninSokuJigoku
         {
             return boss != null && (boss.IsAiming || boss.IsFiringCannon ||
                        boss.IsMeleeWarning || boss.IsSwinging) ||
-                   rusher != null && (rusher.WindingUp || rusher.Swinging) ||
+                   rusher != null && (rusher.WindingUp || rusher.VisualSwing) ||
                    ranged != null && (ranged.IsAiming || ranged.IsMeleeWarning ||
                                        ranged.IsSwinging);
         }
@@ -542,7 +542,7 @@ namespace TaninSokuJigoku
             if (rusher != null)
             {
                 bool winding = rusher.WindingUp;
-                bool swinging = rusher.Swinging;
+                bool swinging = rusher.VisualSwing;
                 if (previousSwing && !swinging)
                     recoveryUntil = Time.time + .16f;
                 previousSwing = swinging;

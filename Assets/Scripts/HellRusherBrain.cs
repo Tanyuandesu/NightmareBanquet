@@ -28,6 +28,21 @@ namespace TaninSokuJigoku
         private HellWeaponController playerWeapon;
         private bool bold;
         private bool firstHit;
+        private static readonly System.Collections.Generic.List<HellRusherBrain> activeRushers =
+            new System.Collections.Generic.List<HellRusherBrain>();
+
+        private void OnEnable() => activeRushers.Add(this);
+        private void OnDisable() => activeRushers.Remove(this);
+
+        internal static bool Pressuring(Transform target, Vector3 ally)
+        {
+            foreach (var unit in activeRushers)
+                if (unit.Alive && !unit.Fleeing && unit.player == target &&
+                    unit.perception.PlayerVisible && unit.perception.DistanceToPlayer < 3f &&
+                    (unit.transform.position - ally).sqrMagnitude < 144f)
+                    return true;
+            return false;
+        }
         private int side;
         private float strafeRemaining;
         private HellRunProfile profile = HellRunProfile.Easy;

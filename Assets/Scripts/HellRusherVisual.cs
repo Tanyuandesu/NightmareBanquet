@@ -207,7 +207,7 @@ namespace TaninSokuJigoku
                     pivot.rotation = Quaternion.LookRotation(direction, Vector3.up);
             }
 
-            int pose = combat != null && combat.Swinging ? 9 :
+            int pose = combat != null && combat.VisualSwing ? 9 :
                 combat != null && combat.WindingUp
                     ? Mathf.Clamp(Mathf.CeilToInt(combat.WarningProgress * 8f), 1, 8)
                     : 0;
@@ -249,7 +249,7 @@ namespace TaninSokuJigoku
             if (Event.current.type != EventType.Repaint || view == null ||
                 health == null || !health.Alive || sprite == null) return;
             bool attack = combat != null && combat.WindingUp;
-            bool swing = combat != null && combat.Swinging;
+            bool swing = combat != null && combat.VisualSwing;
             bool hurt = health.Hp < health.MaxHp;
             if (!attack && !hurt && !swing) return;
 

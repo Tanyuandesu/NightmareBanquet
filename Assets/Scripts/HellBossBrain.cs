@@ -56,6 +56,7 @@ namespace TaninSokuJigoku
         private Tactic lastTactic = Tactic.None;
         private Tactic priorTactic = Tactic.None;
         private int decisions;
+        private readonly int[] lastUse = new int[(int)Tactic.Melee + 1];
         private bool playerWasDashing;
         // Normal's final encounter must seek the player until first visual
         // contact, otherwise a distant procedurally placed Boss just wanders.
@@ -150,6 +151,7 @@ namespace TaninSokuJigoku
             extraFanBulletOnRight=false;
             lastTactic=priorTactic=Tactic.None;
             decisions=0;
+            Array.Clear(lastUse, 0, lastUse.Length);
             recentDashWindow=0f;
             playerWasDashing=false;
             seekingFirstContact=false;
@@ -431,7 +433,7 @@ namespace TaninSokuJigoku
                 AimCannon();
                 return;
             }
-            if(!retreat&&distance<1.25f)
+            if(!retreat&&distance<1.25f && lastTactic!=Tactic.Melee)
             {
                 StartMelee();
                 Remember(Tactic.Melee);
@@ -494,6 +496,16 @@ namespace TaninSokuJigoku
 
             // Low, seeded tie-break variation, no new hit probability or
             // omniscient aim through school walls.
+            if (HellRusherBrain.Pressuring(player, transform.position))
+            {
+                purple += laneRoom * 1.3f;
+                amber += closing;
+                rail += standStill;
+            }
+            purple += VarietyBonus(Tactic.PurpleWings);
+            amber += VarietyBonus(Tactic.AmberDelay);
+            blue += VarietyBonus(Tactic.BlueLead);
+            rail += VarietyBonus(Tactic.RailLock);
             purple+=Next()*.18f;
             amber+=Next()*.18f;
             blue+=Next()*.18f;
@@ -540,11 +552,17 @@ namespace TaninSokuJigoku
             }
         }
 
+        private float VarietyBonus(Tactic tactic)
+        {
+            return Mathf.Min(2.8f, (decisions - lastUse[(int)tactic]) * .35f);
+        }
+
         private void Remember(Tactic tactic)
         {
             priorTactic=lastTactic;
             lastTactic=tactic;
             decisions++;
+            lastUse[(int)tactic] = decisions;
         }
 
         private Vector3 TowardPlayer()

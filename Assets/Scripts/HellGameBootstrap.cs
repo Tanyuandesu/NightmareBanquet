@@ -155,7 +155,7 @@ namespace TaninSokuJigoku
             run.StartRun(mode);
             // A formal run begins a new exploration record from spawn even
             // when the debug playground used this exact generated map.
-            if (miniMap != null) miniMap.ResetForRun(school);
+            if (miniMap != null) miniMap.ResetForRun(school, true);
         }
 
         /// <summary>F3 APPLY / SAME or APPLY / NEW.
@@ -293,7 +293,7 @@ namespace TaninSokuJigoku
             if (rushers != null) rushers.ResetForRun(school, navigation);
             if (enemyProjectiles != null) enemyProjectiles.ResetForRun(school);
             if (rangedTrial != null) rangedTrial.ResetForRun(school, navigation);
-            if (miniMap != null) miniMap.ResetForRun(school);
+            if (miniMap != null) miniMap.ResetForRun(school, wasFormalRun && !trainingMap);
             if (run != null)
             {
                 // Critical: director's previous map/NavMesh was released above.

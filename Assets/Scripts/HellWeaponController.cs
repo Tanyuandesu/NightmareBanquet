@@ -31,6 +31,7 @@ namespace TaninSokuJigoku
         private float closeHealRadius = HellCloseRangeLifesteal.EasyRadius;
         private HellMapGenerator map;
         private HellShotRandom random;
+        private int shotSequence;
         private float lastRevolver = -1000f;
         private float lastSwitch = -1000f;
         public bool RecentRusherOpening => Time.time - lastSwitch < .45f ||
@@ -220,6 +221,7 @@ namespace TaninSokuJigoku
 
         private void FireRevolver(bool manual)
         {
+            shotSequence++;
             HellCombatAudio.Play(HellSfx.Revolver);
             motor.ApplyRevolverKick();
             Transform view = motor.View.transform;
@@ -247,6 +249,7 @@ namespace TaninSokuJigoku
 
         private void FireShotgun(bool manual)
         {
+            shotSequence++;
             HellCombatAudio.Play(HellSfx.Shotgun);
             motor.ApplyShotgunKick(); // HTML +.045 rad BEFORE tracing.
             Transform view = motor.View.transform;
@@ -314,7 +317,7 @@ namespace TaninSokuJigoku
             }
 
             if (enemy != null && enemy.TryGetComponent<HellRusherCombat>(out var rusher))
-                applied *= rusher.IncomingShotMultiplier(shotgun);
+                applied *= rusher.IncomingShotMultiplier(shotgun, shotSequence);
 
             if (!hitbox.ApplyShot(applied, hit.point, out float damage)) return;
 

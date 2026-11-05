@@ -17,10 +17,19 @@ namespace TaninSokuJigoku
         private Transform player;
         private System.Random random;
         private System.Random guardRoll;
-        private bool guardedAttack;
-        public float IncomingShotMultiplier(bool shotgun)
+        private int lastShot;
+        private bool deflected;
+        private float parrySwing;
+        public bool VisualSwing => Swinging || parrySwing > 0f;
+        public float IncomingShotMultiplier(bool shotgun, int shot)
         {
-            if (!guardedAttack || !(WindingUp || Swinging)) return 1f;
+            if (shot != lastShot)
+            {
+                lastShot = shot;
+                deflected = guardRoll.NextDouble() < .40;
+                if (deflected) parrySwing = .18f;
+            }
+            if (!deflected) return 1f;
             return shotgun ? .50f : .85f;
         }
 
@@ -45,7 +54,7 @@ namespace TaninSokuJigoku
             WindingUp ? 1f - remaining / Windup : 0f;
         public bool Swinging => swing > 0f;
         // Visual read-only access to HTML e.swing / e.swingMax (.18s).
-        public float SwingOpacity => Mathf.Clamp01(swing / .18f);
+        public float SwingOpacity => Mathf.Clamp01(Mathf.Max(swing, parrySwing) / .18f);
 
         public void Initialize(HellEnemyPerception senses, HellEnemyMovement mover,
                                HellPlayerHealth targetHp, Transform target, int seed)
@@ -56,7 +65,7 @@ namespace TaninSokuJigoku
             player = target;
             random = new System.Random(seed);
             guardRoll = new System.Random(seed ^ 0x461A3);
-            guardedAttack = false;
+            lastShot = -1;
             cooldown = (.4f + (float)random.NextDouble() * 1.2f) *
                 HellEnemyTuning.EasyAttackCadence;
             remaining = swing = 0;
@@ -66,6 +75,7 @@ namespace TaninSokuJigoku
         public void Tick(float dt, float distance)
         {
             cooldown -= dt;
+            parrySwing = Mathf.Max(0f, parrySwing - dt);
             swing = Mathf.Max(0, swing - dt);
             if (remaining > 0)
             {
@@ -88,12 +98,12 @@ namespace TaninSokuJigoku
 
         public void Cancel()
         {
+            parrySwing = 0f;
             remaining = swing = 0;
         }
 
         private void StartMelee()
         {
-            guardedAttack = guardRoll.NextDouble() < .40;
             remaining = Windup;
             HellCombatAudio.Play(HellSfx.Melee);
             lockedPlayerPosition = player.position;

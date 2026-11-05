@@ -227,6 +227,15 @@ namespace TaninSokuJigoku
                                                canHoldAndFire, distance > 3f))
                 return;
 
+            // Cover a nearby Rusher from the current firing lane.
+            if (canHoldAndFire && distance >= PreferredNear &&
+                (kind == HellEnemyKind.Prefect || kind == HellEnemyKind.Warden) &&
+                HellRusherBrain.Pressuring(player, transform.position))
+            {
+                movement.Stop();
+                return;
+            }
+
             if (strafe > 0 && distance > 1.1f)
             {
                 strafe -= dt;
