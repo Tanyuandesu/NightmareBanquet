@@ -37,6 +37,8 @@ namespace TaninSokuJigoku
         private System.Random rng;
         private bool firstHit;
         private int side;
+        private float cornerPatience;
+        private float cornerHold;
         private float strafe;
         // One independent seeded roll per enemy. Do not consume combat, movement
         // or cowardice random streams: old seeds must retain old attack timings.
@@ -89,6 +91,7 @@ namespace TaninSokuJigoku
             strafe = 0;
             firstHit = false;
             ConfigurePersonalRange(seed);
+            cornerPatience = .45f + (float)new System.Random(seed ^ 0x26AAC).NextDouble() * .8f;
 
             health = GetComponent<HellEnemyHealth>();
             health.Initialize(HellEnemyArchetypes.Hp(kind));
@@ -181,6 +184,12 @@ namespace TaninSokuJigoku
             float dt = Time.deltaTime;
             perception.Observe();
             float distance = perception.DistanceToPlayer;
+            if (kind == HellEnemyKind.Prefect)
+            {
+                if (perception.PlayerVisible)
+                    cornerHold = distance > 3.5f && distance < 16.5f ? cornerPatience : 0f;
+                else cornerHold = Mathf.Max(0f, cornerHold - dt);
+            }
             bool charging = combat.BlocksMovement;
             bool wasAttacking = combat.ShotFlash > 0f || combat.IsSwinging;
             combat.Tick(dt, distance);
@@ -240,6 +249,11 @@ namespace TaninSokuJigoku
                     break;
 
                 case HellEnemyKind.Prefect:
+                    if (!visible && cornerHold > 0f)
+                    {
+                        movement.Stop();
+                        break;
+                    }
                     // Stay inside existing valid rail-lock distance (3..17).
                     if (visible && distance < PreferredNear)
                         Retreat(speed, .8f);

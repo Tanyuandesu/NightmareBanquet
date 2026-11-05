@@ -32,6 +32,9 @@ namespace TaninSokuJigoku
         private HellMapGenerator map;
         private HellShotRandom random;
         private float lastRevolver = -1000f;
+        private float lastSwitch = -1000f;
+        public bool RecentRusherOpening => Time.time - lastSwitch < .45f ||
+                                           Time.time - lastShotgun < .55f;
         private float lastShotgun = -1000f;
         private bool suppressedUntilRelease;
         private bool lockedLastFrame;
@@ -83,7 +86,7 @@ namespace TaninSokuJigoku
         {
             map = world;
             random = new HellShotRandom(world.Seed);
-            lastRevolver = lastShotgun = -1000f;
+            lastSwitch = lastRevolver = lastShotgun = -1000f;
             capacity = HellTuning.Current.ShotgunCapacity;
             shells = capacity;
             shellRecharge = 0f;
@@ -107,6 +110,7 @@ namespace TaninSokuJigoku
         {
             if (!active || SelectedWeapon == weapon) return;
             SelectedWeapon = weapon;
+            lastSwitch = Time.time;
             WeaponChanged?.Invoke(weapon);
         }
 
@@ -308,6 +312,9 @@ namespace TaninSokuJigoku
                 displacement.y = 0f;
                 applied *= HellShotgunBallistics.Falloff(displacement.magnitude);
             }
+
+            if (enemy != null && enemy.TryGetComponent<HellRusherCombat>(out var rusher))
+                applied *= rusher.IncomingShotMultiplier(shotgun);
 
             if (!hitbox.ApplyShot(applied, hit.point, out float damage)) return;
 

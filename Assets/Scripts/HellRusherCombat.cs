@@ -16,6 +16,14 @@ namespace TaninSokuJigoku
         private HellPlayerHealth playerHp;
         private Transform player;
         private System.Random random;
+        private System.Random guardRoll;
+        private bool guardedAttack;
+        public float IncomingShotMultiplier(bool shotgun)
+        {
+            if (!guardedAttack || !(WindingUp || Swinging)) return 1f;
+            return shotgun ? .50f : .85f;
+        }
+
         private float cooldown;
         private float remaining;
         private Vector3 lockedPlayerPosition;
@@ -47,6 +55,8 @@ namespace TaninSokuJigoku
             playerHp = targetHp;
             player = target;
             random = new System.Random(seed);
+            guardRoll = new System.Random(seed ^ 0x461A3);
+            guardedAttack = false;
             cooldown = (.4f + (float)random.NextDouble() * 1.2f) *
                 HellEnemyTuning.EasyAttackCadence;
             remaining = swing = 0;
@@ -83,6 +93,7 @@ namespace TaninSokuJigoku
 
         private void StartMelee()
         {
+            guardedAttack = guardRoll.NextDouble() < .40;
             remaining = Windup;
             HellCombatAudio.Play(HellSfx.Melee);
             lockedPlayerPosition = player.position;

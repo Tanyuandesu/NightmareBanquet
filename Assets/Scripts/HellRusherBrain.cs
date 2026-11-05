@@ -25,6 +25,8 @@ namespace TaninSokuJigoku
         private HellPlayerHealth playerHealth;
         private Transform player;
         private System.Random random;
+        private HellWeaponController playerWeapon;
+        private bool bold;
         private bool firstHit;
         private int side;
         private float strafeRemaining;
@@ -54,6 +56,8 @@ namespace TaninSokuJigoku
                                HellPlayerMotor motor, HellPlayerHealth hp, int seed)
         {
             player = motor.transform;
+            playerWeapon = motor.GetComponent<HellWeaponController>();
+            bold = new System.Random(seed ^ 0x751CC).NextDouble() < .5;
             playerHealth = hp;
             random = new System.Random(seed);
             side = random.Next(2) == 0 ? -1 : 1;
@@ -174,6 +178,13 @@ namespace TaninSokuJigoku
                 if (movement.TryLocalCrowdResponse(player.position, speed,
                                                   false, distance > 3f))
                     return;
+                // A bold pursuer can trade its usual sidestep for a short approach.
+                if (bold && playerWeapon != null && playerWeapon.RecentRusherOpening &&
+                    perception.PlayerVisible && distance > 1.1f && distance < 4f)
+                {
+                    movement.Pursue(player.position, speed * HellEnemyTuning.RusherVisibleBurstMultiplier);
+                    return;
+                }
                 if (strafeRemaining > 0 && distance > 1.1f)
                 {
                     strafeRemaining -= dt;
