@@ -101,6 +101,8 @@ namespace TaninSokuJigoku
                           run.Spawned==0 ||
                           run.LastSpawnDistance + .01f >= HellRunDirector.SafeSpawnDistance,
                           failures,ref checks);
+                    Check("Peak population respects configured cap",run.PeakAlive<=HellRunDirector.EnemyLimit,
+                          failures,ref checks);
                     Check("Existing enemy count is plausible",
                           run.AliveCount<=run.Spawned+run.DecoysCreated,
                           failures,ref checks);
@@ -212,7 +214,7 @@ namespace TaninSokuJigoku
                        .Append(" blinkDistance=").Append(boss.LastBlinkDistance.ToString("F2"))
                        .Append(" cannonUnlocked=").Append(boss.CannonUnlocked)
                        .Append(" cannonCharging=").Append(boss.IsChargingCannon)
-                       .Append(" cannonFiring=").Append(boss.IsFiringCannon);
+                       .Append(" cannonFiring=").Append(boss.IsFiringCannon).Append(boss.AttackReport());
                 }
             }
             HellTrainingArena arena = GetComponent<HellTrainingArena>();
@@ -240,6 +242,8 @@ namespace TaninSokuJigoku
                    .Append(" decoys=").Append(run.DecoysCreated)
                    .Append(" spawnRetries=").Append(run.SpawnRetries)
                    .Append(" spawnRelocated=").Append(run.SpawnRelocations)
+                   .Append(" peak/cap=").Append(run.PeakAlive).Append('/').Append(HellRunDirector.EnemyLimit)
+                   .Append(" lastSubDist=").Append(run.LastSubstituteDistance.ToString("F1"))
                    .Append(" lastSpawnDist=").Append(run.LastSpawnDistance.ToString("F1"))
                    .Append(" finished=").Append(run.IsFinished);
             log.Append(" | combatRangeRandom=").Append(HellRangedEnemyBrain.EnableRandomCombatRange);

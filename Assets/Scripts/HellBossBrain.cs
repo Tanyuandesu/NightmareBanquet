@@ -54,7 +54,7 @@ namespace TaninSokuJigoku
         private float retreatPressureTime, retreatPressureDistance;
         public string LastBlinkTrigger { get; private set; } = "None";
         private float blinkCooldown, blinkFlash, burstCooldown;
-        private float cannonCooldown, cannonAimDistance, cannonFiringRemaining;
+        private float cannonCooldown, cannonAimDistance;
         private bool cannonUnlocked, chargingCannon;
         private Vector3 cannonDirection;
         private float cooldown, aimRemaining, aimMaximum, meleeRemaining, meleeMaximum;
@@ -68,6 +68,32 @@ namespace TaninSokuJigoku
         private Tactic lastTactic = Tactic.None;
         private Tactic priorTactic = Tactic.None;
         private int decisions;
+        private readonly HellEnemyProjectileField.AttackSample[] samples =
+            new HellEnemyProjectileField.AttackSample[(int)Tactic.Melee + 1];
+        private HellEnemyProjectileField.AttackSample recentRelease;
+        private float releaseTime;
+        private void Released(Tactic tactic)
+        {
+            recentRelease = samples[(int)tactic];
+            recentRelease.Releases++;
+            recentRelease.DistanceSum += perception.DistanceToPlayer;
+            releaseTime = Time.time;
+        }
+
+        public string AttackReport()
+        {
+            var result = new System.Text.StringBuilder(" casts/avgDist/hits/dash1s");
+            for (int i = 1; i < samples.Length; i++)
+            {
+                var s = samples[i];
+                if (s == null || s.Releases == 0) continue;
+                result.Append(' ').Append((Tactic)i).Append('=').Append(s.Releases)
+                    .Append('/').Append((s.DistanceSum/s.Releases).ToString("F1"))
+                    .Append('/').Append(s.Hits).Append('/').Append(s.NearbyDashes);
+            }
+            return result.ToString();
+        }
+
         private readonly int[] lastUse = new int[(int)Tactic.Melee + 1];
         private bool playerWasDashing;
         // Normal's final encounter must seek the player until first visual
@@ -120,7 +146,7 @@ namespace TaninSokuJigoku
         public float FingerVisualRemaining { get; private set; }
         public bool IsAiming => aimRemaining>0f;
         public bool IsChargingCannon => chargingCannon && aimRemaining>0f;
-        public bool IsFiringCannon => cannonFiringRemaining>0f;
+        public bool IsFiringCannon => projectiles != null && projectiles.HasActiveBeam(transform);
         public bool CannonUnlocked => cannonUnlocked;
         public Vector3 CannonAimDirection => cannonDirection;
         public float CannonAimDistance => cannonAimDistance;
@@ -160,7 +186,6 @@ namespace TaninSokuJigoku
             LastBlinkDistance=PeakRetreatStuckSeconds=0f;
             LastBlinkResult="Not requested";
             cannonCooldown=0f;
-            cannonFiringRemaining=0f;
             PurpleVisualRemaining=FingerVisualRemaining=0f;
             cannonAimDistance=0f;
             cannonUnlocked=chargingCannon=false;
@@ -168,6 +193,8 @@ namespace TaninSokuJigoku
             extraFanBulletOnRight=false;
             lastTactic=priorTactic=Tactic.None;
             decisions=0;
+            for (int i=1;i<samples.Length;i++) samples[i]=new HellEnemyProjectileField.AttackSample();
+            recentRelease=null;
             Array.Clear(lastUse, 0, lastUse.Length);
             recentDashWindow=0f;
             playerWasDashing=false;
@@ -248,7 +275,7 @@ namespace TaninSokuJigoku
             float kick=.13f*(1f-d/24f);
             // The owner stays anchored while its 1.8-second column fires.
             // Knockback would detach the beam's fixed pivot from the Boss.
-            if(kick>0 && cannonFiringRemaining<=0f)
+            if(kick>0 && !IsFiringCannon)
                 movement.Lunge(transform.position+
                     (transform.position-player.position),kick);
 
@@ -280,6 +307,7 @@ namespace TaninSokuJigoku
 
         private void OnDied()
         {
+            Debug.Log("HELL Boss at death:" + AttackReport(), this);
             Cancel();movement.Disable();
             if(visual!=null)visual.DisableHitboxes();
             Destroy(gameObject,.62f);
@@ -291,7 +319,6 @@ namespace TaninSokuJigoku
             aimRemaining=meleeRemaining=swingTime=shotFlash=0f;
             PurpleVisualRemaining=FingerVisualRemaining=0f;
             chargingCannon=false;
-            cannonFiringRemaining=0f;
             retreatTime=0f;
             // The beam belongs to this Boss. Mark it for cleanup without
             // mutating the beam list during a damage/death callback.
@@ -330,7 +357,12 @@ namespace TaninSokuJigoku
             // Respond to a dash that was visibly used, not future input.
             // Do not cancel a player's active guard or cheat a hit.
             bool dashing=playerDash!=null&&playerDash.IsDashing;
-            if(dashing&&!playerWasDashing)recentDashWindow=1.7f;
+            if(dashing&&!playerWasDashing)
+            {
+                recentDashWindow=1.7f;
+                if (recentRelease != null && Time.time-releaseTime <= 1f && perception.PlayerVisible)
+                    recentRelease.NearbyDashes++;
+            }
             playerWasDashing=dashing;
             recentDashWindow=Mathf.Max(0f,recentDashWindow-dt);
             cooldown-=dt;
@@ -341,7 +373,6 @@ namespace TaninSokuJigoku
             blinkCooldown=Mathf.Max(0f,blinkCooldown-dt);
             burstCooldown=Mathf.Max(0f,burstCooldown-dt);
             cannonCooldown=Mathf.Max(0f,cannonCooldown-dt);
-            cannonFiringRemaining=Mathf.Max(0f,cannonFiringRemaining-dt);
             parrySwing=Mathf.Max(0f,parrySwing-dt);
             swingTime=Mathf.Max(0f,swingTime-dt);
             strafeTime=Mathf.Max(0f,strafeTime-dt);
@@ -351,7 +382,7 @@ namespace TaninSokuJigoku
             // Keep the cannon attached to a stationary Boss through its
             // full 1.8-second firing window. The rotating beam, not the
             // Boss's feet or an instant teleport, chases the player.
-            if(cannonFiringRemaining>0f)
+            if(IsFiringCannon)
             {
                 movement.Stop();
                 return;
@@ -568,6 +599,7 @@ namespace TaninSokuJigoku
             switch(selection)
             {
                 case Tactic.PurpleWings:
+                    Released(Tactic.PurpleWings);
                     if(retreat)
                     {
                         Fan(7,.82f,2.3f,Damage(.28f));
@@ -639,7 +671,7 @@ namespace TaninSokuJigoku
             Vector3 d=player.position-transform.position;d.y=0;
             return d.sqrMagnitude>.0001f?d.normalized:transform.forward;
         }
-        private bool CommittedAttack => aimRemaining>0f || meleeRemaining>0f || cannonFiringRemaining>0f;
+        private bool CommittedAttack => aimRemaining>0f || meleeRemaining>0f || IsFiringCannon;
 
         private void ObservePlayerHabits(float dt)
         {
@@ -832,13 +864,14 @@ namespace TaninSokuJigoku
                 projectiles.FireBossArc(transform.position,dir,
                     speed*randomSpeed*ProjectileFactor,damage,
                     curveAngle,curveDuration,aimedInner,
-                    HellEnemyProjectileField.BossInnerArcHoldSeconds,holdAt);
+                    HellEnemyProjectileField.BossInnerArcHoldSeconds,holdAt, samples[(int)Tactic.PurpleWings]);
             }
             shotFlash=.12f;
         }
 
         private void OrdinaryShot(bool warden)
         {
+            Released(warden ? Tactic.AmberDelay : Tactic.BlueLead);
             Vector3 forward=TowardPlayer();
             if(warden)
             {
@@ -863,7 +896,7 @@ namespace TaninSokuJigoku
                          ((i+(decisions%2==0?0:2))%3)/2f;
                     projectiles.FireDelayedAmber(transform.position,direction,
                          (i==1?2.20f:2.05f)*ProjectileFactor,
-                         Damage(i==1?.28f:.24f),delay,forward,i,3);
+                         Damage(i==1?.28f:.24f),delay,forward,i,3, recentRelease);
                 }
                 shotFlash=.12f;
                 cooldown=(1.35f+Next()*.25f)*Cadence*
@@ -882,7 +915,7 @@ namespace TaninSokuJigoku
                 direction=Quaternion.AngleAxis(spread*Mathf.Rad2Deg,Vector3.up)*direction;
                 // This mode already calculates scaled projectile speed.
                 projectiles.Fire(transform.position,direction,speed,Damage(.34f),
-                                 HellEnemyProjectileField.HellShotKind.Orb);
+                                 HellEnemyProjectileField.HellShotKind.Orb, sample: recentRelease);
                 shotFlash=.12f;
                 cooldown=(1.05f+Next()*.28f)*Cadence*
                          HellEnemyArchetypes.BlueOrbCooldownMultiplier;
@@ -918,9 +951,9 @@ namespace TaninSokuJigoku
             // 1.8s sustained beam sweeps toward the current player position
             // at most 10.8 degrees/s, damage every .26s while overlapping.
             // Both difficulty and Dash guard affect survival.
-            projectiles.FireBossBeam(transform,cannonDirection,Damage(.18f));
-            cannonFiringRemaining=HellEnemyProjectileField.BossBeamDuration;
-            FingerVisualRemaining=cannonFiringRemaining+VisualRecoverySeconds;
+            if (!projectiles.FireBossBeam(transform,cannonDirection,Damage(.18f),samples[(int)Tactic.MagicCannon])) return;
+            Released(Tactic.MagicCannon);
+            FingerVisualRemaining=HellEnemyProjectileField.BossBeamDuration+VisualRecoverySeconds;
             movement.Stop();
             shotFlash=.28f;
         }
@@ -937,13 +970,14 @@ namespace TaninSokuJigoku
         }
         private void Rail()
         {
+            Released(Tactic.RailLock);
             FingerVisualRemaining=VisualRecoverySeconds;
             // HTML bossRail uses 1.08x Prefect rail speed and .78 base damage.
             // Unlike fan/orb velocity, the v7.4 rail uses the absolute
             // profile rail speed and must NOT be multiplied by projectileScale.
             projectiles.Fire(transform.position,aimDirection,
                 profile.RailSpeed*1.08f,Damage(.78f),
-                HellEnemyProjectileField.HellShotKind.BossRail);
+                HellEnemyProjectileField.HellShotKind.BossRail, sample: recentRelease);
             shotFlash=.16f;
         }
 
@@ -960,12 +994,16 @@ namespace TaninSokuJigoku
         {
             if(playerHealth.IsDead)return;
             movement.Lunge(lockedTarget,.28f);
+            Released(Tactic.Melee);
             swingTime=.23f;
             HellCombatAudio.Play(HellSfx.Slash);
             Vector3 delta=player.position-transform.position;delta.y=0;
             if(delta.magnitude<=1.35f&&
                perception.HasLineOfSight(transform.position,player.position))
+            {
+                recentRelease.Hits++;
                 playerHealth.TakeDamage(Damage(1.15f));
+            }
         }
 
         private void BeginRetreat()
@@ -995,6 +1033,10 @@ namespace TaninSokuJigoku
         /// then reconstructs ordered waypoints rather than teleporting away.
         /// Exactly the objective from HTML bossRetreatRoute().
         /// </summary>
+        private int[] prev, depths, queue;
+        private bool[] visited;
+        private static readonly int[] dx = {1,-1,0,0}, dy = {0,0,1,-1};
+
         private void RebuildRetreatRoute()
         {
             retreatPath.Clear();waypoint=0;
@@ -1002,15 +1044,19 @@ namespace TaninSokuJigoku
             int x=Mathf.Clamp(Mathf.FloorToInt(transform.position.x),1,size-2);
             int y=Mathf.Clamp(Mathf.FloorToInt(-transform.position.z),1,size-2);
             int start=y*size+x;
-            var prev=new int[total];
-            var depths=new int[total];
-            var visited=new bool[total];
-            var queue=new int[total];
+            if (prev == null || prev.Length != total)
+            {
+                prev = new int[total];
+                depths = new int[total];
+                visited = new bool[total];
+                queue = new int[total];
+            }
+            else Array.Clear(visited, 0, total);
+            depths[start] = 0;
             for(int i=0;i<total;i++)prev[i]=-1;
             int front=0,back=0;
             queue[back++]=start;visited[start]=true;
             int best=start;float bestScore=-1e9f;
-            int[] dx={1,-1,0,0},dy={0,0,1,-1};
             while(front<back)
             {
                 int index=queue[front++];
@@ -1099,7 +1145,7 @@ namespace TaninSokuJigoku
                 (movement.BeginBurst(player.position, false, true) ||
                  movement.BeginBurst(player.position, true, true))) return;
             retreatRepath-=dt;
-            if(retreatRepath<=0f||waypoint>=retreatPath.Count||distance<4.2f)
+            if(retreatRepath<=0f)
             {
                 RebuildRetreatRoute();
                 retreatRepath=distance<4.2f?.55f:1.15f;

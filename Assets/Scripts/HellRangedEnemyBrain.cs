@@ -39,6 +39,17 @@ namespace TaninSokuJigoku
         private int side;
         private float nextCoverScan;
         private HellEnemyMovement coverAlly;
+        private float coverClaimUntil;
+
+        private bool AlreadyCovered(HellEnemyMovement candidate)
+        {
+            foreach (var mover in HellEnemyMovement.ActiveMovers)
+                if (mover != movement && mover != null && mover.Ready &&
+                    mover.TryGetComponent<HellRangedEnemyBrain>(out var other) &&
+                    other.coverAlly == candidate && other.Alive && !other.Fleeing &&
+                    other.coverClaimUntil > Time.time) return true;
+            return false;
+        }
         private float cornerPatience;
         private float cornerHold;
         private float strafe;
@@ -313,7 +324,7 @@ namespace TaninSokuJigoku
             {
                 nextCoverScan = Time.time + .15f;
                 coverAlly = null;
-                float nearest = float.PositiveInfinity;
+                float nearest = 10f * 10f;
                 foreach (var ally in HellEnemyMovement.ActiveMovers)
                 {
                     if (ally == null || ally == movement || !ally.Ready ||
@@ -330,7 +341,8 @@ namespace TaninSokuJigoku
                     else
                         needsCover = ally.TryGetComponent<HellBossBrain>(out var boss) &&
                                      boss.Alive && boss.Retreating;
-                    if (!needsCover) continue;
+                    if (!needsCover || AlreadyCovered(ally)) continue;
+                    coverClaimUntil = Time.time + .3f;
                     nearest = separation;
                     coverAlly = ally;
                 }

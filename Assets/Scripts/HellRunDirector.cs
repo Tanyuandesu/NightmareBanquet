@@ -99,6 +99,8 @@ namespace TaninSokuJigoku
             HellRunDifficulty.Normal && BossesAlive>0 ?
             Mathf.Max(0f,normalBossArrivalUntil-Time.time) : 0f;
         public int SpawnRetries => spawnRetries;
+        public int PeakAlive { get; private set; }
+        public float LastSubstituteDistance { get; private set; }
         public float LastSpawnDistance { get; private set; }
         public int SpawnRelocations { get; private set; }
 
@@ -267,7 +269,8 @@ namespace TaninSokuJigoku
             replacements = 0;
             spawned = 0;
             spawnRetries = 0;
-            LastSpawnDistance = 0f;
+            LastSpawnDistance = LastSubstituteDistance = 0f;
+            PeakAlive = 0;
             SpawnRelocations = 0;
             normalBossArrivalUntil=0f;
             clear = false;
@@ -679,12 +682,16 @@ namespace TaninSokuJigoku
             actor.Health.Damaged += actor.OnDamage;
             actor.Health.Died += actor.OnDeath;
             enemies.Add(actor);
-            if (AliveCount >= EnemyLimit) reachedLimit = true;
+            int alive = AliveCount;
+            PeakAlive = Mathf.Max(PeakAlive, alive);
+            if (alive >= EnemyLimit) reachedLimit = true;
             // Statistics must update only after NavMesh placement and enemy
             // initialization BOTH succeed; failed attempts are not spawns.
-            LastSpawnDistance = Vector3.Distance(
+            float spawnDistance = Vector3.Distance(
                 new Vector3(projected.x, 0f, projected.z),
                 new Vector3(player.transform.position.x, 0f, player.transform.position.z));
+            if (substitute) LastSubstituteDistance = spawnDistance;
+            else LastSpawnDistance = spawnDistance;
             if ((projected - q.Position).sqrMagnitude > .25f)
                 SpawnRelocations++;
             return true;
@@ -924,7 +931,8 @@ namespace TaninSokuJigoku
             reachableSpawnFloors.Clear();
             spawned = total = 0;
             spawnRetries = 0;
-            LastSpawnDistance = 0f;
+            LastSpawnDistance = LastSubstituteDistance = 0f;
+            PeakAlive = 0;
             SpawnRelocations = 0;
             HasStarted = false;
             normalBossArrivalUntil=0f;

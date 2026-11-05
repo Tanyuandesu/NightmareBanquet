@@ -11,8 +11,15 @@ namespace TaninSokuJigoku
     /// </summary>
     public sealed class HellEnemyProjectileField : MonoBehaviour
     {
+        public sealed class AttackSample
+        {
+            public int Releases, Hits, NearbyDashes;
+            public float DistanceSum;
+        }
+
         private sealed class Shot
         {
+            public AttackSample Sample;
             public Vector3 Position, Velocity;
             public Vector3 VisualOffset;
             public float VisualOffsetDistance;
@@ -32,6 +39,7 @@ namespace TaninSokuJigoku
         // damage must share the same wall-clipped direction and length.
         private sealed class BossBeam
         {
+            public AttackSample Sample;
             public Transform Owner;
             public GameObject Root;
             public LineRenderer Halo, Core;
@@ -144,18 +152,18 @@ namespace TaninSokuJigoku
         /// damage cylinder uses the same segment and never passes walls.
         /// Direction freezes through warning; only active beam turns slowly.
         /// </summary>
-        public void FireBossBeam(Transform owner, Vector3 flatDirection,
-                                 float damagePerTick)
+        public bool FireBossBeam(Transform owner, Vector3 flatDirection,
+                                 float damagePerTick, AttackSample sample = null)
         {
             if (owner == null || map == null || player == null || player.IsDead)
-                return;
+                return false;
             flatDirection.y = 0f;
-            if (flatDirection.sqrMagnitude < .00001f) return;
+            if (flatDirection.sqrMagnitude < .00001f) return false;
             Vector3 direction = flatDirection.normalized;
             Vector3 origin = owner.position + direction * .34f;
             origin.y = 0f;
             float length = map.WallRayDistance(origin, direction, 28f);
-            if (length < .15f) return;
+            if (length < .15f) return false;
 
             if (beamMaterial == null)
             {
@@ -164,7 +172,7 @@ namespace TaninSokuJigoku
                 if (shader == null)
                 {
                     Debug.LogError("HELL magic cannon: no transparent shader.");
-                    return;
+                    return false;
                 }
                 beamMaterial = new Material(shader) { name = "Boss sustained magic cannon" };
             }
@@ -180,12 +188,20 @@ namespace TaninSokuJigoku
             core.SetPosition(0, a); core.SetPosition(1, b);
             beams.Add(new BossBeam
             {
-                Owner=owner, Root=root, Halo=halo, Core=core,
+                Sample=sample, Owner=owner, Root=root, Halo=halo, Core=core,
                 Origin=origin, Direction=direction, Length=length,
                 Remaining=BossBeamDuration, Tick=.12f,
                 TickDamage=Mathf.Max(0f, damagePerTick)
             });
             HellCombatAudio.Play(HellSfx.Rail);
+            return true;
+        }
+
+        public bool HasActiveBeam(Transform owner)
+        {
+            foreach (var beam in beams)
+                if (beam.Owner == owner && beam.Remaining > 0f) return true;
+            return false;
         }
 
         private LineRenderer AddBeamLine(GameObject root, string title,
@@ -281,6 +297,7 @@ namespace TaninSokuJigoku
                     Mathf.Clamp(along,0f,beam.Length);
                 RecordPlayerHit("BOSS_MAGIC_CANNON",nearestOnBeam,
                                 lateral.magnitude,hitRadius,beam.TickDamage);
+                if (beam.Sample != null) beam.Sample.Hits++;
                 player.TakeDamage(beam.TickDamage);
             }
         }
@@ -293,10 +310,10 @@ namespace TaninSokuJigoku
         }
 
         public void Fire(Vector3 from, Vector3 flatDirection, float speed, float damage,
-                         HellShotKind kind, Vector3? visualOrigin = null)
+                         HellShotKind kind, Vector3? visualOrigin = null, AttackSample sample = null)
         {
             FireInternal(from, flatDirection, speed, damage, kind, 0f, 0f, 0f,
-                         visualOrigin: visualOrigin);
+                         visualOrigin: visualOrigin, sample: sample);
         }
 
         /// <summary>
@@ -307,7 +324,7 @@ namespace TaninSokuJigoku
         /// </summary>
         public void FireDelayedAmber(Vector3 from, Vector3 flatDirection,
                                      float speed, float damage, float delaySeconds,
-                                     Vector3 volleyForward, int lane, int volleyCount)
+                                     Vector3 volleyForward, int lane, int volleyCount, AttackSample sample = null)
         {
             Vector3 forward = volleyForward;
             forward.y = 0f;
@@ -346,7 +363,7 @@ namespace TaninSokuJigoku
                          Mathf.Clamp(delaySeconds,
                            HellEnemyArchetypes.AmberMinDelay,
                            HellEnemyArchetypes.AmberMaxDelay),
-                         start, center);
+                         start, center, sample: sample);
         }
 
         private bool IsWallAt(Vector3 p)
@@ -368,11 +385,11 @@ namespace TaninSokuJigoku
                                 float damage, float totalTurnRadians,
                                 float curveSeconds, bool aimAtRelease = false,
                                 float holdSeconds = 0f,
-                                Vector3? holdPosition = null)
+                                Vector3? holdPosition = null, AttackSample sample = null)
         {
             if (Mathf.Abs(totalTurnRadians) < .0001f && !aimAtRelease)
             {
-                Fire(from, flatDirection, speed, damage, HellShotKind.Boss);
+                Fire(from, flatDirection, speed, damage, HellShotKind.Boss, sample: sample);
                 return;
             }
             float degrees = Mathf.Abs(totalTurnRadians) * Mathf.Rad2Deg;
@@ -387,7 +404,7 @@ namespace TaninSokuJigoku
                          aimAtRelease ? Mathf.Clamp(holdSeconds,
                              HellEnemyArchetypes.AmberMinDelay,
                              HellEnemyArchetypes.AmberMaxDelay) : 0f,
-                         holdPosition, aimAtRelease);
+                         holdPosition, aimAtRelease, sample: sample);
         }
 
         private void FireInternal(Vector3 from, Vector3 flatDirection, float speed,
@@ -396,7 +413,7 @@ namespace TaninSokuJigoku
                                   float holdSeconds,
                                   Vector3? launchPosition = null,
                                   bool aimOnRelease = false,
-                                  Vector3? visualOrigin = null)
+                                  Vector3? visualOrigin = null, AttackSample sample = null)
         {
             if (map == null || player == null || player.IsDead) return;
             flatDirection.y = 0;
@@ -410,7 +427,7 @@ namespace TaninSokuJigoku
 
             var shot = new Shot
             {
-                Position = position, Velocity = direction * speed,
+                Sample = sample, Position = position, Velocity = direction * speed,
                 VisualOffset = kind == HellShotKind.Rail && visualOrigin.HasValue
                     ? visualOrigin.Value - (position + Vector3.up * .5f) : Vector3.zero,
                 Damage = damage, Radius = radius, Life = rail ? 1.65f : 6f,
@@ -516,6 +533,7 @@ namespace TaninSokuJigoku
                             RecordPlayerHit(shot.Kind.ToString().ToUpperInvariant(),
                                             candidate,centerDistance,
                                             combinedRadius,shot.Damage);
+                            if (shot.Sample != null) shot.Sample.Hits++;
                             player.TakeDamage(shot.Damage);
                             remove = true;
                             break;

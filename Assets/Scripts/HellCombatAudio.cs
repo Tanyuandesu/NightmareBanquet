@@ -10,7 +10,7 @@ namespace TaninSokuJigoku
     public enum HellSfx
     {
         Revolver, Shotgun, Hit, Kill, Hurt, Dash, Orb, Warn, Rail,
-        Melee, Slash, Step, Dry, ShellReady, DashReady, Victory, Count
+        Melee, Slash, Step, Dry, ShellReady, DashReady, Victory, Deflect, Count
     }
 
     [RequireComponent(typeof(AudioSource))]
@@ -104,6 +104,7 @@ namespace TaninSokuJigoku
             {
                 case HellSfx.Revolver: return new Spec(.11f, 88, -46, .055f, 2, .12f, 1200);
                 case HellSfx.Shotgun: return new Spec(.20f, 61, -31, .075f, 2, .18f, 850);
+                case HellSfx.Deflect: return new Spec(.075f, 1120, -520, .045f, 1, .025f, 2400);
                 case HellSfx.Hit: return new Spec(.045f, 270, -120, .035f, 1);
                 case HellSfx.Kill: return new Spec(.18f, 148, -105, .045f, 2);
                 case HellSfx.Hurt: return new Spec(.13f, 68, -24, .05f, 3, .06f, 520);
