@@ -119,3 +119,20 @@ all skins must still have Body, MegaphoneOverlay, Finger/Book sheets.
 A valid four-skin pool draws each with 25% probability per enemy appearance.
 Source PNGs for D are shipped via the ChatGPT ZIP, not yet committed as Git
 binaries. See [Student D import/test notes](STUDENT_D_MAN1_FISTS.md).
+
+
+## Fifth student: Student E, fists-only (2026-11-05)
+
+`StudentE` joins the formal appearance whitelist with A/B/C/D as soon as
+its assets are imported and validated. It is a second **unique male**
+student appearance, with `MeleeStyle.txt = Fists` and the unarmed
+`FistAttackSouth.png`. As with StudentD, it does not need a BatOverlay.
+The five identities each have 20% probability **when all five are eligible**.
+An independent cosmetic RNG leaves the combat class and Boss probability
+unchanged. See [Student E art/import handoff](STUDENT_E_MAN2_FISTS.md).
+
+The new source replaces the prior duplicate-man2 export. Import the new
+`StudentE_Man2_Fists_Unity_Import.zip` from chat before testing. The
+original exported fist source frame 5 contained a sword-shaped effect,
+so the atlas slot is filled with the clean source frame 6 (duplicate pose).
+Unity visual acceptance is still required; PR stays Draft.

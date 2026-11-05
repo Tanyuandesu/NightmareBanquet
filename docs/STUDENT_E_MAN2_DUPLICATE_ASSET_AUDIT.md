@@ -1,3 +1,11 @@
+> **UPDATED 2026-11-05:** This report concerns the **older**
+> `man2.zip` which was a duplicate of `man1.zip`. The user later supplied
+> a genuinely different PixelLab export, SHA-256
+> `8759810edd49d217e36758879c31d6b60ae03839a0c8f11abc7ca1fa96e1ba80`.
+> Student E is now implemented in the existing five-skin candidate pool.
+> See [current Student E handoff](STUDENT_E_MAN2_FISTS.md).
+> The historical duplication finding below remains valid for the older ZIP.
+
 # Student E / man2 candidate: duplicate-art audit (2026-11-05)
 
 ## Result: HOLD new character admission

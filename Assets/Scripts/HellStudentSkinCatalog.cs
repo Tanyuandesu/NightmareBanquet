@@ -257,13 +257,13 @@ namespace TaninSokuJigoku
 
         /// <summary>
         /// Deliberate first formal playtest cohort, not every installed skin.
-        /// Only A/B/C/D can be drawn after the matching visual assets validate.
+        /// Only A/B/C/D/E can be drawn after the matching visual assets validate.
         /// Reject incomplete art packs as a WHOLE so each identity can appear
         /// independently in any combat class without invisible/fallback roles.
         /// </summary>
         public static List<string> AvailableFormalSkinIds()
         {
-            string[] candidates = { "StudentA", "StudentB", "StudentC", "StudentD" };
+            string[] candidates = { "StudentA", "StudentB", "StudentC", "StudentD", "StudentE" };
             var ready = new List<string>();
             foreach (string id in candidates)
             {
@@ -273,7 +273,10 @@ namespace TaninSokuJigoku
                 // Rusher remains the SAME melee enemy. The visible weapon
                 // can be a bat or the student's two bare fists.
                 bool bareFists = skin.UsesFistMelee;
-                if (id == "StudentD" && !bareFists)
+                // Both male students are explicitly unarmed by art design.
+                // Do not silently equip one with the shared bat when a
+                // missing marker would otherwise trigger the bat branch.
+                if ((id == "StudentD" || id == "StudentE") && !bareFists)
                     missing.Add("MeleeStyle.txt must specify Fists");
                 if (bareFists)
                     CheckFormalSheet(skin, "FistAttackSouth", 1116, 124, missing);

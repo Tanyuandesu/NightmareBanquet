@@ -259,3 +259,14 @@ no-bat Rusher presentation. It requires `StudentD/FistAttackSouth.png`
 StudentD is included in the formal visual pool with A/B/C only after all
 required assets are imported. See
 [Student D art audit and installation](STUDENT_D_MAN1_FISTS.md).
+
+
+## Student E / second fists-only student (2026-11-05)
+
+A fifth skin, `StudentE`, can now join the formal art pool once its
+`Assets/Resources/HellStudent/StudentE/` folder is imported. Like StudentD,
+it uses `MeleeStyle.txt = Fists`, `FistAttackSouth.png` and Heavy Walk
+for Rusher, no BatOverlay. All other roles reuse existing animation
+adaptors. See [Student E import guide](STUDENT_E_MAN2_FISTS.md). This
+submission is unique relative to man1; the first man2 duplicate diagnosis
+has been superseded by the newly supplied art archive.
