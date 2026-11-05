@@ -68,6 +68,8 @@ namespace TaninSokuJigoku
         private HellPlayerHealth player;
         private Transform playerTransform;
         private HellProjectileVisualFactory visuals;
+        private HellProjectileVisualFactory Visuals =>
+            visuals ?? (visuals = new HellProjectileVisualFactory());
         private Camera playerCamera;
         public int ActiveCount => shots.Count;
         public int DelayedAmberCount
@@ -114,7 +116,6 @@ namespace TaninSokuJigoku
             playerTransform = hp.transform;
             var motor = hp.GetComponent<HellPlayerMotor>();
             playerCamera = motor != null ? motor.View : Camera.main;
-            if (visuals == null) visuals = new HellProjectileVisualFactory();
         }
 
         // Call ONLY after the real projectile/cannon geometric predicate
@@ -425,9 +426,9 @@ namespace TaninSokuJigoku
             };
             // No collider/mesh/light is used for projectile gameplay.
             // Visual size/shape changes cannot modify collision radius.
-            shot.View = visuals.Create(kind, transform,
+            shot.View = Visuals.Create(kind, transform,
                                        shot.IsCenterAmber || shot.IsAimedPurple);
-            visuals.Place(shot.View, shot.Position + shot.VisualOffset, shot.Velocity, playerCamera,
+            Visuals.Place(shot.View, shot.Position + shot.VisualOffset, shot.Velocity, playerCamera,
                           shot.HoldDuration > 0f ? 0f : -1f,
                           shot.IsCenterAmber);
             shots.Add(shot);
@@ -531,7 +532,7 @@ namespace TaninSokuJigoku
                     float charge = shot.HoldRemaining > 0f && shot.HoldDuration > 0f
                         ? Mathf.Clamp01(1f - shot.HoldRemaining / shot.HoldDuration)
                         : -1f;
-                    visuals.Place(shot.View, shot.Position + shot.VisualOffset *
+                    Visuals.Place(shot.View, shot.Position + shot.VisualOffset *
                                   Mathf.Clamp01(1f - shot.VisualOffsetDistance / 1.2f),
                                   shot.Velocity, playerCamera,
                                   charge, shot.IsCenterAmber || shot.IsAimedPurple,
