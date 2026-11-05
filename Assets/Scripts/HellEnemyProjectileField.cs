@@ -41,8 +41,8 @@ namespace TaninSokuJigoku
         public const float BossBeamDuration = 1.8f;
         public const float BossBeamRadius = .52f;
         public const float BossBeamTickSeconds = .26f;
-        // Sweep is deliberately slow: maximum 16.2 degrees over 1.8s.
-        public const float BossBeamTrackingDegreesPerSecond = 9f;
+        // Sweep is deliberately slow: maximum 19.44 degrees over 1.8s.
+        public const float BossBeamTrackingDegreesPerSecond = 10.8f;
         public const float BossInnerArcHoldSeconds = .65f;
         private readonly List<BossBeam> beams = new List<BossBeam>();
         private Material beamMaterial;
@@ -234,7 +234,7 @@ namespace TaninSokuJigoku
                     beams.RemoveAt(i);
                     continue;
                 }
-                // Change heading only after the warning, at <=9 degrees/s.
+                // Change heading only after the warning, at <=10.8 degrees/s.
                 Vector3 target = playerTransform.position - beam.Origin;
                 target.y = 0f;
                 if (target.sqrMagnitude > .00001f)

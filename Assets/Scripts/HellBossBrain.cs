@@ -128,7 +128,7 @@ namespace TaninSokuJigoku
         private HellShotGuard guard;
         private float parrySwing;
         public float IncomingShotMultiplier(bool shotgun, int shot) =>
-            guard.Resolve(shotgun, shot, ref parrySwing);
+            IsFiringCannon ? 0f : guard.Resolve(shotgun, shot, ref parrySwing);
         public bool IsSwinging => swingTime > 0f || parrySwing > 0f;
         public float SwingOpacity => Mathf.Clamp01(Mathf.Max(swingTime / .23f, parrySwing / .18f));
         public float AimProgress => aimMaximum>0f&&IsAiming?
@@ -181,6 +181,7 @@ namespace TaninSokuJigoku
             previousPlayerPosition=player.position;
             health=GetComponent<HellEnemyHealth>();
             health.Initialize(Mathf.RoundToInt(BossBaseHp*HellRunProfile.Hard.EnemyHp));
+            health.DamageBlocked = () => IsFiringCannon;
             perception=GetComponent<HellEnemyPerception>();
             perception.Initialize(map,player,23f);
             movement=GetComponent<HellEnemyMovement>();
@@ -915,7 +916,7 @@ namespace TaninSokuJigoku
             if(projectiles==null||!Alive||playerHealth==null||
                playerHealth.IsDead)return;
             // 1.8s sustained beam sweeps toward the current player position
-            // at at most 9 degrees/s, damage every .26s while overlapping.
+            // at most 10.8 degrees/s, damage every .26s while overlapping.
             // Both difficulty and Dash guard affect survival.
             projectiles.FireBossBeam(transform,cannonDirection,Damage(.18f));
             cannonFiringRemaining=HellEnemyProjectileField.BossBeamDuration;
@@ -1171,7 +1172,7 @@ namespace TaninSokuJigoku
             // Substitute uses one existing attack, then expires without a kill reward.
             createDecoy?.Invoke(from);
             HellCombatAudio.Play(HellSfx.Warn);
-            blinkCooldown=8f;
+            blinkCooldown=10.4f;
             retreatPressureTime=0f;
             blinkFlash=.45f;
             retreatStuck=0f;

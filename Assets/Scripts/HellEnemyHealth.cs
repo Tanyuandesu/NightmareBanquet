@@ -11,6 +11,7 @@ namespace TaninSokuJigoku
     {
         public event Action<float, bool> Damaged;
         public event Action Died;
+        internal Func<bool> DamageBlocked { private get; set; }
         // Visual-only notification; no score or damage logic subscribes here.
         public static event Action<Vector3, bool> KilledVisual;
         public float MaxHp { get; private set; }
@@ -47,7 +48,7 @@ namespace TaninSokuJigoku
 
         public void ReceiveDamage(float amount, bool headshot, Vector3 point)
         {
-            if (!Alive || amount <= 0) return;
+            if (!Alive || amount <= 0 || DamageBlocked?.Invoke() == true) return;
             Hp = Mathf.Max(0, Hp - amount);
             LastHitTime = Time.time;
             HitFlash = .15f;
