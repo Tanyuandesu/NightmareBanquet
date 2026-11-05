@@ -106,3 +106,16 @@ Bosses, still supporting the complete HTML fallback.
 The connected environment has no Unity Editor or local build;
 Unity compilation, runtime, FPS/performance and appearance balance
 require an actual local playtest.
+
+
+## Student D / bare fists (2026-11-05)
+
+The formal cosmetic cohort is now StudentA/StudentB/StudentC/**StudentD**.
+Student D is a male school-uniform skin that fights as a normal Rusher using
+**unarmed South punch sprites**, NOT bat overlays. Other four professions are
+unchanged. A student with `MeleeStyle.txt: Fists` must provide
+`FistAttackSouth.png` (1116x124) instead of the bat overlay/attack sheet;
+all skins must still have Body, MegaphoneOverlay, Finger/Book sheets.
+A valid four-skin pool draws each with 25% probability per enemy appearance.
+Source PNGs for D are shipped via the ChatGPT ZIP, not yet committed as Git
+binaries. See [Student D import/test notes](STUDENT_D_MAN1_FISTS.md).

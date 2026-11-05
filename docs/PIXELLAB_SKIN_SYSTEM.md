@@ -249,3 +249,13 @@ roles use the single visual adapter. See
 [formal playtest guide](FORMAL_STUDENT_POOL_PLAYTEST.md) for the separate
 cosmetic RNG, art fallback, Inspector toggle, Boss anomaly handling and
 Unity Editor acceptance plan. This is a Draft test, **not** a merge to main.
+
+
+## Fist-only male Student D (2026-11-05)
+
+`StudentD/MeleeStyle.txt` containing `Fists` selects a **visual-only**
+no-bat Rusher presentation. It requires `StudentD/FistAttackSouth.png`
+(1116x124), while the original Rusher combat/Heavy Walk stays unchanged.
+StudentD is included in the formal visual pool with A/B/C only after all
+required assets are imported. See
+[Student D art audit and installation](STUDENT_D_MAN1_FISTS.md).
