@@ -22,6 +22,9 @@ namespace TaninSokuJigoku
         // Recheck the player's CURRENT position each time a queued enemy
         // actually spawns; a preselected cell can become unsafe during play.
         public const float SafeSpawnDistance = 9f;
+        public const int EnemyLimit = 10;
+        private const int OpeningCount = 4;
+        private const float SpawnInterval = 1f;
         private const float SpawnSpacing = 1.6f;
         private const int RandomSpawnAttempts = 48;
 
@@ -77,7 +80,8 @@ namespace TaninSokuJigoku
         private int pressureTier;
         private Vector3 campPoint;
         private float campSeconds;
-        private bool spawnStarted;
+        private bool reachedLimit;
+        private int replacements;
         private int spawned;
         private int total;
         private int kills;
@@ -258,8 +262,9 @@ namespace TaninSokuJigoku
             comboEnds = 0f;
             damageTaken = 0f;
             DecoysCreated = 0;
-            spawnTimer = 1.5f;
-            spawnStarted = false;
+            spawnTimer = SpawnInterval;
+            reachedLimit = false;
+            replacements = 0;
             spawned = 0;
             spawnRetries = 0;
             LastSpawnDistance = 0f;
@@ -288,8 +293,8 @@ namespace TaninSokuJigoku
             HasStarted = true;
             active = total > 0;
             if (!active) Debug.LogError("HELL Run: spawn queue is empty.");
-            Debug.Log("HELL Phase7 " + Profile.Name + ": queued " + total +
-                      " enemies, 1.5s initial and early cadence, 0.75s after enemy 10");
+            while (spawned < OpeningCount && pending.Count > 0)
+                if (!TrySpawnNext()) break;
         }
 
         /// <summary>
@@ -444,32 +449,26 @@ namespace TaninSokuJigoku
 
         private void SpawnDue(float dt)
         {
-            if (pending.Count == 0) return;
+            if (pending.Count == 0 || AliveCount >= EnemyLimit) return;
+            if (reachedLimit && replacements == 0) return;
             spawnTimer -= dt;
-            while (spawnTimer <= 0f && pending.Count > 0)
+            if (spawnTimer > 0f) return;
+            bool replacement = reachedLimit;
+            if (TrySpawnNext() && replacement) replacements--;
+        }
+
+        private bool TrySpawnNext()
+        {
+            if (!Spawn(pending.Peek()))
             {
-                // A failed NavMesh placement must NOT consume the request:
-                // otherwise Remaining could reach zero and falsely win.
-                SpawnRequest request = pending.Peek();
-                // Normal's Boss is the LAST SPAWN (36/36 by default), not
-                // postponed until all 35 earlier enemies are dead.
-                // That latter rule left him permanently hidden in games
-                // where even one dormant regular enemy was overlooked.
-                if (!Spawn(request))
-                {
-                    spawnRetries++;
-                    spawnTimer = .5f; // Try again next frame(s), never spin.
-                    if (spawnRetries == 1 || spawnRetries % 5 == 0)
-                        Debug.LogWarning("HELL Run: spawn retry " + spawnRetries +
-                            " (" + request.Kind + "), queue preserved. " +
-                            "R or T rebuilds the map if navigation remains blocked.");
-                    break;
-                }
-                pending.Dequeue();
-                spawned++;
-                // HTML first 10 spawns are spaced 1.5 sec, then .75 sec.
-                spawnTimer += spawned < 10 ? 1.5f : .75f;
+                spawnRetries++;
+                spawnTimer = .5f;
+                return false;
             }
+            pending.Dequeue();
+            spawned++;
+            spawnTimer = SpawnInterval;
+            return true;
         }
 
         // For Normal's final-slot Boss, prefer an accessible spawn between
@@ -587,11 +586,10 @@ namespace TaninSokuJigoku
 
         private bool Spawn(SpawnRequest q, bool substitute = false)
         {
+            if (AliveCount >= EnemyLimit) return false;
             // Do not spawn at a queued location if the player has since moved
             // near it. Prefer a distant cell BEHIND a wall, then fall back
             // to a distant but visible cell only if no hidden cell exists.
-            // Boss blink decoys use this guard too, preventing materialization
-            // next to the player without changing their combat abilities.
             bool normalBoss=Profile.Difficulty==HellRunDifficulty.Normal &&
                             q.Kind==EnemyType.Boss;
             Vector3 projected;
@@ -681,6 +679,7 @@ namespace TaninSokuJigoku
             actor.Health.Damaged += actor.OnDamage;
             actor.Health.Died += actor.OnDeath;
             enemies.Add(actor);
+            if (AliveCount >= EnemyLimit) reachedLimit = true;
             // Statistics must update only after NavMesh placement and enemy
             // initialization BOTH succeed; failed attempts are not spawns.
             LastSpawnDistance = Vector3.Distance(
@@ -738,6 +737,7 @@ namespace TaninSokuJigoku
         {
             if (!active || actor == null) return;
             kills++;
+            if (reachedLimit && pending.Count > 0) replacements++;
             // Close-kill score and Pressure use the existing 2.7 threshold.
             // Healing is granted per effective close weapon hit, not on death.
             float killDistance = Vector3.Distance(actor.Root.transform.position,
