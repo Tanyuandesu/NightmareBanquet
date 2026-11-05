@@ -37,6 +37,8 @@ namespace TaninSokuJigoku
         private System.Random rng;
         private bool firstHit;
         private int side;
+        private float nextCoverScan;
+        private HellEnemyMovement coverAlly;
         private float cornerPatience;
         private float cornerHold;
         private float strafe;
@@ -212,6 +214,8 @@ namespace TaninSokuJigoku
                 movement.CancelLocalCrowdResponse();
                 return;
             }
+            if (kind == HellEnemyKind.Warden && !cowardice.FearfulPersonality &&
+                !combat.SingleAttackOnly && TryCoverAlly(speed, distance)) return;
             if (!perception.Pursuing)
             {
                 movement.CancelLocalCrowdResponse();
@@ -301,6 +305,52 @@ namespace TaninSokuJigoku
                     }
                     break;
             }
+        }
+
+        private bool TryCoverAlly(float speed, float distance)
+        {
+            if (Time.time >= nextCoverScan)
+            {
+                nextCoverScan = Time.time + .15f;
+                coverAlly = null;
+                float nearest = float.PositiveInfinity;
+                foreach (var ally in HellEnemyMovement.ActiveMovers)
+                {
+                    if (ally == null || ally == movement || !ally.Ready ||
+                        ally.gameObject.scene != gameObject.scene) continue;
+                    float separation = (ally.transform.position - transform.position).sqrMagnitude;
+                    if (separation >= nearest) continue;
+                    bool needsCover;
+                    if (ally.TryGetComponent<HellRangedEnemyBrain>(out var ranged))
+                        needsCover = ranged.Alive && (ranged.Fleeing ||
+                            (ranged.Kind == HellEnemyKind.Prefect &&
+                             (ranged.combat.IsAiming || ranged.combat.ShotFlash > 0f)));
+                    else if (ally.TryGetComponent<HellRusherBrain>(out var rusher))
+                        needsCover = rusher.Alive && rusher.Fleeing;
+                    else
+                        needsCover = ally.TryGetComponent<HellBossBrain>(out var boss) &&
+                                     boss.Alive && boss.Retreating;
+                    if (!needsCover) continue;
+                    nearest = separation;
+                    coverAlly = ally;
+                }
+            }
+            if (coverAlly == null || !coverAlly.Ready) return false;
+
+            // Existing combat owns volleys, line of sight, and close melee.
+            if (!perception.PlayerVisible)
+                movement.Pursue(coverAlly.transform.position, speed, 1.6f);
+            else if (distance < 1.12f)
+                movement.Stop();
+            else if (distance < 3.8f)
+            {
+                if (!movement.BeginBurst(player.position, true)) Retreat(speed, 1f);
+            }
+            else if (distance <= 12f)
+                movement.Stop();
+            else
+                movement.Pursue(player.position, speed);
+            return true;
         }
 
         private void ConfigurePersonalRange(int seed)

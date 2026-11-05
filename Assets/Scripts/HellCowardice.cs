@@ -41,6 +41,8 @@ namespace TaninSokuJigoku
         private float nextPanicAllowed;
         private Vector3 fleeDestination;
 
+        public bool FearfulPersonality => fearMultiplier > 1f;
+
         public bool Fleeing => Enabled && health != null && health.Alive &&
                                Time.time < fleeUntil;
 

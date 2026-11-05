@@ -32,6 +32,8 @@ namespace TaninSokuJigoku
         private const int RetreatAvoidancePriority = 80;
         private static readonly List<HellEnemyMovement> Movers = new List<HellEnemyMovement>();
 
+        internal static IReadOnlyList<HellEnemyMovement> ActiveMovers => Movers;
+
         private NavMeshAgent agent;
         private HellEnemyHealth health;
         private bool isBoss;
