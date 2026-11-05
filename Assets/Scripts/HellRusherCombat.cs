@@ -19,9 +19,9 @@ namespace TaninSokuJigoku
         private HellShotGuard guard;
         private float parrySwing;
         public bool VisualSwing => Swinging || parrySwing > 0f;
-        public float IncomingShotMultiplier(bool shotgun, int shot)
+        public float IncomingShotMultiplier(bool shotgun, int shot, bool closeHit)
         {
-            return guard.Resolve(shotgun, shot, ref parrySwing);
+            return guard.Resolve(shotgun, shot, closeHit, ref parrySwing);
         }
 
         private float cooldown;
@@ -124,12 +124,12 @@ namespace TaninSokuJigoku
 
         public HellShotGuard(int seed) => roll = new System.Random(seed ^ 0x461A3);
 
-        public float Resolve(bool shotgun, int shot, ref float visualTime)
+        public float Resolve(bool shotgun, int shot, bool closeHit, ref float visualTime)
         {
             if (lastShot != shot)
             {
                 lastShot = shot;
-                blocked = roll.NextDouble() < .40;
+                blocked = roll.NextDouble() < (closeHit ? .60 : .40);
                 if (blocked) visualTime = .18f;
             }
             return blocked ? (shotgun ? .40f : .70f) : 1f;

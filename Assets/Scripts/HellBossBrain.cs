@@ -127,8 +127,8 @@ namespace TaninSokuJigoku
         public bool IsMeleeWarning => meleeRemaining>0f;
         private HellShotGuard guard;
         private float parrySwing;
-        public float IncomingShotMultiplier(bool shotgun, int shot) =>
-            IsFiringCannon ? 0f : guard.Resolve(shotgun, shot, ref parrySwing);
+        public float IncomingShotMultiplier(bool shotgun, int shot, bool closeHit) =>
+            IsFiringCannon ? 0f : guard.Resolve(shotgun, shot, closeHit, ref parrySwing);
         public bool IsSwinging => swingTime > 0f || parrySwing > 0f;
         public float SwingOpacity => Mathf.Clamp01(Mathf.Max(swingTime / .23f, parrySwing / .18f));
         public float AimProgress => aimMaximum>0f&&IsAiming?

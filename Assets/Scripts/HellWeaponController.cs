@@ -316,21 +316,24 @@ namespace TaninSokuJigoku
                 applied *= HellShotgunBallistics.Falloff(displacement.magnitude);
             }
 
+            // Sample before damage callbacks can push the target away.
+            Vector3 separation = enemy != null ? enemy.transform.position - motor.transform.position : Vector3.zero;
+            separation.y = 0f;
+            float hitDistance = separation.magnitude;
+            bool closeHit = hitDistance <= closeHealRadius;
             if (enemy != null && enemy.TryGetComponent<HellRusherCombat>(out var rusher))
-                applied *= rusher.IncomingShotMultiplier(shotgun, shotSequence);
+                applied *= rusher.IncomingShotMultiplier(shotgun, shotSequence, closeHit);
             else if (enemy != null && enemy.TryGetComponent<HellBossBrain>(out var boss))
-                applied *= boss.IncomingShotMultiplier(shotgun, shotSequence);
+                applied *= boss.IncomingShotMultiplier(shotgun, shotSequence, closeHit);
 
             if (!hitbox.ApplyShot(applied, hit.point, out float damage)) return;
 
             if (enemy != null && enemyHpBefore > enemy.Hp &&
                 playerHealth != null && !playerHealth.IsDead)
             {
-                Vector3 separation = enemy.transform.position - motor.transform.position;
-                separation.y = 0f;
                 float healing = HellCloseRangeLifesteal.Calculate(
                     enemyHpBefore - enemy.Hp, enemy.MaxHp,
-                    separation.magnitude, closeHealRadius);
+                    hitDistance, closeHealRadius);
                 if (healing > 0f)
                 {
                     float playerHpBefore = playerHealth.CurrentHp;
