@@ -183,6 +183,7 @@ namespace TaninSokuJigoku
 
             float dt = Time.deltaTime;
             perception.Observe();
+            if (movement.TickBurst(dt, player)) return;
             float distance = perception.DistanceToPlayer;
             if (kind == HellEnemyKind.Prefect)
             {
@@ -226,6 +227,9 @@ namespace TaninSokuJigoku
             if (movement.TryLocalCrowdResponse(player.position, speed,
                                                canHoldAndFire, distance > 3f))
                 return;
+
+            if (perception.PlayerVisible && !combat.SingleAttackOnly && combat.ShotFlash <= 0f && !combat.IsSwinging &&
+                movement.BeginBurst(player.position, true)) return;
 
             // Cover a nearby Rusher from the current firing lane.
             if (canHoldAndFire && distance >= PreferredNear &&

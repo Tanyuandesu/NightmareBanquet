@@ -362,10 +362,21 @@ namespace TaninSokuJigoku
 
             if(Retreating)
             {
+                movement.CancelBurst();
                 TickRetreat(dt,distance,travel);
                 if(perception.PlayerVisible&&cooldown<=0)
                     ChooseAttack(distance, true);
                 return;
+            }
+
+            if (cannonUnlocked && cannonCooldown <= 0f) movement.CancelBurst();
+            else
+            {
+                if (movement.TickBurst(dt, player)) return;
+                // Approach during attack downtime, leaving ready attacks first choice.
+                if (perception.PlayerVisible && cooldown > 0f && swingTime <= 0f &&
+                    PurpleVisualRemaining <= 0f && FingerVisualRemaining <= 0f &&
+                    movement.BeginBurst(player.position, false)) return;
             }
 
             // Previously this branch RETURNED and suppressed every attack

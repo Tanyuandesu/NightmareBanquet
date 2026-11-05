@@ -167,6 +167,7 @@ namespace TaninSokuJigoku
 
             float dt = Time.deltaTime;
             perception.Observe();
+            if (movement.TickBurst(dt, player)) return;
             float distance = perception.DistanceToPlayer;
             bool wasWinding = combat.WindingUp;
             bool wasSwinging = combat.Swinging;
@@ -193,6 +194,9 @@ namespace TaninSokuJigoku
                 if (movement.TryLocalCrowdResponse(player.position, speed,
                                                   false, distance > 3f))
                     return;
+            if (perception.PlayerVisible && !combat.SingleAttackOnly && !combat.Swinging &&
+                movement.BeginBurst(player.position, false)) return;
+
                 // A bold pursuer can trade its usual sidestep for a short approach.
                 if (bold && playerWeapon != null && playerWeapon.RecentRusherOpening &&
                     perception.PlayerVisible && distance > 1.1f && distance < 4f)
