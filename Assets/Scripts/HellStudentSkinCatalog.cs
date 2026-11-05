@@ -257,7 +257,7 @@ namespace TaninSokuJigoku
 
         /// <summary>
         /// Deliberate first formal playtest cohort, not every installed skin.
-        /// Only A/B/C can be drawn until their five visual jobs are approved.
+        /// Only A/B/C/D can be drawn after the matching visual assets validate.
         /// Reject incomplete art packs as a WHOLE so each identity can appear
         /// independently in any combat class without invisible/fallback roles.
         /// </summary>
