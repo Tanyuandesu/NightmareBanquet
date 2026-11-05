@@ -72,7 +72,7 @@ namespace TaninSokuJigoku
                                           movement, navigation, seed);
             visual = gameObject.AddComponent<HellRusherVisual>();
             visual.Initialize(health, combat, player);
-            // Phase 1: only training summons use PixelLab artwork.
+            // Reuse the same visual adapter in training and tagged formal runs.
             // Legacy visual still owns the ORIGINAL hitboxes / warnings.
             if (HellTrainingArena.IsActive ||
                 GetComponent<HellStudentSkinTag>() != null)
