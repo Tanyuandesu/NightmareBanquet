@@ -39,6 +39,18 @@ namespace TaninSokuJigoku
         private int retreatCount;
         private int side;
         private float retreatTime, retreatRepath, retreatStuck;
+        private const float RetreatHitWindow = 1.5f;
+        private int lastDamageFrame = -1;
+        private float oldestHit, middleHit, newestHit;
+        private bool retreatFirePending;
+
+        private void ResetRetreatHits()
+        {
+            oldestHit = middleHit = newestHit = float.NegativeInfinity;
+            retreatFirePending = false;
+            lastDamageFrame = Time.frameCount;
+        }
+
         private float retreatPressureTime, retreatPressureDistance;
         public string LastBlinkTrigger { get; private set; } = "None";
         private float blinkCooldown, blinkFlash, burstCooldown;
@@ -241,6 +253,15 @@ namespace TaninSokuJigoku
 
             // Trigger only when still alive, just like HTML hurtEnemy().
             if(!Alive)return;
+            // Weapon traces resolve all pellets from one discharge in one frame.
+            if (Retreating && damage > 0f && lastDamageFrame != Time.frameCount)
+            {
+                lastDamageFrame = Time.frameCount;
+                oldestHit = middleHit;
+                middleHit = newestHit;
+                newestHit = Time.time;
+                retreatFirePending = newestHit - oldestHit <= RetreatHitWindow;
+            }
             // The instant 10% HP is crossed, begin the last-stand phase.
             // Cancel any weaker pending rail lock and let the next update
             // start the telegraphed cannon without waiting for old cooldown.
@@ -879,7 +900,7 @@ namespace TaninSokuJigoku
             Vector3 origin=transform.position+cannonDirection*.34f;
             cannonAimDistance=map!=null?
                 map.WallRayDistance(origin,cannonDirection,28f):28f;
-            aimMaximum=1.25f;
+            aimMaximum=.65f;
             aimRemaining=aimMaximum;
             cannonCooldown=8.0f;
             cooldown=Mathf.Max(cooldown,1.05f*Cadence);
@@ -949,6 +970,7 @@ namespace TaninSokuJigoku
         private void BeginRetreat()
         {
             movement.CancelBurst();
+            ResetRetreatHits();
             retreatCount++;
             HellCombatAudio.Play(HellSfx.Warn);
             retreatTime=12f;
@@ -1036,6 +1058,15 @@ namespace TaninSokuJigoku
                     ", blinkSuccesses=" + BlinkSuccesses +
                     ", lastBlink=" + LastBlinkResult, this);
                 return;
+            }
+            if (retreatFirePending && blinkCooldown <= 0f)
+            {
+                retreatFirePending = false;
+                if (Time.time - oldestHit <= RetreatHitWindow)
+                {
+                    LastBlinkTrigger = "Sustained fire during retreat";
+                    if (BlinkEscape()) return;
+                }
             }
             if(!movement.BurstActive && moved<CurrentSpeed*dt*.22f)
                 retreatStuck+=dt;
@@ -1132,6 +1163,7 @@ namespace TaninSokuJigoku
                 return false;
             }
             movement.CancelBurst();
+            ResetRetreatHits();
             BlinkSuccesses++;
             LastBlinkDistance=Vector3.Distance(from,transform.position);
             LastBlinkResult=LastBlinkDistance<.01f ? "Warp succeeded without displacement" : "Warp succeeded";
@@ -1150,7 +1182,7 @@ namespace TaninSokuJigoku
             previousPosition=destination; // no false stuck impulse next frame
             Debug.Log("HELL Boss: PHASE SHIFT - live decoy left behind; distance=" +
                 LastBlinkDistance.ToString("F2") + ", from=" + from +
-                ", to=" + transform.position + ", count=" + BlinkSuccesses, this);
+                ", to=" + transform.position + ", trigger=" + LastBlinkTrigger + ", count=" + BlinkSuccesses, this);
             Blinked?.Invoke(from, destination); // success only, after all original gameplay work
             return true;
         }
