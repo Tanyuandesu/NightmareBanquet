@@ -16,21 +16,12 @@ namespace TaninSokuJigoku
         private HellPlayerHealth playerHp;
         private Transform player;
         private System.Random random;
-        private System.Random guardRoll;
-        private int lastShot;
-        private bool deflected;
+        private HellShotGuard guard;
         private float parrySwing;
         public bool VisualSwing => Swinging || parrySwing > 0f;
         public float IncomingShotMultiplier(bool shotgun, int shot)
         {
-            if (shot != lastShot)
-            {
-                lastShot = shot;
-                deflected = guardRoll.NextDouble() < .40;
-                if (deflected) parrySwing = .18f;
-            }
-            if (!deflected) return 1f;
-            return shotgun ? .50f : .85f;
+            return guard.Resolve(shotgun, shot, ref parrySwing);
         }
 
         private float cooldown;
@@ -64,8 +55,7 @@ namespace TaninSokuJigoku
             playerHp = targetHp;
             player = target;
             random = new System.Random(seed);
-            guardRoll = new System.Random(seed ^ 0x461A3);
-            lastShot = -1;
+            guard = new HellShotGuard(seed);
             cooldown = (.4f + (float)random.NextDouble() * 1.2f) *
                 HellEnemyTuning.EasyAttackCadence;
             remaining = swing = 0;
@@ -126,5 +116,23 @@ namespace TaninSokuJigoku
                 playerHp.TakeDamage(HellEnemyTuning.RusherBaseDamage * profile.Damage);
         }
     }
-}
+    internal sealed class HellShotGuard
+    {
+        private readonly System.Random roll;
+        private int lastShot = -1;
+        private bool blocked;
 
+        public HellShotGuard(int seed) => roll = new System.Random(seed ^ 0x461A3);
+
+        public float Resolve(bool shotgun, int shot, ref float visualTime)
+        {
+            if (lastShot != shot)
+            {
+                lastShot = shot;
+                blocked = roll.NextDouble() < .40;
+                if (blocked) visualTime = .18f;
+            }
+            return blocked ? (shotgun ? .50f : .85f) : 1f;
+        }
+    }
+}

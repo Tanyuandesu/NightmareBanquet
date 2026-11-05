@@ -318,6 +318,8 @@ namespace TaninSokuJigoku
 
             if (enemy != null && enemy.TryGetComponent<HellRusherCombat>(out var rusher))
                 applied *= rusher.IncomingShotMultiplier(shotgun, shotSequence);
+            else if (enemy != null && enemy.TryGetComponent<HellBossBrain>(out var boss))
+                applied *= boss.IncomingShotMultiplier(shotgun, shotSequence);
 
             if (!hitbox.ApplyShot(applied, hit.point, out float damage)) return;
 

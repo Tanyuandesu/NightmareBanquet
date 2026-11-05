@@ -134,7 +134,7 @@ namespace TaninSokuJigoku
             nav = navigation;
             random = new System.Random(randomSeed);
             burstSide = (randomSeed & 1) == 0 ? 1 : -1;
-            nextBurst = Time.time + 1f + (randomSeed & 7) * .2f;
+            nextSlide = nextBurst = Time.time + 1f + (randomSeed & 7) * .2f;
             CancelBurst();
             // Separate RNG preserves earlier wandering and panic sequences.
             crowdRandom = new System.Random(randomSeed ^ 0x35CA81D);
@@ -640,7 +640,7 @@ namespace TaninSokuJigoku
             Pursue(wanderTarget, patrolSpeed, .25f);
         }
 
-        private float nextBurst, burstWindup, burstLeft;
+        private float nextBurst, nextSlide, burstWindup, burstLeft;
         private Vector3 burstDirection;
         private int burstSide;
 
@@ -653,7 +653,7 @@ namespace TaninSokuJigoku
 
         public bool BeginBurst(Vector3 playerPosition, bool sideways, bool escaping = false)
         {
-            if (!Ready || Time.time < nextBurst) return false;
+            if (!Ready || BurstActive || Time.time < (sideways ? nextSlide : nextBurst)) return false;
             Vector3 forward = playerPosition - transform.position;
             forward.y = 0f;
             float distance = forward.magnitude;
@@ -664,7 +664,8 @@ namespace TaninSokuJigoku
                 ? (Vector3.Cross(Vector3.up, forward) * burstSide - forward * .35f).normalized
                 : (escaping ? -forward : forward);
             float length = sideways ? 1.65f : (escaping ? 2.7f : Mathf.Min(2.7f, distance - .85f));
-            nextBurst = Time.time + .45f;
+            if (sideways) nextSlide = Time.time + .45f;
+            else nextBurst = Time.time + .45f;
             if (!BurstLaneClear(direction, length))
             {
                 if (!sideways) return false;
@@ -674,7 +675,8 @@ namespace TaninSokuJigoku
             burstDirection = direction;
             burstLeft = length;
             burstWindup = sideways ? .18f : .30f;
-            nextBurst = Time.time + (sideways ? 5.5f : 6f);
+            if (sideways) nextSlide = Time.time + 5.5f;
+            else nextBurst = Time.time + 6f;
             burstSide = -burstSide;
             Stop();
             HellCombatAudio.Play(HellSfx.Melee);

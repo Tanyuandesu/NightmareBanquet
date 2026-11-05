@@ -537,6 +537,11 @@ namespace TaninSokuJigoku
                             boss.PurpleVisualRemaining / HellBossBrain.VisualRecoverySeconds);
                     return true;
                 }
+                if (boss.IsSwinging)
+                {
+                    progress = .52f + .36f * (1f - boss.SwingOpacity);
+                    return true;
+                }
                 return false;
             }
             if (rusher != null)

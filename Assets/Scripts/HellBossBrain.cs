@@ -113,8 +113,12 @@ namespace TaninSokuJigoku
         public Vector3 CannonAimDirection => cannonDirection;
         public float CannonAimDistance => cannonAimDistance;
         public bool IsMeleeWarning => meleeRemaining>0f;
-        public bool IsSwinging => swingTime > 0f;
-        public float SwingOpacity => Mathf.Clamp01(swingTime / .23f);
+        private HellShotGuard guard;
+        private float parrySwing;
+        public float IncomingShotMultiplier(bool shotgun, int shot) =>
+            guard.Resolve(shotgun, shot, ref parrySwing);
+        public bool IsSwinging => swingTime > 0f || parrySwing > 0f;
+        public float SwingOpacity => Mathf.Clamp01(Mathf.Max(swingTime / .23f, parrySwing / .18f));
         public float AimProgress => aimMaximum>0f&&IsAiming?
             Mathf.Clamp01(1f-aimRemaining/aimMaximum):0;
         public float MeleeProgress => meleeMaximum>0f&&IsMeleeWarning?
@@ -138,6 +142,7 @@ namespace TaninSokuJigoku
             map=school;navigation=nav;player=motor.transform;playerHealth=hp;
             playerDash=motor.GetComponent<HellPlayerDash>();
             projectiles=shots;createDecoy=decoy;rng=new System.Random(seed);
+            guard=new HellShotGuard(seed);
             firstHit=false;side=rng.Next(2)==0?-1:1;
             BlinkAttempts=BlinkSuccesses=BlinkCooldownBlocks=BlinkNavigationBlocks=BlinkWarpFailures=0;
             LastBlinkDistance=PeakRetreatStuckSeconds=0f;
@@ -259,6 +264,8 @@ namespace TaninSokuJigoku
         }
         public void Cancel()
         {
+            movement?.CancelBurst();
+            parrySwing=0f;
             aimRemaining=meleeRemaining=swingTime=shotFlash=0f;
             PurpleVisualRemaining=FingerVisualRemaining=0f;
             chargingCannon=false;
@@ -313,6 +320,7 @@ namespace TaninSokuJigoku
             burstCooldown=Mathf.Max(0f,burstCooldown-dt);
             cannonCooldown=Mathf.Max(0f,cannonCooldown-dt);
             cannonFiringRemaining=Mathf.Max(0f,cannonFiringRemaining-dt);
+            parrySwing=Mathf.Max(0f,parrySwing-dt);
             swingTime=Mathf.Max(0f,swingTime-dt);
             strafeTime=Mathf.Max(0f,strafeTime-dt);
 
@@ -348,6 +356,7 @@ namespace TaninSokuJigoku
             }
             if(!perception.Pursuing&&!Retreating)
             {
+                movement.CancelBurst();
                 movement.Wander(CurrentSpeed*.28f);
                 return;
             }
@@ -376,7 +385,7 @@ namespace TaninSokuJigoku
                 // Approach during attack downtime, leaving ready attacks first choice.
                 if (perception.PlayerVisible && cooldown > 0f && swingTime <= 0f &&
                     PurpleVisualRemaining <= 0f && FingerVisualRemaining <= 0f &&
-                    movement.BeginBurst(player.position, false)) return;
+                    TryCombatBurst(distance)) return;
             }
 
             // Previously this branch RETURNED and suppressed every attack
@@ -566,6 +575,13 @@ namespace TaninSokuJigoku
         private float VarietyBonus(Tactic tactic)
         {
             return Mathf.Min(2.8f, (decisions - lastUse[(int)tactic]) * .35f);
+        }
+
+        private bool TryCombatBurst(float distance)
+        {
+            bool lateral = distance < 2.8f || strafeTime > 0f || recentDashWindow > 0f;
+            return movement.BeginBurst(player.position, lateral) ||
+                   movement.BeginBurst(player.position, !lateral);
         }
 
         private void Remember(Tactic tactic)
@@ -1001,26 +1017,11 @@ namespace TaninSokuJigoku
                     ", lastBlink=" + LastBlinkResult, this);
                 return;
             }
-            if (movement.TickBurst(dt, player) || movement.BeginBurst(player.position, false, true))
-                return;
-            retreatRepath-=dt;
-            if(retreatRepath<=0f||waypoint>=retreatPath.Count||distance<4.2f)
-            {
-                RebuildRetreatRoute();
-                retreatRepath=distance<4.2f?.55f:1.15f;
-            }
-            if(waypoint<retreatPath.Count)
-            {
-                if(Vector3.Distance(transform.position,retreatPath[waypoint])<.34f)
-                    waypoint++;
-                if(waypoint<retreatPath.Count)
-                    movement.Pursue(retreatPath[waypoint],CurrentSpeed*1.85f,.11f);
-            }
-            if(moved<CurrentSpeed*dt*.22f)
+            if(!movement.BurstActive && moved<CurrentSpeed*dt*.22f)
                 retreatStuck+=dt;
             else retreatStuck=Mathf.Max(0f,retreatStuck-dt*3f);
             PeakRetreatStuckSeconds=Mathf.Max(PeakRetreatStuckSeconds,retreatStuck);
-            if(retreatStuck>=.42f)
+            if(retreatStuck>=.42f && blinkCooldown<=0f)
             {
                 LastBlinkTrigger="Stuck";
                 if(BlinkEscape())return;
@@ -1041,6 +1042,23 @@ namespace TaninSokuJigoku
                 }
             }
             else retreatPressureTime=0f;
+            if (movement.TickBurst(dt, player)) return;
+            if (!(cannonUnlocked && cannonCooldown <= 0f) &&
+                (movement.BeginBurst(player.position, false, true) ||
+                 movement.BeginBurst(player.position, true, true))) return;
+            retreatRepath-=dt;
+            if(retreatRepath<=0f||waypoint>=retreatPath.Count||distance<4.2f)
+            {
+                RebuildRetreatRoute();
+                retreatRepath=distance<4.2f?.55f:1.15f;
+            }
+            if(waypoint<retreatPath.Count)
+            {
+                if(Vector3.Distance(transform.position,retreatPath[waypoint])<.34f)
+                    waypoint++;
+                if(waypoint<retreatPath.Count)
+                    movement.Pursue(retreatPath[waypoint],CurrentSpeed*1.85f,.11f);
+            }
         }
 
         private Vector3 ChooseBlinkPoint(bool requireFar)
@@ -1093,6 +1111,7 @@ namespace TaninSokuJigoku
                 LastBlinkResult="Warp returned false";
                 return false;
             }
+            movement.CancelBurst();
             BlinkSuccesses++;
             LastBlinkDistance=Vector3.Distance(from,transform.position);
             LastBlinkResult=LastBlinkDistance<.01f ? "Warp succeeded without displacement" : "Warp succeeded";
