@@ -378,12 +378,13 @@ namespace TaninSokuJigoku
                 return;
             }
 
-            if (cannonUnlocked && cannonCooldown <= 0f) movement.CancelBurst();
+            if (cannonUnlocked && cannonCooldown <= 0f && perception.PlayerVisible && distance < 26f)
+                movement.CancelBurst();
             else
             {
                 if (movement.TickBurst(dt, player)) return;
                 // Approach during attack downtime, leaving ready attacks first choice.
-                if (perception.PlayerVisible && cooldown > 0f && swingTime <= 0f &&
+                if (perception.PlayerVisible && (cooldown > 0f || distance >= 20f) && swingTime <= 0f &&
                     PurpleVisualRemaining <= 0f && FingerVisualRemaining <= 0f &&
                     TryCombatBurst(distance)) return;
             }
@@ -400,6 +401,11 @@ namespace TaninSokuJigoku
                 return;
             }
 
+            if (distance >= 20f && distance < 26f && cannonUnlocked && cannonCooldown <= 0f && cooldown <= 0f)
+            {
+                ChooseAttack(distance, false);
+                return;
+            }
             if(distance<1.25f)
             {
                 movement.Stop();
@@ -579,9 +585,23 @@ namespace TaninSokuJigoku
 
         private bool TryCombatBurst(float distance)
         {
-            bool lateral = distance < 2.8f || strafeTime > 0f || recentDashWindow > 0f;
-            return movement.BeginBurst(player.position, lateral) ||
-                   movement.BeginBurst(player.position, !lateral);
+            // Already in melee reach: let the short melee warning resolve.
+            if (distance < 1.25f) return false;
+            float closingSpeed = -Vector3.Dot(TowardPlayer(), playerVelocity);
+            if (distance < 4.8f)
+            {
+                // Use the firing interval to reopen range, never dash into a shotgun.
+                if (cooldown < .38f) return false;
+                if (movement.BeginBurst(player.position, true, true)) return true;
+                return closingSpeed > .5f && cooldown >= .60f &&
+                       movement.BeginBurst(player.position, false, true);
+            }
+
+            // Hold the middle band for wings, delayed shots, lead and rail.
+            // Spend a forward dash only to recover a distant firing position.
+            if (distance < 16f || (distance < 20f &&
+                (cooldown < .60f || closingSpeed > .5f))) return false;
+            return movement.BeginBurst(player.position, false, longApproach: true);
         }
 
         private void Remember(Tactic tactic)

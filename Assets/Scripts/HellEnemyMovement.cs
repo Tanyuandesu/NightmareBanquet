@@ -651,14 +651,14 @@ namespace TaninSokuJigoku
 
         public bool BurstActive => burstLeft > 0f;
 
-        public bool BeginBurst(Vector3 playerPosition, bool sideways, bool escaping = false)
+        public bool BeginBurst(Vector3 playerPosition, bool sideways, bool escaping = false, bool longApproach = false)
         {
             if (!Ready || BurstActive || Time.time < (sideways ? nextSlide : nextBurst)) return false;
             Vector3 forward = playerPosition - transform.position;
             forward.y = 0f;
             float distance = forward.magnitude;
             if (distance < .001f || (!escaping && (distance < (sideways ? 1.3f : 2.1f) ||
-                distance > (sideways ? 4.5f : 5.2f)))) return false;
+                distance > (longApproach ? 26f : sideways ? 4.5f : 5.2f)))) return false;
             forward /= distance;
             Vector3 direction = sideways
                 ? (Vector3.Cross(Vector3.up, forward) * burstSide - forward * .35f).normalized

@@ -15,10 +15,10 @@ namespace TaninSokuJigoku
 
         private HellPlayerDash dash;
 
-        public void ResetHealth(float maxHp)
+        public void ResetHealth(float maxHp, float? startingHp = null)
         {
             MaxHp = Mathf.Max(1, maxHp);
-            CurrentHp = MaxHp;
+            CurrentHp = Mathf.Clamp(startingHp ?? MaxHp, 1f, MaxHp);
             if (dash == null) dash = GetComponent<HellPlayerDash>();
         }
 
