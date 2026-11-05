@@ -647,19 +647,21 @@ namespace TaninSokuJigoku
             burstLeft = burstWindup = 0f;
         }
 
-        public bool BeginBurst(Vector3 playerPosition, bool sideways)
+        public bool BurstActive => burstLeft > 0f;
+
+        public bool BeginBurst(Vector3 playerPosition, bool sideways, bool escaping = false)
         {
             if (!Ready || Time.time < nextBurst) return false;
             Vector3 forward = playerPosition - transform.position;
             forward.y = 0f;
             float distance = forward.magnitude;
-            if (distance < (sideways ? 1.3f : 2.1f) ||
-                distance > (sideways ? 4.5f : 5.2f)) return false;
+            if (distance < .001f || (!escaping && (distance < (sideways ? 1.3f : 2.1f) ||
+                distance > (sideways ? 4.5f : 5.2f)))) return false;
             forward /= distance;
             Vector3 direction = sideways
                 ? (Vector3.Cross(Vector3.up, forward) * burstSide - forward * .35f).normalized
-                : forward;
-            float length = sideways ? 1.65f : Mathf.Min(2.7f, distance - .85f);
+                : (escaping ? -forward : forward);
+            float length = sideways ? 1.65f : (escaping ? 2.7f : Mathf.Min(2.7f, distance - .85f));
             nextBurst = Time.time + .45f;
             if (!BurstLaneClear(direction, length))
             {

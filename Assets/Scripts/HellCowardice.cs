@@ -129,6 +129,7 @@ namespace TaninSokuJigoku
             if (random.NextDouble() >= Mathf.Clamp01(probability)) return;
             if (!FindRetreatDestination(out Vector3 destination)) return;
 
+            movement.CancelBurst();
             fleeDestination = destination;
             float duration = critical
                 ? 5f + (float)random.NextDouble() * 3f

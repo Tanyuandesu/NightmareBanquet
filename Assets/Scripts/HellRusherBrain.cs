@@ -168,6 +168,8 @@ namespace TaninSokuJigoku
             float dt = Time.deltaTime;
             perception.Observe();
             if (movement.TickBurst(dt, player)) return;
+            if (cowardice != null && cowardice.Fleeing && !combat.SingleAttackOnly &&
+                !combat.WindingUp && movement.BeginBurst(player.position, false, true)) return;
             float distance = perception.DistanceToPlayer;
             bool wasWinding = combat.WindingUp;
             bool wasSwinging = combat.Swinging;

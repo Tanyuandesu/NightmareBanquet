@@ -362,8 +362,8 @@ namespace TaninSokuJigoku
 
             if(Retreating)
             {
-                movement.CancelBurst();
                 TickRetreat(dt,distance,travel);
+                if (movement.BurstActive) return;
                 if(perception.PlayerVisible&&cooldown<=0)
                     ChooseAttack(distance, true);
                 return;
@@ -912,6 +912,7 @@ namespace TaninSokuJigoku
 
         private void BeginRetreat()
         {
+            movement.CancelBurst();
             retreatCount++;
             HellCombatAudio.Play(HellSfx.Warn);
             retreatTime=12f;
@@ -991,6 +992,7 @@ namespace TaninSokuJigoku
             retreatTime=Mathf.Max(0f,retreatTime-dt);
             if(retreatTime<=0f)
             {
+                movement.CancelBurst();
                 retreatPath.Clear();
                 Debug.Log("HELL Boss retreat ended: peakStuck=" +
                     PeakRetreatStuckSeconds.ToString("F3") +
@@ -999,6 +1001,8 @@ namespace TaninSokuJigoku
                     ", lastBlink=" + LastBlinkResult, this);
                 return;
             }
+            if (movement.TickBurst(dt, player) || movement.BeginBurst(player.position, false, true))
+                return;
             retreatRepath-=dt;
             if(retreatRepath<=0f||waypoint>=retreatPath.Count||distance<4.2f)
             {

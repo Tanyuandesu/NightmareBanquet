@@ -184,6 +184,8 @@ namespace TaninSokuJigoku
             float dt = Time.deltaTime;
             perception.Observe();
             if (movement.TickBurst(dt, player)) return;
+            if (cowardice != null && cowardice.Fleeing && !combat.SingleAttackOnly &&
+                !combat.BlocksMovement && movement.BeginBurst(player.position, true, true)) return;
             float distance = perception.DistanceToPlayer;
             if (kind == HellEnemyKind.Prefect)
             {
