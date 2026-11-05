@@ -11,7 +11,8 @@ namespace TaninSokuJigoku
     /// </summary>
     public sealed class HellStudentSpriteVisual : MonoBehaviour
     {
-        public enum HeldWeapon { Bat, Megaphone, RedPen, Grimoire, Boss }
+        // Append Fists: preserve the numeric values of existing enum items.
+        public enum HeldWeapon { Bat, Megaphone, RedPen, Grimoire, Boss, Fists }
 
         private const int Cell = 124;
         private const int Columns = 9;
@@ -190,6 +191,7 @@ namespace TaninSokuJigoku
             // Warden cast is included in Git; other attack sheets may still
             // come from the existing local art packs.
             string attackName =
+                weapon == HeldWeapon.Fists ? "FistAttackSouth" :
                 weapon == HeldWeapon.Bat ? "BatAttackSouth" :
                 weapon == HeldWeapon.RedPen ? "FingerAttackSouth" :
                 weapon == HeldWeapon.Grimoire || weapon == HeldWeapon.Boss
@@ -270,7 +272,11 @@ namespace TaninSokuJigoku
             // Weapon overlay cells have pixel-accurate hand offsets for Student A.
             bodyRenderer.sortingOrder = 0;
             weaponRenderer.sortingOrder = 1;
-            weaponRenderer.enabled = held != HeldWeapon.RedPen && held != HeldWeapon.Boss;
+            // An unarmed Rusher attacks through its BODY sprite only.
+            // Never render the bat overlay, even as a temporary prop.
+            weaponRenderer.enabled = held != HeldWeapon.RedPen &&
+                                     held != HeldWeapon.Boss &&
+                                     held != HeldWeapon.Fists;
             ready = true;
             Debug.Log("HELL PixelLab: " + Names[0] + " " + skinId + " + " + held +
                       " visual loaded (8 directions; no bone rigging).");
@@ -636,6 +642,14 @@ namespace TaninSokuJigoku
                                      float progress, float scale,
                                      bool useFrameWeapon)
         {
+            if (held == HeldWeapon.Fists)
+            {
+                // Real South punches supply all torso/arm motion. No bat,
+                // procedural weapon swing, grip/socket or additional hitbox.
+                bodyQuad.localRotation = Quaternion.identity;
+                weaponQuad.localRotation = Quaternion.identity;
+                return;
+            }
             if (held == HeldWeapon.Grimoire)
             {
                 bodyQuad.localRotation = Quaternion.identity;
@@ -841,7 +855,7 @@ namespace TaninSokuJigoku
             // frame; the swing overlay still follows its valid direction.
             int bodyRow = useAttackArt ? 0 :
                 frame == 0 ? 0 :
-                (held == HeldWeapon.Bat ? 9 : 1) + direction;
+                (held == HeldWeapon.Bat || held == HeldWeapon.Fists ? 9 : 1) + direction;
             int bodyCol = useAttackArt
                 ? Mathf.Clamp(Mathf.FloorToInt(attackProgress * 8f) + 1, 1, 8)
                 : frame == 0 ? direction : frame;
@@ -853,7 +867,7 @@ namespace TaninSokuJigoku
             }
             int weaponDirection = attacking && useAttackArt ? 0 : direction;
             int weaponFrame = useAttackWeapon ? bodyCol : attacking ? 0 : frame;
-            if (held != HeldWeapon.Grimoire &&
+            if (held != HeldWeapon.Grimoire && held != HeldWeapon.Fists &&
                 (lastWeaponRow != weaponDirection || lastWeaponCol != weaponFrame))
             {
                 ShowCell(weaponMesh, weaponDirection, weaponFrame,

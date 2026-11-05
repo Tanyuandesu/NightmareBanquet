@@ -72,14 +72,21 @@ namespace TaninSokuJigoku
                                           movement, navigation, seed);
             visual = gameObject.AddComponent<HellRusherVisual>();
             visual.Initialize(health, combat, player);
-            // Phase 1: only training summons use PixelLab artwork.
+            // Reuse the same visual adapter in training and tagged formal runs.
             // Legacy visual still owns the ORIGINAL hitboxes / warnings.
             if (HellTrainingArena.IsActive ||
                 GetComponent<HellStudentSkinTag>() != null)
             {
+                // Skin decides only the melee PRESENTATION. The existing
+                // Rusher attack, speed, windup, hurtbox and damage stay intact.
+                var skinTag = GetComponent<HellStudentSkinTag>();
+                bool fists = skinTag != null &&
+                    HellStudentSkinCatalog.Resolve(skinTag.SkinId).UsesFistMelee;
                 var art = gameObject.AddComponent<HellStudentSpriteVisual>();
-                if (art.Initialize(health, player,
-                    HellStudentSpriteVisual.HeldWeapon.Bat, combat))
+                var poseWeapon = fists
+                    ? HellStudentSpriteVisual.HeldWeapon.Fists
+                    : HellStudentSpriteVisual.HeldWeapon.Bat;
+                if (art.Initialize(health, player, poseWeapon, combat))
                 {
                     foreach (MeshRenderer mr in GetComponentsInChildren<MeshRenderer>(true))
                         if (mr != null && mr.gameObject.name ==

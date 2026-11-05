@@ -52,6 +52,24 @@ namespace TaninSokuJigoku
             return Resources.Load<Texture2D>("HellStudent/" + legacy);
         }
 
+
+        /// <summary>
+        /// A character may use a different VISUAL melee prop without creating
+        /// a new Rusher combat class. Add MeleeStyle.txt containing "Fists"
+        /// beside that character's Body and FistAttackSouth PNG.
+        /// </summary>
+        public bool UsesFistMelee
+        {
+            get
+            {
+                TextAsset marker = Resources.Load<TextAsset>(
+                    "HellStudent/" + SkinId + "/MeleeStyle");
+                return marker != null &&
+                    string.Equals(marker.text.Trim(), "Fists",
+                        System.StringComparison.OrdinalIgnoreCase);
+            }
+        }
+
         public string ExpectedPath(string name)
         {
             return "Assets/Resources/HellStudent/" + SkinId + "/" + name + ".png";
@@ -239,22 +257,33 @@ namespace TaninSokuJigoku
 
         /// <summary>
         /// Deliberate first formal playtest cohort, not every installed skin.
-        /// Only A/B/C can be drawn until their five visual jobs are approved.
+        /// Only A/B/C/D can be drawn after the matching visual assets validate.
         /// Reject incomplete art packs as a WHOLE so each identity can appear
         /// independently in any combat class without invisible/fallback roles.
         /// </summary>
         public static List<string> AvailableFormalSkinIds()
         {
-            string[] candidates = { "StudentA", "StudentB", "StudentC" };
+            string[] candidates = { "StudentA", "StudentB", "StudentC", "StudentD" };
             var ready = new List<string>();
             foreach (string id in candidates)
             {
                 var skin = Resolve(id);
                 var missing = new List<string>();
                 CheckFormalSheet(skin, "Body", 1116, 2108, missing);
-                CheckFormalSheet(skin, "BatOverlay", 1116, 992, missing);
+                // Rusher remains the SAME melee enemy. The visible weapon
+                // can be a bat or the student's two bare fists.
+                bool bareFists = skin.UsesFistMelee;
+                if (id == "StudentD" && !bareFists)
+                    missing.Add("MeleeStyle.txt must specify Fists");
+                if (bareFists)
+                    CheckFormalSheet(skin, "FistAttackSouth", 1116, 124, missing);
+                else
+                {
+                    CheckFormalSheet(skin, "BatOverlay", 1116, 992, missing);
+                    CheckFormalSheet(skin, "BatAttackSouth", 1116, 124, missing);
+                }
+                // Shooter always keeps its separate megaphone overlay.
                 CheckFormalSheet(skin, "MegaphoneOverlay", 1116, 992, missing);
-                CheckFormalSheet(skin, "BatAttackSouth", 1116, 124, missing);
                 CheckFormalSheet(skin, "FingerAttackSouth", 1116, 124, missing);
                 CheckFormalSheet(skin, "BookAttackSouth", 1116, 124, missing);
                 if (missing.Count == 0) ready.Add(id);
