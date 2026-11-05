@@ -23,13 +23,13 @@ namespace TaninSokuJigoku
             "Shotgun capacity", "Easy enemies", "Normal enemies",
             "Hard enemies (fixed)", "Enemy speed multiplier",
             "Enemy damage multiplier", "Regeneration delay",
-            "Regeneration / HP / sec", "Map size"
+            "Regeneration / HP / sec", "Map size", "Max active enemies (1-80)"
         };
 
         private static readonly float[] Steps =
         {
             1f,1f,1f,.1f,.05f,1f,.5f,.01f,.1f,1f,1f,1f,1f,1f,
-            .05f,.05f,1f,.005f,1f
+            .05f,.05f,1f,.005f,1f,1f
         };
 
         private HellGameBootstrap bootstrap;
@@ -110,7 +110,7 @@ namespace TaninSokuJigoku
                 draft.ShotgunCapacity,draft.EnemyCountEasy,
                 draft.EnemyCountNormal,draft.EnemyCountHard,
                 draft.EnemySpeedMul,draft.EnemyDamageMul,
-                draft.RegenDelay,draft.RegenRate,draft.MapSize
+                draft.RegenDelay,draft.RegenRate,draft.MapSize,draft.MaxActiveEnemies
             };
         }
 
@@ -140,6 +140,7 @@ namespace TaninSokuJigoku
                 case 15: draft.EnemyDamageMul=v;break;
                 case 16: draft.RegenDelay=v;break;
                 case 17: draft.RegenRate=v;break;
+                case 19: draft.MaxActiveEnemies=Mathf.RoundToInt(Mathf.Clamp(v,1f,80f));break;
                 case 18: draft.MapSize=Mathf.RoundToInt(v);break;
             }
         }

@@ -22,7 +22,7 @@ namespace TaninSokuJigoku
         // Recheck the player's CURRENT position each time a queued enemy
         // actually spawns; a preselected cell can become unsafe during play.
         public const float SafeSpawnDistance = 9f;
-        public const int EnemyLimit = 10;
+        public static int EnemyLimit => HellTuning.Current.MaxActiveEnemies;
         private const int OpeningCount = 4;
         private const float SpawnInterval = 1f;
         private const float SpawnSpacing = 1.6f;
@@ -299,7 +299,7 @@ namespace TaninSokuJigoku
             HasStarted = true;
             active = total > 0;
             if (!active) Debug.LogError("HELL Run: spawn queue is empty.");
-            while (spawned < OpeningCount && pending.Count > 0)
+            while (spawned < Mathf.Min(OpeningCount, EnemyLimit) && pending.Count > 0)
                 if (!TrySpawnNext()) break;
         }
 
