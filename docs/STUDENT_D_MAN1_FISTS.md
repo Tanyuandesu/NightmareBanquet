@@ -36,9 +36,9 @@ Total: 179 PNGs plus metadata.json = 180 entries.
 - Warden/Boss purple: `Raise_the_right_hand_toward_the_chest_then_bring_u`
 
 Each walk has 36 124x124 and 36 128x128 frames. The 128x128 ones contain
-two fully transparent border pixels on every edge. All 80 source frames
-selected in the two walk atlases were center-cropped 128→124 with NO
-scaling and NO clipped opaque pixels; 8-direction idle frames in both
+two fully transparent border pixels on every edge. Across the atlas build there were 80 center-crop read operations
+(72 unique 128x128 walk frames plus 8 repeated idle reads), all 128→124,
+with NO scaling and NO clipped opaque pixels; 8-direction idle frames in both
 walk groups matched pixel for pixel after cropping. South action source
 frames are already 124x124 and copied unmirrored/unmodified.
 
