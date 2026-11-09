@@ -12,6 +12,7 @@ namespace TaninSokuJigoku
     {
         private readonly HellMapGenerator map;
         private readonly List<Material> materials = new List<Material>();
+        private HellEnvironmentArt environment;
         public GameObject Root { get; private set; }
 
         private HellSchoolGeometry(HellMapGenerator map)
@@ -28,6 +29,12 @@ namespace TaninSokuJigoku
 
         public void Release()
         {
+            if (environment != null)
+            {
+                environment.Release();
+                environment = null;
+            }
+
             if (Root != null)
             {
                 // Disable immediately to prevent old colliders interfering with
@@ -46,14 +53,10 @@ namespace TaninSokuJigoku
         {
             Root = new GameObject("GeneratedSchool_Seed_" + map.Seed);
 
-            Material floor = NewMaterial("Floor", new Color32(37, 31, 29, 255));
-            Material ceiling = NewMaterial("Ceiling", new Color32(20, 24, 28, 255));
-            Color32[] colors =
-            {
-                new Color32(91, 91, 85, 255), new Color32(72, 82, 80, 255),
-                new Color32(91, 75, 69, 255), new Color32(65, 73, 83, 255),
-                new Color32(82, 68, 71, 255), new Color32(79, 76, 64, 255)
-            };
+            HellEnvironmentArt.Palette palette = HellEnvironmentArt.PaletteFor(map.Seed);
+            Material floor = NewMaterial("Floor_" + palette.Name, palette.Floor);
+            Material ceiling = NewMaterial("Ceiling_" + palette.Name, palette.Ceiling);
+            Color32[] colors = palette.Walls;
             Material[] walls = new Material[colors.Length];
             for (int i = 0; i < walls.Length; i++)
                 walls[i] = NewMaterial("Wall_" + i, colors[i]);
@@ -104,6 +107,11 @@ namespace TaninSokuJigoku
                     }
                 }
             }
+
+            // Decorative environment is generated only after authoritative
+            // collision geometry exists. It is a child visual layer with no
+            // colliders and an RNG stream derived solely from the map seed.
+            environment = HellEnvironmentArt.Create(map, Root.transform, palette);
         }
 
         private void Box(string name, Vector3 position, Vector3 scale,
