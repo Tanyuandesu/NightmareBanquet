@@ -11,6 +11,7 @@ namespace TaninSokuJigoku
     /// </summary>
     public sealed class HellEnemyPixelVisual : MonoBehaviour
     {
+        private HellEnemyScaleAnchor proportion;
         private const int TextureWidth = 56;
         private const int TextureHeight = 100;
         private HellEnemyKind kind;
@@ -111,6 +112,9 @@ namespace TaninSokuJigoku
             HitArea("Head", new Vector3(0, .78f, 0),
                     new Vector3(heavy ? .35f : .30f, .22f, .15f), true);
             Redraw(0, 0);
+            proportion=HellEnemyScaleAnchor.For(gameObject);
+            proportion.ConfigureFallback(pixels,TextureWidth, TextureHeight,height,.5f + height * .02f);
+            proportion.ApplyVisual(quad);
         }
 
         private void HitArea(string name, Vector3 offset, Vector3 dimensions, bool head)
@@ -243,8 +247,10 @@ namespace TaninSokuJigoku
                 if (projected > cameraView.pixelHeight * 1.8f)
                     factor = cameraView.pixelHeight * 1.8f / projected;
             }
+            if (HellRuntimeProportions.AdjustActors) factor=1f;
             quad.localScale = new Vector3(width * factor, height * factor, 1f);
             quad.localPosition = new Vector3(0f, .5f + height * .02f * factor, 0f);
+            if (proportion!=null) proportion.ApplyVisual(quad);
         }
 
         private void OnGUI()
@@ -326,13 +332,13 @@ namespace TaninSokuJigoku
         // behind the camera when the Prefect aims directly at the player.
         private void DrawPrefectAimLine(float pixelScale)
         {
-            Vector3 start = transform.position + Vector3.up * .66f;
+            Vector3 start = transform.position + Vector3.up * (proportion!=null?proportion.Height(.66f):.66f);
             float length = map != null
                 ? Mathf.Min(14f, map.WallRayDistance(transform.position,
                     combat.LockedDirection, 14f)) : 14f;
             if (length <= .01f) return;
             Vector3 end = transform.position + combat.LockedDirection * length +
-                          Vector3.up * .50f;
+                          Vector3.up * HellRuntimeProportions.ProjectileHeight;
             float near = cameraView.nearClipPlane + .01f;
             float startDepth = Vector3.Dot(start - cameraView.transform.position,
                                           cameraView.transform.forward);

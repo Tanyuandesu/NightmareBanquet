@@ -11,6 +11,7 @@ namespace TaninSokuJigoku
     /// </summary>
     public sealed class HellBossVisual : MonoBehaviour
     {
+        private HellEnemyScaleAnchor proportion;
         private const int W=45, H=100;
         private const float Height=.86f*.90f;
         private const float Width=Height*.45f;
@@ -69,6 +70,9 @@ namespace TaninSokuJigoku
             HitArea(new Vector3(0,.46f,0),new Vector3(.49f,.40f,.13f),false);
             HitArea(new Vector3(0,.78f,0),new Vector3(.28f,.22f,.15f),true);
             Redraw(0,false,0);
+            proportion=HellEnemyScaleAnchor.For(gameObject);
+            proportion.ConfigureFallback(pixels,W, H,Height,.5f+Height*.02f);
+            proportion.ApplyVisual(image);
         }
 
         public bool TryGetAnomalyFrame(out Texture2D atlas, out Transform quad,
@@ -146,8 +150,10 @@ namespace TaninSokuJigoku
                 if(projected>cameraView.pixelHeight*1.8f)
                     factor=cameraView.pixelHeight*1.8f/projected;
             }
+            if (HellRuntimeProportions.AdjustActors) factor=1f;
             image.localScale=new Vector3(Width*factor,Height*factor,1f);
             image.localPosition=new Vector3(0,.5f+Height*.02f*factor,0);
+            if (proportion!=null) proportion.ApplyVisual(image);
         }
         private void OnGUI()
         {
@@ -189,7 +195,7 @@ namespace TaninSokuJigoku
             {
                 // Long visible firing lane, clamped to the wall calculated
                 // at lock start. The Boss cannot silently redirect it later.
-                Vector3 startWorld=transform.position+Vector3.up*.50f;
+                Vector3 startWorld=transform.position+Vector3.up*HellRuntimeProportions.BeamHeight(transform);
                 Vector3 endWorld=startWorld+boss.CannonAimDirection*
                                   boss.CannonAimDistance;
                 Vector3 startScreen=cameraView.WorldToScreenPoint(startWorld);

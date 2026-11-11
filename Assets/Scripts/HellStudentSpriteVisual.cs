@@ -9,6 +9,7 @@ namespace TaninSokuJigoku
     /// Legacy visual still owns triggers, warnings, and melee/shot FX.
     /// Available only when the local Resources art pack has been imported.
     /// </summary>
+    [DefaultExecutionOrder(-50)]
     public sealed class HellStudentSpriteVisual : MonoBehaviour
     {
         // Append Fists: preserve the numeric values of existing enum items.
@@ -73,6 +74,7 @@ namespace TaninSokuJigoku
         private int lastBodyRow = -1, lastBodyCol = -1;
         private int lastWeaponRow = -1, lastWeaponCol = -1;
         private bool ready;
+        private HellEnemyScaleAnchor proportion;
 
         public bool Ready => ready;
         public string SkinId => skinId;
@@ -277,6 +279,17 @@ namespace TaninSokuJigoku
             weaponRenderer.enabled = held != HeldWeapon.RedPen &&
                                      held != HeldWeapon.Boss &&
                                      held != HeldWeapon.Fists;
+            // Valid attachment pose even if a cast asks for its origin before the first LateUpdate.
+            float initialCanvas=CanvasWorldHeight*(boss!=null ? .90f : 1f);
+            bodyQuad.localPosition=new Vector3(0,.5f,0);
+            bodyQuad.localScale=new Vector3(initialCanvas,initialCanvas,1);
+            weaponQuad.localPosition=held==HeldWeapon.Grimoire
+                ? new Vector3(.35f,.81f,.018f) : new Vector3(0,.5f,.012f);
+            weaponQuad.localScale=held==HeldWeapon.Grimoire
+                ? new Vector3(.38f,.38f,1) : bodyQuad.localScale;
+            proportion=HellEnemyScaleAnchor.For(gameObject);
+            proportion.ConfigureStudent(bodyAtlas,boss!=null);
+            proportion.ApplyStudent(billboard);
             ready = true;
             Debug.Log("HELL PixelLab: " + Names[0] + " " + skinId + " + " + held +
                       " visual loaded (8 directions; no bone rigging).");
@@ -290,16 +303,24 @@ namespace TaninSokuJigoku
         public bool TryGetPrefectFingertip(out Vector3 position)
         {
             position = transform.position;
-            if (!ready || held != HeldWeapon.RedPen || !hasAttackAtlas ||
+            if (!ready || (held != HeldWeapon.RedPen && held != HeldWeapon.Boss) || !hasAttackAtlas ||
                 view == null || health == null || !health.Alive) return false;
             Vector3 toward = view.transform.position - transform.position;
             toward.y = 0f;
             Quaternion facing = toward.sqrMagnitude > .0001f
                 ? Quaternion.LookRotation(toward, Vector3.up) : billboard.rotation;
             float scale = bodyQuad.localScale.y;
-            position = transform.position + Vector3.up * .5f + facing *
-                new Vector3(-(80f / Cell - .5f) * scale,
-                            (.5f - 50f / Cell) * scale, .012f);
+            var source=new Vector3(-(80f/Cell-.5f)*scale,
+                .5f+(.5f-50f/Cell)*scale,.012f);
+            position=transform.position+facing*(proportion!=null?proportion.Point(source):source);
+            return true;
+        }
+
+        public bool TryGetBookOrigin(out Vector3 position)
+        {
+            position=transform.position;
+            if (!ready || held!=HeldWeapon.Grimoire || weaponQuad==null) return false;
+            position=weaponQuad.position;
             return true;
         }
 
@@ -899,6 +920,7 @@ namespace TaninSokuJigoku
                 if (heightOnScreen > view.pixelHeight * 1.8f)
                     scale = view.pixelHeight * 1.8f / heightOnScreen;
             }
+            if (HellRuntimeProportions.AdjustActors) scale=1f;
             if (boss != null) scale *= .90f;
             bodyQuad.localScale = new Vector3(CanvasWorldHeight * scale,
                                                CanvasWorldHeight * scale, 1f);
@@ -913,6 +935,8 @@ namespace TaninSokuJigoku
             SetAttackMotion(weaponDirection, attachmentFrame, attacking,
                             useAttackArt, attackProgress, scale,
                             useAttackWeapon);
+
+            if (proportion!=null) proportion.ApplyStudent(billboard);
 
             bool hit = health != null && health.HitFlash > 0f;
             Color tint = boss != null && boss.BlinkFlash > 0f

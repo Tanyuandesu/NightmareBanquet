@@ -60,6 +60,11 @@ namespace TaninSokuJigoku
         public void ResetForRun()
         {
             Restore();
+            if (view!=null)
+            {
+                rest=new Vector3(0,HellRuntimeProportions.Profile.EyeHeight,0);
+                view.transform.localPosition=rest;
+            }
             remaining = duration = strength = 0f;
         }
 

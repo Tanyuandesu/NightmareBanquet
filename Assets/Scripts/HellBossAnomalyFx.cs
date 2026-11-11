@@ -282,7 +282,7 @@ namespace TaninSokuJigoku
                 lastPurple = purple; wasFiring = boss.IsFiringCannon;
                 return;
             }
-            Vector3 a = hasFrame ? Anchor(.33f, .61f) : transform.position + Vector3.up * .5f;
+            Vector3 a = hasFrame ? Anchor(.33f, .61f) : transform.position + Vector3.up * HellRuntimeProportions.BeamHeight(transform);
             Vector3 b = hasFrame ? Anchor(.67f, .61f) : a;
             Vector3 tip = hasFrame ? Anchor(.645f, .40f) : a;
             if (purple > lastPurple + .02f)
@@ -348,7 +348,7 @@ namespace TaninSokuJigoku
             stage = Mathf.Max(stage, ratio <= .10f ? 3 : ratio <= .34f ? 2 : ratio <= .67f ? 1 : 0);
             hitRemaining = .14f;
             ReadFrame(out current);
-            Burst(current.Atlas != null ? current.Position : transform.position + Vector3.up * .5f, 5, .15f);
+            Burst(current.Atlas != null ? current.Position : transform.position + Vector3.up * HellRuntimeProportions.BeamHeight(transform), 5, .15f);
         }
         private void TickShards(float dt)
         {

@@ -36,7 +36,7 @@ namespace TaninSokuJigoku
             }
         }
 
-        private const float ProjectileHeight = .5f;
+        private static float ProjectileHeight => HellRuntimeProportions.ProjectileHeight;
         private const float RailTrailLength = 1.20f;
         private readonly List<Texture2D> textures = new List<Texture2D>();
         private readonly List<Material> materials = new List<Material>();

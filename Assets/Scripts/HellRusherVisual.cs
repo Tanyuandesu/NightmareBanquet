@@ -16,6 +16,7 @@ namespace TaninSokuJigoku
     /// </summary>
     public sealed class HellRusherVisual : MonoBehaviour
     {
+        private HellEnemyScaleAnchor proportion;
         private const int TextureWidth = 45;
         private const int TextureHeight = 100;
         private const float HtmlHeight = .86f;
@@ -125,6 +126,9 @@ namespace TaninSokuJigoku
                     new Vector3(.30f, .22f, .15f), true);
 
             Redraw(0, 0);
+            proportion=HellEnemyScaleAnchor.For(gameObject);
+            proportion.ConfigureFallback(pixels,TextureWidth, TextureHeight,HtmlHeight,HtmlCenterY);
+            proportion.ApplyVisual(sprite);
         }
 
         private void HitArea(string name, Vector3 center, Vector3 size, bool head)
@@ -235,12 +239,14 @@ namespace TaninSokuJigoku
                     if (projectedHeight > maximum)
                         factor = maximum / projectedHeight;
                 }
+                if (HellRuntimeProportions.AdjustActors) factor=1f;
                 sprite.localScale = new Vector3(HtmlWidth * factor,
                                                 HtmlHeight * factor, 1f);
                 // The HTML top edge is horizon - .52*h, not exactly
                 // center-anchored; keep that 2% vertical bias when clamped.
                 sprite.localPosition = new Vector3(
                     0f, .5f + HtmlHeight * .02f * factor, 0f);
+                if (proportion!=null) proportion.ApplyVisual(sprite);
             }
         }
 

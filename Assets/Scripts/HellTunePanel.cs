@@ -227,7 +227,7 @@ namespace TaninSokuJigoku
             float footerHeight=102f;
             float viewportH=Mathf.Max(70f,height-84f-footerHeight);
             var viewport=new Rect(panel.x+16,scrollTop,innerWidth,viewportH);
-            float contentHeight=Mathf.Ceil(Names.Length/2f)*rowH+12f;
+            float contentHeight=Mathf.Ceil(Names.Length/2f)*rowH+86f;
             scroll=GUI.BeginScrollView(viewport,scroll,
                  new Rect(0,0,innerWidth-12f,contentHeight),false,true);
 
@@ -257,7 +257,23 @@ namespace TaninSokuJigoku
                         SetField(i,newSens);
                 }
             }
+            float profileY=Mathf.Ceil(Names.Length/2f)*rowH+6f;
+            GUI.Label(new Rect(0,profileY,innerWidth-20,22),
+                "SCALE TEST "+HellRuntimeProportions.Mode+" / restart same Seed, reset battle",label);
+            int requested=-1;
+            string[] profileNames={"ORIGINAL","A / BUILDING","C / COMBINED"};
+            for (int i=0; i<3; i++)
+                if (GUI.Button(new Rect(i*(innerWidth-20)/3f,profileY+26,(innerWidth-28)/3f,27),
+                    profileNames[i],button)) requested=i;
             GUI.EndScrollView();
+            if (requested>=0)
+            {
+                Close();
+                if (bootstrap!=null) bootstrap.ApplyProportionTest((HellProportionMode)requested);
+                GUI.color=oldColor;
+                GUI.depth=oldDepth;
+                return;
+            }
 
             float footer=panel.y+height-94f;
             // A large slider complements precise numerical sensitivity entry.

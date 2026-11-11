@@ -36,12 +36,16 @@ namespace TaninSokuJigoku
         private HellTrainingArena training;
 
         public uint CurrentSeed => seed;
+        public HellSchoolGeometry CurrentGeometry => geometry;
+        public HellMapGenerator CurrentMap => school;
         public HellRunDifficulty TrainingDifficulty =>
             training != null && training.Active ?
             training.Difficulty : HellRunDifficulty.Normal;
         private uint seed;
         private bool dead;
         private int suppressHotkeysFrame = -1;
+        private Vector3? proportionTestPosition;
+        private float proportionTestYaw, proportionTestPitch;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Install()
@@ -171,6 +175,56 @@ namespace TaninSokuJigoku
             if (HellGameFlow.IsTitle) SilenceForTitle();
         }
 
+        /// <summary>Restart a comparable session; never mix old attacks with a new coordinate mapping.</summary>
+        public void ApplyProportionTest(HellProportionMode mode)
+        {
+            if (school==null || player==null) return;
+            var oldMode=HellRuntimeProportions.Mode;
+            var position=player.transform.position;
+            float yaw=player.transform.eulerAngles.y;
+            float pitch=player.View!=null ? -Mathf.DeltaAngle(0,player.View.transform.localEulerAngles.x) : 0;
+            proportionTestPosition=position;
+            proportionTestYaw=yaw;
+            proportionTestPitch=pitch;
+            // Clear old damage triggers immediately, before deferred actor destruction.
+            foreach (var hit in FindObjectsByType<HellHitbox>(FindObjectsSortMode.None))
+            {
+                var collider=hit.GetComponent<Collider>();
+                if (collider!=null) collider.enabled=false;
+            }
+            HellRuntimeProportions.Select(mode);
+            try { ApplyTuning(true,seed); }
+            catch
+            {
+                HellRuntimeProportions.Select(oldMode);
+                ApplyTuning(true,seed);
+                throw;
+            }
+            finally { proportionTestPosition=null; }
+            if (cameraShake!=null) cameraShake.ResetForRun();
+            if (HellGameFlow.IsTitle) SilenceForTitle();
+            suppressHotkeysFrame=Time.frameCount;
+        }
+
+        private void ResetPlayerForMap()
+        {
+            if (proportionTestPosition.HasValue)
+                player.RestoreProportionTestPose(proportionTestPosition.Value,proportionTestYaw,proportionTestPitch);
+            else
+                player.ResetAt(school.PlayerSpawn,school.PlayerYaw);
+        }
+
+        private void OnGUI()
+        {
+            if (!Application.isPlaying) return;
+            var profile=HellRuntimeProportions.Profile;
+            var box=new Rect(Mathf.Max(8,Screen.width-356),Screen.height-28,348,23);
+            GUI.Box(box,"SCALE TEST "+HellRuntimeProportions.Mode+
+                " | H "+profile.WallHeight.ToString("0.00")+
+                " | V "+(profile.CharacterScale*100).ToString("0")+
+                "% | E "+profile.EyeHeight.ToString("0.00")+" | F3");
+        }
+
         /// <summary>Start a complete fresh battle from title, result or pause.
         /// Clear old formal state BEFORE map reset to avoid double-spawning.</summary>
         public void StartMenuRun(HellRunDifficulty difficulty, bool sameSeed = false)
@@ -208,7 +262,7 @@ namespace TaninSokuJigoku
                 difficulty == HellRunDifficulty.Hard ? HellRunProfile.Hard :
                 difficulty == HellRunDifficulty.Normal ? HellRunProfile.Normal :
                 HellRunProfile.Easy);
-            player.ResetAt(school.PlayerSpawn,school.PlayerYaw);
+            ResetPlayerForMap();
             health.ResetHealth(profile.PlayerHp);
             dash.Configure(profile);
             dash.ResetForRun();
@@ -244,7 +298,7 @@ namespace TaninSokuJigoku
             if (killFx != null) killFx.Clear();
             if (cameraShake != null) cameraShake.ResetForRun();
             if (player != null && school != null)
-                player.ResetAt(school.PlayerSpawn, school.PlayerYaw);
+                ResetPlayerForMap();
             if (miniMap != null && school != null) miniMap.ResetForRun(school);
             SilenceForTitle();
             dead = false;
@@ -285,7 +339,7 @@ namespace TaninSokuJigoku
                 HellMapGenerator.Build(HellTuning.Current.MapSize, seed);
             geometry = HellSchoolGeometry.Create(school);
             navigation = HellRuntimeNavigation.Build(school);
-            player.ResetAt(school.PlayerSpawn, school.PlayerYaw);
+            ResetPlayerForMap();
             health.ResetHealth(HellTuning.Current.EasyHp);
             if (dash != null) dash.ResetForRun();
             if (weapon != null) weapon.ResetForRun(school);

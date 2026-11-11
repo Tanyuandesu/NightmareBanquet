@@ -78,6 +78,7 @@ namespace TaninSokuJigoku
         {
             Root = new GameObject("GeneratedSchool_Seed_" + map.Seed);
 
+            float wallHeight=previewOnly ? HellWorldScale.WallHeight : HellRuntimeProportions.Profile.WallHeight;
             HellEnvironmentArt.Palette palette = HellEnvironmentArt.PaletteFor(map.Seed);
             Material floor = NewMaterial("Floor_" + palette.Name, palette.Floor);
             Material ceiling = NewMaterial("Ceiling_" + palette.Name, palette.Ceiling);
@@ -107,9 +108,9 @@ namespace TaninSokuJigoku
                     {
                         int index = (int)(Hash(start, y, map.Seed) % (uint)walls.Length);
                         Box("Wall",
-                            center + Vector3.up * (HellWorldScale.WallHeight * .5f),
+                            center + Vector3.up * (wallHeight * .5f),
                             new Vector3(length * HellWorldScale.Cell,
-                                HellWorldScale.WallHeight, HellWorldScale.Cell),
+                                wallHeight, HellWorldScale.Cell),
                             walls[index], true);
                     }
                     else
@@ -124,7 +125,7 @@ namespace TaninSokuJigoku
                         // ceiling maintains that impression without introducing
                         // a 3x taller corridor and wall projection.
                         Box("Ceiling",
-                            center + Vector3.up * (HellWorldScale.WallHeight +
+                            center + Vector3.up * (wallHeight +
                                 HellWorldScale.CeilingThickness * .5f),
                             new Vector3(length * HellWorldScale.Cell,
                                 HellWorldScale.CeilingThickness, HellWorldScale.Cell),
@@ -137,7 +138,7 @@ namespace TaninSokuJigoku
             // collision geometry exists. It is a child visual layer with no
             // colliders and an RNG stream derived solely from the map seed.
             if (architectureEnabled)
-                architecture = HellSchoolArchitecture.Create(HellSchoolArchitecturePlan.Build(map, previewProfile), Root.transform);
+                architecture = HellSchoolArchitecture.Create(HellSchoolArchitecturePlan.Build(map, previewOnly ? previewProfile : HellRuntimeProportions.Profile), Root.transform);
             else
                 environment = HellEnvironmentArt.Create(map, Root.transform, palette);
         }

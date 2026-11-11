@@ -45,7 +45,7 @@ namespace TaninSokuJigoku
             var cameraObject = new GameObject("FPS Camera");
             cameraObject.tag = "MainCamera";
             cameraObject.transform.SetParent(transform, false);
-            cameraObject.transform.localPosition = new Vector3(0, HellWorldScale.CameraEyeHeight, 0);
+            cameraObject.transform.localPosition = new Vector3(0, HellRuntimeProportions.Profile.EyeHeight, 0);
             view = cameraObject.AddComponent<Camera>();
             view.clearFlags = CameraClearFlags.SolidColor;
             view.backgroundColor = new Color32(5, 6, 7, 255);
@@ -67,9 +67,20 @@ namespace TaninSokuJigoku
             footstepTimer = 0f;
             pitch = 0;
             if (dash != null) dash.ResetForRun();
-            if (view != null) view.transform.localRotation = Quaternion.identity;
+            if (view != null)
+            {
+                view.transform.localPosition=new Vector3(0,HellRuntimeProportions.Profile.EyeHeight,0);
+                view.transform.localRotation=Quaternion.identity;
+            }
             alive = true;
             controller.enabled = true;
+        }
+
+        public void RestoreProportionTestPose(Vector3 position,float yaw,float cameraPitch)
+        {
+            ResetAt(position,yaw);
+            pitch=Mathf.Clamp(cameraPitch,-PitchLimit,PitchLimit);
+            if (view!=null) view.transform.localRotation=Quaternion.Euler(-pitch,0,0);
         }
 
         public void SetAlive(bool value)

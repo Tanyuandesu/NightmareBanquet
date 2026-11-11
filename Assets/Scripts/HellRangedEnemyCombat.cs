@@ -169,6 +169,10 @@ namespace TaninSokuJigoku
                 else if (visible && cooldown <= 0 && distance > 3f)
                 {
                     Vector3 angle = HorizontalDirection(transform.position, player.position);
+                    float? castHeight=null;
+                    var art=GetComponent<HellStudentSpriteVisual>();
+                    if (HellRuntimeProportions.AdjustActors && art!=null && art.TryGetBookOrigin(out var cast))
+                        castHeight=cast.y;
                     float damage = 27f * profile.Damage * (profile.PressureEnabled ? .42f : .58f);
                     // Give every lane a distinct launch beat; independent
                     // random delays previously clustered and looked instant.
@@ -183,7 +187,7 @@ namespace TaninSokuJigoku
                                 (i == 2 ? 2.18f : 2.05f) *
                                 profile.ProjectileFactor(Pressure), damage,
                                 StaggeredAmberDelay(i, spread.Length, reverseRelease),
-                                angle, i, spread.Length);
+                                angle, i, spread.Length,visualHeight:castHeight);
                     }
                     else
                     {
@@ -194,7 +198,7 @@ namespace TaninSokuJigoku
                                 (i == 1 ? 2.18f : 2.05f) *
                                 profile.ProjectileFactor(Pressure), damage,
                                 StaggeredAmberDelay(i, spread.Length, reverseRelease),
-                                angle, i, spread.Length);
+                                angle, i, spread.Length,visualHeight:castHeight);
                     }
                     cooldown = (3.1f + (float)rng.NextDouble() * .65f) *
                                Cadence * HellEnemyArchetypes.AmberCooldownMultiplier;
@@ -257,9 +261,13 @@ namespace TaninSokuJigoku
         private void ShootRail()
         {
             if (playerHealth == null || playerHealth.IsDead || projectiles == null) return;
+            Vector3? source=null;
+            var art=GetComponent<HellStudentSpriteVisual>();
+            if (HellRuntimeProportions.Mode!=HellProportionMode.Original && art!=null &&
+                art.TryGetPrefectFingertip(out var tip)) source=tip;
             projectiles.Fire(transform.position, lockedDirection, profile.RailSpeed,
                              30f * profile.Damage,
-                             HellEnemyProjectileField.HellShotKind.Rail);
+                             HellEnemyProjectileField.HellShotKind.Rail,visualOrigin:source);
             ShotFlash = .12f;
             ResolvedAttacks++;
         }

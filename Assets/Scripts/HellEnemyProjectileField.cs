@@ -182,7 +182,7 @@ namespace TaninSokuJigoku
                 new Color(.72f,.22f,.99f,.36f));
             var core = AddBeamLine(root, "White hot cannon spine", .78f,
                 new Color(.99f,.88f,1f,.95f));
-            Vector3 a = origin + Vector3.up * .50f;
+            Vector3 a = origin + Vector3.up * HellRuntimeProportions.BeamHeight(owner);
             Vector3 b = a + direction * length;
             halo.SetPosition(0, a); halo.SetPosition(1, b);
             core.SetPosition(0, a); core.SetPosition(1, b);
@@ -262,7 +262,7 @@ namespace TaninSokuJigoku
                 // Re-clip EVERY frame to the first wall along the new angle.
                 // Never let the rendered column diverge from its hit segment.
                 beam.Length = map.WallRayDistance(beam.Origin, beam.Direction, 28f);
-                Vector3 tip = beam.Origin + Vector3.up*.50f;
+                Vector3 tip = beam.Origin + Vector3.up*HellRuntimeProportions.BeamHeight(beam.Owner);
                 Vector3 end = tip + beam.Direction*beam.Length;
                 beam.Halo.SetPosition(0, tip);
                 beam.Halo.SetPosition(1, end);
@@ -324,7 +324,7 @@ namespace TaninSokuJigoku
         /// </summary>
         public void FireDelayedAmber(Vector3 from, Vector3 flatDirection,
                                      float speed, float damage, float delaySeconds,
-                                     Vector3 volleyForward, int lane, int volleyCount, AttackSample sample = null)
+                                     Vector3 volleyForward, int lane, int volleyCount, AttackSample sample = null, float? visualHeight = null)
         {
             Vector3 forward = volleyForward;
             forward.y = 0f;
@@ -363,7 +363,7 @@ namespace TaninSokuJigoku
                          Mathf.Clamp(delaySeconds,
                            HellEnemyArchetypes.AmberMinDelay,
                            HellEnemyArchetypes.AmberMaxDelay),
-                         start, center, sample: sample);
+                         start, center, visualOrigin: visualHeight.HasValue ? (Vector3?)(start+Vector3.up*visualHeight.Value) : null, sample: sample);
         }
 
         private bool IsWallAt(Vector3 p)
@@ -428,8 +428,8 @@ namespace TaninSokuJigoku
             var shot = new Shot
             {
                 Sample = sample, Position = position, Velocity = direction * speed,
-                VisualOffset = kind == HellShotKind.Rail && visualOrigin.HasValue
-                    ? visualOrigin.Value - (position + Vector3.up * .5f) : Vector3.zero,
+                VisualOffset = visualOrigin.HasValue
+                    ? visualOrigin.Value - (position + Vector3.up * HellRuntimeProportions.ProjectileHeight) : Vector3.zero,
                 Damage = damage, Radius = radius, Life = rail ? 1.65f : 6f,
                 Kind = kind,
                 HoldRemaining = holdSeconds,
