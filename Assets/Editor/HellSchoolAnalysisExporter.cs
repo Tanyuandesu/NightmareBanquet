@@ -34,15 +34,17 @@ namespace TaninSokuJigoku
             string output = Path.GetFullPath(Path.Combine(Application.dataPath, "../Artifacts/SchoolAnalysis"));
             Directory.CreateDirectory(output);
             var summary = new StringBuilder("size,seed,training,walkable,corridors,rooms,junctions,connectors,deadEnds,ambiguousCells,ambiguousPercent,roomAreas\n");
+            var semanticSummary = new StringBuilder("size,seed,training,roomCandidates,classroomCandidates,reviewRooms,complexRegions,trafficRegions,crossingRegions,entranceRegions,doorSites,roomsWithDoors\n");
             for (int group = 0; group < Sizes.Length; group++)
                 for (int i = 0; i < Seeds.GetLength(1); i++)
-                    Export(output, HellMapGenerator.Build(Sizes[group], Seeds[group,i]), summary);
-            Export(output, HellMapGenerator.BuildTraining(0), summary);
+                    Export(output, HellMapGenerator.Build(Sizes[group], Seeds[group,i]), summary, semanticSummary);
+            Export(output, HellMapGenerator.BuildTraining(0), summary, semanticSummary);
             File.WriteAllText(Path.Combine(output, "summary.csv"), summary.ToString());
+            File.WriteAllText(Path.Combine(output, "semantics-summary.csv"), semanticSummary.ToString());
             Debug.Log("Validated and exported 30 procedural maps and the training map to " + output);
         }
 
-        static void Export(string output, HellMapGenerator map, StringBuilder summary)
+        static void Export(string output, HellMapGenerator map, StringBuilder summary, StringBuilder semanticSummary)
         {
             string prefix = Path.Combine(output, map.IsTraining ? "training" : map.Size + "-" + map.Seed);
             string before = MapSnapshot(map);
@@ -57,6 +59,7 @@ namespace TaninSokuJigoku
                     "Four-room training fixture", prefix);
             }
 
+            ValidateReviewCases(map, analysis, prefix);
             var rebuilt = map.IsTraining ? HellMapGenerator.BuildTraining(map.Seed) : HellMapGenerator.Build(map.Size, map.Seed);
             Verify(before == MapSnapshot(rebuilt), "Generator replay differs", prefix);
             var replay = HellSchoolSpatialAnalyzer.Analyze(rebuilt);
@@ -65,9 +68,26 @@ namespace TaninSokuJigoku
             string grid = IdGrid(analysis);
             Verify(regions == RegionTable(replay) && grid == IdGrid(replay), "Semantic replay differs", prefix);
 
+            var evidence = EvidenceTable(analysis);
+            var sites = DoorTable(analysis);
+            var cores = CoreTable(analysis);
+            Verify(evidence == EvidenceTable(replay) && sites == DoorTable(replay) && cores == CoreTable(replay),
+                "Evidence, internal cores or door geometry differs on replay", prefix);
+            File.WriteAllText(prefix + "-evidence.csv", evidence);
+            File.WriteAllText(prefix + "-doors.csv", sites);
+            File.WriteAllText(prefix + "-cores.csv", cores);
             File.WriteAllText(prefix + "-regions.csv", regions);
             File.WriteAllText(prefix + "-ids.csv", grid);
             WritePng(prefix + ".png", analysis);
+            WritePng(prefix + "-semantics.png", analysis, true);
+            var regionsList = analysis.Regions;
+            int rooms = regionsList.Count(r => r.Role == HellSchoolRole.RoomCandidate);
+            int classrooms = regionsList.Count(r => r.IsClassroomCandidate);
+            semanticSummary.AppendLine(string.Join(",", new object[] { map.Size, map.Seed, map.IsTraining ? 1 : 0,
+                rooms, classrooms, rooms - classrooms, regionsList.Count(r => r.IsComplex),
+                regionsList.Count(r => r.IsTraffic), regionsList.Count(r => r.IsCrossing),
+                regionsList.Count(r => r.IsEntrance), regionsList.Sum(r => r.DoorSites.Count),
+                regionsList.Count(r => r.DoorSites.Count > 0) }));
             var counts = analysis.Regions.GroupBy(r => r.Role).ToDictionary(g => g.Key, g => g.Count());
             var areas = analysis.Regions.Where(r => r.Role == HellSchoolRole.RoomCandidate).Select(r => r.Cells.Count).OrderBy(n => n);
             int open = analysis.Regions.Sum(r => r.Cells.Count);
@@ -77,6 +97,42 @@ namespace TaninSokuJigoku
                                          HellSchoolRole.Connector, HellSchoolRole.DeadEnd })
                 summary.Append(",").Append(counts.TryGetValue(role, out int n) ? n : 0);
             summary.AppendFormat(Invariant, ",{0},{1:F2},{2}\n", ambiguous, 100d * ambiguous / open, string.Join(" ", areas));
+        }
+
+        // Regression fixtures from the independent Phase 1 review.
+        static void ValidateReviewCases(HellMapGenerator map, HellSchoolSpatialAnalysis a, string prefix)
+        {
+            if (map.IsTraining)
+            {
+                Verify(a.Regions.Count(r => r.IsClassroomCandidate) == 4 &&
+                    a.Regions.All(r => r.DoorSites.Count == 0), "Training rooms and wide connections", prefix);
+                return;
+            }
+            int id;
+            switch (map.Seed)
+            {
+                case 2796210413u:
+                    Verify(a.Regions[34].DoorSites.Any(d => d.Width == 2 && d.Cell.x == 9 && d.Cell.y == 27),
+                        "Two-cell jambed door", prefix);
+                    return;
+                case 1150508477u:
+                    var small = a.Regions[27];
+                    Verify(small.IsClassroomCandidate && small.Cores.Count == 0 && small.OpeningCount == 1,
+                        "Intact narrow rectangular room", prefix);
+                    id = 2;
+                    break;
+                case 317089695u: id = 12; break;
+                case 840118659u: id = 95; break;
+                default: return;
+            }
+            var reviewed = a.Regions[id-1];
+            Verify(reviewed.IsTraffic && !reviewed.IsClassroomCandidate && reviewed.DoorSites.Count == 0,
+                "Reviewed space must remain available to traffic only", prefix);
+            if (id == 12)
+                Verify(reviewed.Role == HellSchoolRole.RoomCandidate && reviewed.IsCrossing &&
+                    reviewed.TrafficOpeningCount >= 3, "Multi-entrance room", prefix);
+            else
+                Verify(reviewed.IsComplex && reviewed.Cores.Count >= 2, "Multiple internal cores", prefix);
         }
 
         static string RegionTable(HellSchoolSpatialAnalysis a)
@@ -89,6 +145,37 @@ namespace TaninSokuJigoku
                 csv.AppendLine(string.Join(" ", r.WallFaces.Select(f =>
                     f.Cell.x + ":" + f.Cell.y + ":" + f.Normal.x + ":" + f.Normal.y)));
             }
+            return csv.ToString();
+        }
+
+        static string EvidenceTable(HellSchoolSpatialAnalysis analysis)
+        {
+            var csv = new StringBuilder("id,traffic,crossing,entrance,complex,classroom,openings,trafficOpenings,directions,fill,wallFraction,cores,doors\n");
+            foreach (var r in analysis.Regions)
+                csv.AppendFormat(Invariant, "{0},{1},{2},{3},{4},{5},{6},{7},{8},{9:R},{10:R},{11},{12}\n",
+                    r.Id, r.IsTraffic, r.IsCrossing, r.IsEntrance, r.IsComplex, r.IsClassroomCandidate,
+                    r.OpeningCount, r.TrafficOpeningCount, r.OpeningDirectionCount, r.FillRatio, r.WallRatio, r.Cores.Count, r.DoorSites.Count);
+            return csv.ToString();
+        }
+
+        static string DoorTable(HellSchoolSpatialAnalysis analysis)
+        {
+            var csv = new StringBuilder("room,approach,traffic,x,y,dx,dy,width\n");
+            foreach (var r in analysis.Regions)
+                foreach (var site in r.DoorSites)
+                    csv.AppendFormat(Invariant, "{0},{1},{2},{3},{4},{5},{6},{7}\n", site.RoomRegionId,
+                        site.ApproachRegionId, site.TrafficRegionId, site.Cell.x, site.Cell.y,
+                        site.Normal.x, site.Normal.y, site.Width);
+            return csv.ToString();
+        }
+
+        static string CoreTable(HellSchoolSpatialAnalysis analysis)
+        {
+            var csv = new StringBuilder("region,core,x,y\n");
+            foreach (var r in analysis.Regions)
+                for (int i = 0; i < r.Cores.Count; i++)
+                    foreach (var c in r.Cores[i].Cells)
+                        csv.AppendFormat(Invariant, "{0},{1},{2},{3}\n", r.Id, i + 1, c.x, c.y);
             return csv.ToString();
         }
 
@@ -129,10 +216,38 @@ namespace TaninSokuJigoku
         {
             Verify(a.Size == map.Size && a.Seed == map.Seed && a.IsTraining == map.IsTraining, "Map identity", prefix);
             var occupied = new bool[a.Size,a.Size];
+            var usedDoors = new HashSet<Vector2Int>();
             int next = 1;
             foreach (var r in a.Regions)
             {
                 Verify(r.Id == next++ && r.Cells.Count > 0 && r.Role != HellSchoolRole.Wall, "Region identity", prefix);
+                Verify(r.Confidence >= 0 && r.Confidence <= 1 && !string.IsNullOrEmpty(r.Reason), "Evidence score", prefix);
+                Verify(!r.IsClassroomCandidate || (r.Role == HellSchoolRole.RoomCandidate && !r.IsComplex),
+                    "Unsafe classroom candidate", prefix);
+                foreach (var site in r.DoorSites)
+                {
+                    int dx = site.Normal.x, dy = site.Normal.y;
+                    int tx = Math.Abs(dy), ty = Math.Abs(dx);
+                    int x = site.Cell.x, y = site.Cell.y;
+                    Verify(r.IsClassroomCandidate && r.Id == site.RoomRegionId && Math.Abs(dx) + Math.Abs(dy) == 1 &&
+                        site.Width >= 1 && site.Width <= 2 && site.TrafficRegionId != r.Id &&
+                        map.IsWall(x-tx,y-ty) && map.IsWall(x+site.Width*tx,y+site.Width*ty), "Door jambs / owner", prefix);
+                    for (int i = 0; i < site.Width; i++, x += tx, y += ty)
+                        Verify(usedDoors.Add(new Vector2Int(x,y)) && a.RegionIdAt(x-dx,y-dy) == r.Id &&
+                            a.RegionIdAt(x-2*dx,y-2*dy) == r.Id &&
+                            a.RoleAt(x,y) == HellSchoolRole.Connector && a.RegionIdAt(x,y) == site.ApproachRegionId &&
+                            a.RegionIdAt(x+dx,y+dy) == site.TrafficRegionId &&
+                            a.Regions[site.TrafficRegionId-1].IsTraffic, "Door span / traffic side", prefix);
+                }
+                var coreCells = new HashSet<Vector2Int>();
+                foreach (var core in r.Cores)
+                    foreach (var c in core.Cells)
+                    {
+                        Verify(coreCells.Add(c), "Core overlap", prefix);
+                        for (int dy = -2; dy <= 2; dy++)
+                            for (int dx = -2; dx <= 2; dx++)
+                                Verify(a.RegionIdAt(c.x+dx,c.y+dy) == r.Id, "Core clearance", prefix);
+                    }
                 var neighbors = new HashSet<int>();
                 var faces = new HashSet<string>();
                 foreach (var c in r.Cells)
@@ -166,7 +281,49 @@ namespace TaninSokuJigoku
             if (!passed) throw new InvalidDataException(prefix + " — " + message);
         }
 
-        static void WritePng(string path, HellSchoolSpatialAnalysis a)
+        static void DrawEvidence(HellSchoolSpatialAnalysis a, Color32[] pixels, int width, int scale)
+        {
+            var complexColor = new Color32(188,113,168,255);
+            var reviewColor = new Color32(192,170,109,255);
+            var traffic = new Color32(50,115,185,255);
+            var coreColor = new Color32(225,207,249,255);
+            var doorColor = new Color32(255,255,255,255);
+            foreach (var r in a.Regions)
+            {
+                foreach (var c in r.Cells)
+                {
+                    int start = ((a.Size-1-c.y)*width+c.x)*scale;
+                    bool review = r.Role == HellSchoolRole.RoomCandidate && !r.IsClassroomCandidate;
+                    if (r.IsComplex || review)
+                        for (int y = 0; y < scale; y++)
+                            for (int x = 0; x < scale; x++)
+                                pixels[start+y*width+x] = r.IsComplex ? complexColor : reviewColor;
+                    if (r.IsTraffic && (r.Role == HellSchoolRole.RoomCandidate || r.Role == HellSchoolRole.Ambiguous))
+                        pixels[start] = traffic;
+                    if (r.IsCrossing && (r.Role == HellSchoolRole.RoomCandidate || r.Role == HellSchoolRole.Ambiguous))
+                        pixels[start+1] = Colors[(int)HellSchoolRole.Junction];
+                }
+                foreach (var core in r.Cores)
+                    foreach (var c in core.Cells)
+                    {
+                        int center = ((a.Size-1-c.y)*scale+scale/2)*width+c.x*scale+scale/2;
+                        pixels[center] = coreColor;
+                    }
+            }
+            // Door cells can belong to another region. Paint after all region fills.
+            foreach (var r in a.Regions)
+                foreach (var site in r.DoorSites)
+                    for (int i = 0; i < site.Width; i++)
+                    {
+                        int x = site.Cell.x + i * Math.Abs(site.Normal.y);
+                        int y = site.Cell.y + i * Math.Abs(site.Normal.x);
+                        int center = ((a.Size-1-y)*scale+scale/2)*width+x*scale+scale/2;
+                        pixels[center] = pixels[center-1] = pixels[center+1] = doorColor;
+                        pixels[center-width] = pixels[center+width] = doorColor;
+                    }
+        }
+
+        static void WritePng(string path, HellSchoolSpatialAnalysis a, bool semantics = false)
         {
             const int scale = 6;
             int width = a.Size * scale;
@@ -177,6 +334,7 @@ namespace TaninSokuJigoku
                 for (int py = 0; py < width; py++)
                     for (int px = 0; px < width; px++)
                         pixels[py*width+px] = Colors[(int)a.RoleAt(px/scale,a.Size-1-py/scale)];
+                if (semantics) DrawEvidence(a, pixels, width, scale);
                 texture.SetPixels32(pixels);
                 texture.Apply();
                 File.WriteAllBytes(path, texture.EncodeToPNG());

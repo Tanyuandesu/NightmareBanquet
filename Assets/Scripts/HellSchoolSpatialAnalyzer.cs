@@ -237,26 +237,11 @@ namespace TaninSokuJigoku
                             else if (ids[q] != id) neighbours.Add(ids[q]);
                         }
                     }
-                    float confidence;
-                    string reason = Evidence(roles[first], out confidence);
                     regions.Add(new HellSchoolRegion(id, roles[first], cells,
-                        new List<int>(neighbours), walls, confidence, reason));
+                        new List<int>(neighbours), walls));
                 }
+                new HellSchoolRegionSemantics(size, ids, regions).Measure();
                 return new HellSchoolSpatialAnalysis(map, ids, regions);
-            }
-
-            // Confidence is an ordinal heuristic, not a calibrated probability.
-            private static string Evidence(HellSchoolRole role, out float confidence)
-            {
-                switch (role)
-                {
-                    case HellSchoolRole.Corridor: confidence = .8f; return "Narrow straight run or connected bend.";
-                    case HellSchoolRole.Junction: confidence = .85f; return "At least three narrow traffic arms.";
-                    case HellSchoolRole.RoomCandidate: confidence = .75f; return "Connected 3x3 support, compact footprint and enclosed perimeter.";
-                    case HellSchoolRole.Connector: confidence = .7f; return "Narrow room approach or short throat between wide flanks.";
-                    case HellSchoolRole.DeadEnd: confidence = .95f; return "Single open neighbour or a two-lane blind cap.";
-                    default: confidence = .3f; return "Conflicting or insufficient shape and traffic evidence.";
-                }
             }
         }
     }
