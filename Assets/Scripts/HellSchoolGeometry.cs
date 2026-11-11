@@ -15,18 +15,32 @@ namespace TaninSokuJigoku
         private HellEnvironmentArt environment;
         private HellSchoolArchitecture architecture;
         private readonly bool architectureEnabled;
+        private readonly HellSchoolScaleProfile previewProfile;
+        private readonly bool previewOnly;
         public HellSchoolArchitecture Architecture => architecture;
         public GameObject Root { get; private set; }
 
-        private HellSchoolGeometry(HellMapGenerator map, bool architectureEnabled)
+        private HellSchoolGeometry(HellMapGenerator map, bool architectureEnabled,
+            HellSchoolScaleProfile previewProfile = null, bool previewOnly = false)
         {
             this.map = map;
             this.architectureEnabled = architectureEnabled;
+            this.previewProfile = previewProfile;
+            this.previewOnly = previewOnly;
         }
 
         public static HellSchoolGeometry Create(HellMapGenerator map, bool architectureEnabled = true)
         {
             var geometry = new HellSchoolGeometry(map, architectureEnabled);
+            try { geometry.Build(); }
+            catch { geometry.Release(); throw; }
+            return geometry;
+        }
+
+        /// <summary>Isolated art preview with all primitive colliders immediately disabled.</summary>
+        public static HellSchoolGeometry CreateProportionPreview(HellMapGenerator map,HellSchoolScaleProfile profile)
+        {
+            var geometry=new HellSchoolGeometry(map,true,profile,true);
             try { geometry.Build(); }
             catch { geometry.Release(); throw; }
             return geometry;
@@ -123,7 +137,7 @@ namespace TaninSokuJigoku
             // collision geometry exists. It is a child visual layer with no
             // colliders and an RNG stream derived solely from the map seed.
             if (architectureEnabled)
-                architecture = HellSchoolArchitecture.Create(HellSchoolArchitecturePlan.Build(map), Root.transform);
+                architecture = HellSchoolArchitecture.Create(HellSchoolArchitecturePlan.Build(map, previewProfile), Root.transform);
             else
                 environment = HellEnvironmentArt.Create(map, Root.transform, palette);
         }
@@ -139,7 +153,7 @@ namespace TaninSokuJigoku
             var renderer = go.GetComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
             renderer.enabled = !architectureEnabled;
-            if (!collision)
+            if (!collision || previewOnly)
             {
                 var collider = go.GetComponent<BoxCollider>();
                 collider.enabled = false;

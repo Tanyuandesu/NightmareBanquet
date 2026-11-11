@@ -39,6 +39,7 @@ namespace TaninSokuJigoku
         public int WallRunCount { get; private set; }
         public uint Seed { get; }
         public int Size { get; }
+        public HellSchoolScaleProfile ScaleProfile { get; private set; }
         public Color32[] PaintColors { get; }
 
         private readonly HellMapGenerator map;
@@ -66,12 +67,33 @@ namespace TaninSokuJigoku
             litRegions = new bool[analysis.Regions.Count + 1];
         }
 
-        public static HellSchoolArchitecturePlan Build(HellMapGenerator map)
+        public static HellSchoolArchitecturePlan Build(HellMapGenerator map, HellSchoolScaleProfile profile = null)
         {
             if (map == null) throw new ArgumentNullException(nameof(map));
             var plan = new HellSchoolArchitecturePlan(map, HellSchoolSpatialAnalyzer.Analyze(map));
             plan.Build();
+            plan.ScaleProfile=profile ?? HellSchoolScaleProfile.Reference;
+            if (plan.ScaleProfile!=HellSchoolScaleProfile.Reference) plan.ApplyProportionPreview();
             return plan;
+        }
+
+        private void ApplyProportionPreview()
+        {
+            for (int i=0; i<surfaces.Count; i++)
+            {
+                var q=surfaces[i];
+                q.A.y=ScaleProfile.SurfaceHeight(q.A.y,q.Kind);
+                q.B.y=ScaleProfile.SurfaceHeight(q.B.y,q.Kind);
+                q.C.y=ScaleProfile.SurfaceHeight(q.C.y,q.Kind);
+                q.D.y=ScaleProfile.SurfaceHeight(q.D.y,q.Kind);
+                surfaces[i]=q;
+            }
+            for (int i=0; i<lamps.Count; i++)
+            {
+                var lamp=lamps[i];
+                lamp.Center.y+=ScaleProfile.WallHeight-HellWorldScale.WallHeight;
+                lamps[i]=lamp;
+            }
         }
 
         private void Build()
