@@ -1,0 +1,5 @@
+Unity NOT UNITY - Mono compatibility host
+OS Unix 6.18.57.0
+CPU Host CPU
+GPU NO GPU - compatibility host
+Draw calls and gameplay FPS require a rendered PlayMode capture.

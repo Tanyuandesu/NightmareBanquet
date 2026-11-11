@@ -13,22 +13,33 @@ namespace TaninSokuJigoku
         private readonly HellMapGenerator map;
         private readonly List<Material> materials = new List<Material>();
         private HellEnvironmentArt environment;
+        private HellSchoolArchitecture architecture;
+        private readonly bool architectureEnabled;
+        public HellSchoolArchitecture Architecture => architecture;
         public GameObject Root { get; private set; }
 
-        private HellSchoolGeometry(HellMapGenerator map)
+        private HellSchoolGeometry(HellMapGenerator map, bool architectureEnabled)
         {
             this.map = map;
+            this.architectureEnabled = architectureEnabled;
         }
 
-        public static HellSchoolGeometry Create(HellMapGenerator map)
+        public static HellSchoolGeometry Create(HellMapGenerator map, bool architectureEnabled = true)
         {
-            var geometry = new HellSchoolGeometry(map);
-            geometry.Build();
+            var geometry = new HellSchoolGeometry(map, architectureEnabled);
+            try { geometry.Build(); }
+            catch { geometry.Release(); throw; }
             return geometry;
         }
 
         public void Release()
         {
+            if (architecture != null)
+            {
+                architecture.Release();
+                architecture = null;
+            }
+
             if (environment != null)
             {
                 environment.Release();
@@ -40,12 +51,12 @@ namespace TaninSokuJigoku
                 // Disable immediately to prevent old colliders interfering with
                 // the new map while Unity defers Destroy() until frame end.
                 Root.SetActive(false);
-                Object.Destroy(Root);
+                Dispose(Root);
                 Root = null;
             }
 
             foreach (Material material in materials)
-                if (material != null) Object.Destroy(material);
+                if (material != null) Dispose(material);
             materials.Clear();
         }
 
@@ -111,7 +122,10 @@ namespace TaninSokuJigoku
             // Decorative environment is generated only after authoritative
             // collision geometry exists. It is a child visual layer with no
             // colliders and an RNG stream derived solely from the map seed.
-            environment = HellEnvironmentArt.Create(map, Root.transform, palette);
+            if (architectureEnabled)
+                architecture = HellSchoolArchitecture.Create(HellSchoolArchitecturePlan.Build(map), Root.transform);
+            else
+                environment = HellEnvironmentArt.Create(map, Root.transform, palette);
         }
 
         private void Box(string name, Vector3 position, Vector3 scale,
@@ -122,9 +136,21 @@ namespace TaninSokuJigoku
             go.transform.SetParent(Root.transform, false);
             go.transform.position = position;
             go.transform.localScale = scale;
-            go.GetComponent<MeshRenderer>().sharedMaterial = material;
+            var renderer = go.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.enabled = !architectureEnabled;
             if (!collision)
-                Object.Destroy(go.GetComponent<BoxCollider>());
+            {
+                var collider = go.GetComponent<BoxCollider>();
+                collider.enabled = false;
+                Dispose(collider);
+            }
+        }
+
+        private static void Dispose(Object resource)
+        {
+            if (Application.isPlaying) Object.Destroy(resource);
+            else Object.DestroyImmediate(resource);
         }
 
         private Material NewMaterial(string name, Color color)

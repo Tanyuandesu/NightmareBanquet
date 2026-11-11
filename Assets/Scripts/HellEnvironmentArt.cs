@@ -146,12 +146,12 @@ namespace TaninSokuJigoku
             if (Root != null)
             {
                 Root.SetActive(false);
-                Object.Destroy(Root);
+                Dispose(Root);
                 Root = null;
             }
 
             foreach (Material material in materials)
-                if (material != null) Object.Destroy(material);
+                if (material != null) Dispose(material);
             materials.Clear();
             PropCount = 0;
         }
@@ -293,8 +293,18 @@ namespace TaninSokuJigoku
             go.transform.localScale = scale;
             go.GetComponent<MeshRenderer>().sharedMaterial = material;
             Collider collider = go.GetComponent<Collider>();
-            if (collider != null) Object.Destroy(collider);
+            if (collider != null)
+            {
+                collider.enabled = false;
+                Dispose(collider);
+            }
             PropCount++;
+        }
+
+        private static void Dispose(Object resource)
+        {
+            if (Application.isPlaying) Object.Destroy(resource);
+            else Object.DestroyImmediate(resource);
         }
 
         private Material NewMaterial(string name, Color color)

@@ -28,6 +28,14 @@ namespace TaninSokuJigoku
         };
         static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
 
+        public static IEnumerable<HellMapGenerator> BuildTestMaps()
+        {
+            for (int group = 0; group < Sizes.Length; group++)
+                for (int i = 0; i < Seeds.GetLength(1); i++)
+                    yield return HellMapGenerator.Build(Sizes[group], Seeds[group,i]);
+            yield return HellMapGenerator.BuildTraining(0);
+        }
+
         [MenuItem("Tools/Haunted School/Export and validate phase 1 maps")]
         public static void ExportBatch()
         {
@@ -35,10 +43,7 @@ namespace TaninSokuJigoku
             Directory.CreateDirectory(output);
             var summary = new StringBuilder("size,seed,training,walkable,corridors,rooms,junctions,connectors,deadEnds,ambiguousCells,ambiguousPercent,roomAreas\n");
             var semanticSummary = new StringBuilder("size,seed,training,roomCandidates,classroomCandidates,reviewRooms,complexRegions,trafficRegions,crossingRegions,entranceRegions,doorSites,roomsWithDoors\n");
-            for (int group = 0; group < Sizes.Length; group++)
-                for (int i = 0; i < Seeds.GetLength(1); i++)
-                    Export(output, HellMapGenerator.Build(Sizes[group], Seeds[group,i]), summary, semanticSummary);
-            Export(output, HellMapGenerator.BuildTraining(0), summary, semanticSummary);
+            foreach (var map in BuildTestMaps()) Export(output, map, summary, semanticSummary);
             File.WriteAllText(Path.Combine(output, "summary.csv"), summary.ToString());
             File.WriteAllText(Path.Combine(output, "semantics-summary.csv"), semanticSummary.ToString());
             Debug.Log("Validated and exported 30 procedural maps and the training map to " + output);
