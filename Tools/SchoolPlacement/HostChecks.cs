@@ -13,4 +13,4 @@ using System.Collections.Generic;namespace TaninSokuJigoku { public static class
         }
 
         }}
-class Run{static void Main(){TaninSokuJigoku.HellSchoolPlacementDiagnostics.Audit();}}
+class Run{static void Main(){TaninSokuJigoku.HellSchoolPlacementDiagnostics.Audit();TaninSokuJigoku.HellSchoolAnomalyAudit.Audit();TaninSokuJigoku.HellSchoolAnomalyPreview.Export();}}

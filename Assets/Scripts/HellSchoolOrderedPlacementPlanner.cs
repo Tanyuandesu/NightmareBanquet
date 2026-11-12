@@ -52,7 +52,7 @@ namespace TaninSokuJigoku
                 }
                 if(anchor.Outcome!="Placed")reject(anchor.Outcome);
             }
-            return new HellSchoolPropPlacementPlan{Zones=zones,Anchors=anchors.AsReadOnly(),Items=result.AsReadOnly(),Rejections=new System.Collections.ObjectModel.ReadOnlyDictionary<string,int>(rejected),Seed=map.Seed,Budget=budget};
+            return new HellSchoolPropPlacementPlan{IsOrdered=true,Zones=zones,Anchors=anchors.AsReadOnly(),Items=result.AsReadOnly(),Rejections=new System.Collections.ObjectModel.ReadOnlyDictionary<string,int>(rejected),Seed=map.Seed,Budget=budget};
         }
         private static List<HellSchoolAnchor> SelectAnchors(HellMapGenerator map,IReadOnlyList<HellSchoolZone> zones,HellSchoolSpatialAnalysis analysis)
         {

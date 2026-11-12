@@ -16,6 +16,7 @@ namespace TaninSokuJigoku
         public int Repeat=3;
         public float Spacing=.02f;
         public Color32? Accent;
+        public string InformationKey;
         public int ClockMinutes=70; // 0..719; variants also offset the demonstration hands.
         public HellSchoolScaleProfile Profile=HellSchoolScaleProfile.C;
 

@@ -19,6 +19,12 @@ class RuntimeChecks
     var geometry=HellSchoolGeometry.Create(map);
     Check(geometry.Decorations!=null&&geometry.Decorations.Count>0,"formal geometry did not create decorations");
     Check(geometry.Root.GetComponentsInChildren<Collider>().All(c=>!c.gameObject.name.StartsWith("SchoolProp_")),"prop collider");
+    var decor=geometry.Decorations;
+    int collidersBefore=geometry.Root.GetComponentsInChildren<Collider>().Length;
+    if(decorationMode==HellSchoolDecorationMode.OrderedWallOnly){
+     Check(decor.Institution!=null && !decor.IsAnomalous && decor.SetAnomalous(true) && decor.SetAnomalous(false),"formal information switch");
+    }else Check(decor.Institution==null && !decor.SetAnomalous(true),"legacy isolation");
+    Check(collidersBefore==geometry.Root.GetComponentsInChildren<Collider>().Length,"information changed physics");
     var profile=HellRuntimeProportions.Profile;
     var old=HellSchoolArchitecturePlan.Build(map);
     try {
@@ -63,8 +69,10 @@ class RuntimeChecks
     }finally{geometry.Release();geometry.Release();Check(HellSchoolPropInstance.LiveInstances==0&&HellSchoolPropInstance.LiveMaterials==0,"decoration release");}
    }
   HellSchoolDecorations.Mode=HellSchoolDecorationMode.Off;
+  foreach(var mode in new[]{HellProportionMode.Original,HellProportionMode.A,HellProportionMode.C}){
+  HellRuntimeProportions.Select(mode);
   var off=HellSchoolGeometry.Create(HellMapGenerator.Build(36,672368043));
-  Check(off.Decorations==null,"Off mode created props");off.Release();
+  Check(off.Decorations==null,"Off mode created props");off.Release();}
   HellSchoolDecorations.Mode=HellSchoolDecorationMode.OrderedWallOnly;
   Resources.HidePropsShader=true;
   var fallback=HellSchoolGeometry.Create(HellMapGenerator.Build(36,672368043));

@@ -1,0 +1,1358 @@
+size,seed,profile,zone,anchor,kind,cellX,cellY,normal,anomalous,referenceAnchor,severity,reason
+36,1908776287,C,2,5,Clock,17,14,515,515,0,0,No normal peer
+36,1908776287,C,3,1,Blackboard,5,8,duty.standard,duty.standard,0,0,Normal draw
+36,1908776287,C,3,2,RoomPlate,9,9,1-01,1-01,0,0,Normal draw
+36,1908776287,C,6,9,Noticeboard,27,8,rules.standard,rules.standard,0,0,Normal draw
+36,1908776287,C,18,6,Noticeboard,25,15,rules.standard,rules.standard,0,0,Normal draw
+36,1908776287,C,27,3,Blackboard,8,27,duty.standard,duty.standard,0,0,Normal draw
+36,1908776287,C,27,4,RoomPlate,8,21,1-02,1-02,0,0,Normal draw
+36,1908776287,C,34,8,Noticeboard,22,27,rules.standard,rules.standard,0,0,Normal draw
+36,1908776287,C,35,10,Noticeboard,17,26,rules.standard,rules.standard,0,0,Normal draw
+36,1908776287,C,38,13,Noticeboard,28,33,rules.standard,rules.standard,0,0,Normal draw
+36,1908776287,A,2,5,Clock,17,14,515,515,0,0,No normal peer
+36,1908776287,A,3,1,Blackboard,5,8,duty.standard,duty.standard,0,0,Normal draw
+36,1908776287,A,3,2,RoomPlate,9,9,1-01,1-01,0,0,Normal draw
+36,1908776287,A,6,9,Noticeboard,27,8,rules.standard,rules.standard,0,0,Normal draw
+36,1908776287,A,27,3,Blackboard,8,27,duty.standard,duty.standard,0,0,Normal draw
+36,1908776287,A,27,4,RoomPlate,8,21,1-02,1-02,0,0,Normal draw
+36,1908776287,A,34,8,Noticeboard,22,27,rules.standard,rules.standard,0,0,Normal draw
+36,1908776287,A,35,10,Noticeboard,17,26,rules.standard,rules.standard,0,0,Normal draw
+36,1908776287,A,38,13,Noticeboard,28,33,rules.standard,rules.standard,0,0,Normal draw
+36,1908776287,Reference,2,5,Clock,17,14,515,515,0,0,No normal peer
+36,1908776287,Reference,3,1,Blackboard,5,8,duty.standard,duty.standard,0,0,Normal draw
+36,1908776287,Reference,3,2,RoomPlate,9,9,1-01,1-01,0,0,Normal draw
+36,1908776287,Reference,6,9,Noticeboard,27,8,rules.standard,rules.standard,0,0,Normal draw
+36,1908776287,Reference,27,3,Blackboard,8,27,duty.standard,duty.standard,0,0,Normal draw
+36,1908776287,Reference,27,4,RoomPlate,8,21,1-02,1-02,0,0,Normal draw
+36,1908776287,Reference,34,8,Noticeboard,22,27,rules.standard,rules.standard,0,0,Normal draw
+36,1908776287,Reference,35,10,Noticeboard,17,26,rules.standard,rules.standard,0,0,Normal draw
+36,1908776287,Reference,38,13,Noticeboard,28,33,rules.standard,rules.standard,0,0,Normal draw
+36,3796174271,C,3,1,Blackboard,2,8,duty.standard,duty.standard,0,0,Normal draw
+36,3796174271,C,3,2,RoomPlate,6,7,1-01,1-01,0,0,No normal peer
+36,3796174271,C,5,4,Clock,28,8,535,535,0,0,No normal peer
+36,3796174271,C,7,9,Noticeboard,11,11,rules.standard,rules.standard,0,0,Density cap
+36,3796174271,C,9,12,Noticeboard,15,28,rules.standard,rules.standard,0,0,Normal draw
+36,3796174271,C,10,3,Blackboard,2,18,duty.standard,duty.standard,0,0,Normal draw
+36,3796174271,C,15,7,Noticeboard,26,21,rules.standard,rules.standard,0,0,Normal draw
+36,3796174271,C,16,8,Noticeboard,30,21,rules.standard,rules.standard,0,0,Normal draw
+36,3796174271,C,22,5,Clock,8,28,535,715,4,2,Offset from school time
+36,3796174271,A,3,1,Blackboard,2,8,duty.standard,duty.standard,0,0,Normal draw
+36,3796174271,A,3,2,RoomPlate,6,9,1-01,1-01,0,0,No normal peer
+36,3796174271,A,5,4,Clock,28,8,535,535,0,0,No normal peer
+36,3796174271,A,7,9,Noticeboard,11,11,rules.standard,rules.standard,0,0,Density cap
+36,3796174271,A,9,12,Noticeboard,15,28,rules.standard,rules.standard,0,0,Normal draw
+36,3796174271,A,10,3,Blackboard,2,18,duty.standard,duty.standard,0,0,Normal draw
+36,3796174271,A,15,7,Noticeboard,26,21,rules.standard,rules.standard,0,0,Normal draw
+36,3796174271,A,16,8,Noticeboard,30,21,rules.standard,rules.standard,0,0,Normal draw
+36,3796174271,A,22,5,Clock,8,28,535,715,4,2,Offset from school time
+36,3796174271,Reference,3,1,Blackboard,2,8,duty.standard,duty.standard,0,0,Normal draw
+36,3796174271,Reference,3,2,RoomPlate,6,9,1-01,1-01,0,0,No normal peer
+36,3796174271,Reference,5,4,Clock,28,8,535,535,0,0,No normal peer
+36,3796174271,Reference,7,9,Noticeboard,11,11,rules.standard,rules.standard,0,0,Density cap
+36,3796174271,Reference,9,12,Noticeboard,15,28,rules.standard,rules.standard,0,0,Normal draw
+36,3796174271,Reference,10,3,Blackboard,2,19,duty.standard,duty.standard,0,0,Normal draw
+36,3796174271,Reference,15,7,Noticeboard,26,21,rules.standard,rules.standard,0,0,Normal draw
+36,3796174271,Reference,16,8,Noticeboard,30,21,rules.standard,rules.standard,0,0,Normal draw
+36,3796174271,Reference,22,5,Clock,8,28,535,715,4,2,Offset from school time
+36,4159992305,C,7,6,Clock,24,5,505,505,0,0,Normal draw
+36,4159992305,C,13,9,Noticeboard,9,12,rules.standard,rules.standard,0,0,Density cap
+36,4159992305,C,15,15,Noticeboard,27,14,rules.standard,rules.standard,0,0,Reserved witness
+36,4159992305,C,18,5,Clock,14,18,505,505,0,0,Normal draw
+36,4159992305,C,29,11,Noticeboard,22,19,rules.standard,rules.rollMute,15,1,Conflicting instruction for same cue
+36,4159992305,C,37,1,Blackboard,5,28,duty.standard,duty.standard,0,0,Normal draw
+36,4159992305,C,37,2,RoomPlate,8,23,1-01,1-01,0,0,No normal peer
+36,4159992305,C,43,10,Noticeboard,12,25,rules.standard,rules.standard,0,0,Normal draw
+36,4159992305,C,45,12,Noticeboard,16,26,rules.standard,rules.standard,0,0,Normal draw
+36,4159992305,C,47,3,Blackboard,21,29,duty.standard,duty.standard,0,0,Density cap
+36,4159992305,C,48,4,Blackboard,27,32,duty.standard,duty.standard,0,0,Normal draw
+36,4159992305,A,7,6,Clock,24,5,505,505,0,0,Normal draw
+36,4159992305,A,13,9,Noticeboard,9,12,rules.standard,rules.standard,0,0,Density cap
+36,4159992305,A,15,15,Noticeboard,27,14,rules.standard,rules.standard,0,0,Reserved witness
+36,4159992305,A,18,5,Clock,14,18,505,505,0,0,Normal draw
+36,4159992305,A,29,11,Noticeboard,22,19,rules.standard,rules.rollMute,15,1,Conflicting instruction for same cue
+36,4159992305,A,37,1,Blackboard,5,28,duty.standard,duty.standard,0,0,Normal draw
+36,4159992305,A,43,10,Noticeboard,12,25,rules.standard,rules.standard,0,0,Normal draw
+36,4159992305,A,45,12,Noticeboard,16,26,rules.standard,rules.standard,0,0,Normal draw
+36,4159992305,A,47,3,Blackboard,21,29,duty.standard,duty.standard,0,0,Density cap
+36,4159992305,A,48,4,Blackboard,27,32,duty.standard,duty.standard,0,0,Normal draw
+36,4159992305,Reference,7,6,Clock,24,5,505,505,0,0,Normal draw
+36,4159992305,Reference,13,9,Noticeboard,9,12,rules.standard,rules.standard,0,0,Density cap
+36,4159992305,Reference,15,15,Noticeboard,27,14,rules.standard,rules.standard,0,0,Reserved witness
+36,4159992305,Reference,18,5,Clock,14,18,505,505,0,0,Normal draw
+36,4159992305,Reference,29,11,Noticeboard,22,19,rules.standard,rules.rollMute,15,1,Conflicting instruction for same cue
+36,4159992305,Reference,37,1,Blackboard,5,28,duty.standard,duty.standard,0,0,Normal draw
+36,4159992305,Reference,43,10,Noticeboard,12,25,rules.standard,rules.standard,0,0,Normal draw
+36,4159992305,Reference,45,12,Noticeboard,16,26,rules.standard,rules.standard,0,0,Normal draw
+36,4159992305,Reference,47,3,Blackboard,21,29,duty.standard,duty.standard,0,0,Density cap
+36,4159992305,Reference,48,4,Blackboard,27,32,duty.standard,duty.standard,0,0,Normal draw
+36,1150508477,C,2,8,Noticeboard,21,18,rules.standard,rules.standard,0,0,Normal draw
+36,1150508477,C,3,2,Clock,26,7,505,505,0,0,Normal draw
+36,1150508477,C,15,5,Noticeboard,8,23,rules.standard,rules.rollMute,4,1,Conflicting instruction for same cue
+36,1150508477,C,18,3,Clock,17,24,505,505,0,0,Normal draw
+36,1150508477,C,21,1,Blackboard,32,26,duty.standard,duty.standard,0,0,Normal draw
+36,1150508477,C,23,4,Noticeboard,11,28,rules.standard,rules.standard,0,0,Normal draw
+36,1150508477,A,2,8,Noticeboard,21,18,rules.standard,rules.standard,0,0,Normal draw
+36,1150508477,A,3,2,Clock,26,7,505,505,0,0,Normal draw
+36,1150508477,A,15,5,Noticeboard,8,23,rules.standard,rules.rollMute,4,1,Conflicting instruction for same cue
+36,1150508477,A,18,3,Clock,17,24,505,505,0,0,Normal draw
+36,1150508477,A,21,1,Blackboard,32,26,duty.standard,duty.standard,0,0,Normal draw
+36,1150508477,A,23,4,Noticeboard,11,28,rules.standard,rules.standard,0,0,Normal draw
+36,1150508477,Reference,2,8,Noticeboard,21,18,rules.standard,rules.standard,0,0,Normal draw
+36,1150508477,Reference,3,2,Clock,26,7,505,505,0,0,Normal draw
+36,1150508477,Reference,15,5,Noticeboard,8,23,rules.standard,rules.rollMute,4,1,Conflicting instruction for same cue
+36,1150508477,Reference,18,3,Clock,17,24,505,505,0,0,Normal draw
+36,1150508477,Reference,21,1,Blackboard,32,26,duty.standard,duty.standard,0,0,Normal draw
+36,1150508477,Reference,23,4,Noticeboard,11,28,rules.standard,rules.standard,0,0,Normal draw
+36,1483504453,C,3,1,Blackboard,33,8,duty.standard,duty.standard,0,0,Normal draw
+36,1483504453,C,5,6,Clock,20,9,485,485,0,0,Normal draw
+36,1483504453,C,9,9,Noticeboard,24,11,rules.standard,rules.standard,0,0,Normal draw
+36,1483504453,C,16,2,Blackboard,33,17,duty.standard,duty.standard,0,0,Normal draw
+36,1483504453,C,19,3,Blackboard,2,19,duty.standard,duty.standard,0,0,Normal draw
+36,1483504453,C,23,8,Clock,8,20,485,485,0,0,Normal draw
+36,1483504453,C,31,12,Noticeboard,15,25,rules.standard,rules.standard,0,0,Normal draw
+36,1483504453,C,32,4,Blackboard,31,28,duty.standard,duty.standard,0,0,Normal draw
+36,1483504453,C,32,5,RoomPlate,28,25,1-01,1-01,0,0,No normal peer
+36,1483504453,A,3,1,Blackboard,33,8,duty.standard,duty.standard,0,0,Normal draw
+36,1483504453,A,5,6,Clock,20,9,485,485,0,0,Normal draw
+36,1483504453,A,9,9,Noticeboard,24,11,rules.standard,rules.standard,0,0,Normal draw
+36,1483504453,A,16,2,Blackboard,33,17,duty.standard,duty.standard,0,0,Normal draw
+36,1483504453,A,19,3,Blackboard,2,19,duty.standard,duty.standard,0,0,Normal draw
+36,1483504453,A,23,8,Clock,8,20,485,485,0,0,Normal draw
+36,1483504453,A,31,12,Noticeboard,15,25,rules.standard,rules.standard,0,0,Normal draw
+36,1483504453,A,32,4,Blackboard,31,28,duty.standard,duty.standard,0,0,Normal draw
+36,1483504453,A,32,5,RoomPlate,28,25,1-01,1-01,0,0,No normal peer
+36,1483504453,Reference,3,1,Blackboard,33,8,duty.standard,duty.standard,0,0,Normal draw
+36,1483504453,Reference,5,6,Clock,20,9,485,485,0,0,Normal draw
+36,1483504453,Reference,9,9,Noticeboard,24,11,rules.standard,rules.standard,0,0,Normal draw
+36,1483504453,Reference,16,2,Blackboard,33,17,duty.standard,duty.standard,0,0,Normal draw
+36,1483504453,Reference,19,3,Blackboard,2,19,duty.standard,duty.standard,0,0,Normal draw
+36,1483504453,Reference,23,8,Clock,8,20,485,485,0,0,Normal draw
+36,1483504453,Reference,31,12,Noticeboard,15,25,rules.standard,rules.standard,0,0,Normal draw
+36,1483504453,Reference,32,4,Blackboard,31,28,duty.standard,duty.standard,0,0,Normal draw
+36,1483504453,Reference,32,5,RoomPlate,28,25,1-01,1-01,0,0,No normal peer
+36,672368043,C,2,6,Noticeboard,25,7,rules.standard,rules.standard,0,0,Normal draw
+36,672368043,C,6,2,Noticeboard,12,10,rules.standard,rules.standard,0,0,Density cap
+36,672368043,C,27,3,Noticeboard,22,28,rules.standard,rules.standard,0,0,Normal draw
+36,672368043,A,2,6,Noticeboard,25,7,rules.standard,rules.standard,0,0,Normal draw
+36,672368043,A,6,2,Noticeboard,12,10,rules.standard,rules.standard,0,0,Density cap
+36,672368043,A,27,3,Noticeboard,22,28,rules.standard,rules.standard,0,0,Normal draw
+36,672368043,Reference,2,6,Noticeboard,25,7,rules.standard,rules.standard,0,0,Normal draw
+36,672368043,Reference,6,2,Noticeboard,12,10,rules.standard,rules.standard,0,0,Density cap
+36,672368043,Reference,27,3,Noticeboard,22,28,rules.standard,rules.standard,0,0,Normal draw
+36,1968272180,C,1,1,Blackboard,33,5,duty.standard,duty.standard,0,0,Density cap
+36,1968272180,C,1,2,RoomPlate,27,5,1-01,1-01,0,0,No normal peer
+36,1968272180,C,3,5,Clock,8,6,520,520,0,0,Normal draw
+36,1968272180,C,6,11,Noticeboard,23,6,rules.standard,rules.standard,0,0,Normal draw
+36,1968272180,C,7,10,Noticeboard,5,9,rules.standard,rules.standard,0,0,Normal draw
+36,1968272180,C,12,13,Noticeboard,23,9,rules.standard,rules.standard,0,0,Reserved witness
+36,1968272180,C,13,8,Clock,26,9,520,520,0,0,Normal draw
+36,1968272180,C,18,9,Noticeboard,27,14,rules.standard,rules.reversed,13,2,Conflicting instruction for same cue
+36,1968272180,C,19,16,Noticeboard,10,20,rules.standard,rules.standard,0,0,Normal draw
+36,1968272180,C,22,12,Noticeboard,20,22,rules.standard,rules.standard,0,0,Normal draw
+36,1968272180,C,24,7,Noticeboard,24,23,rules.standard,rules.standard,0,0,Normal draw
+36,1968272180,C,25,6,Clock,12,26,520,520,0,0,Normal draw
+36,1968272180,C,36,3,Blackboard,24,30,duty.standard,duty.standard,0,0,Normal draw
+36,1968272180,C,37,4,Blackboard,5,33,duty.standard,duty.erased,4,1,Duty entries violate printed ABC key
+36,1968272180,A,1,1,Blackboard,33,5,duty.standard,duty.standard,0,0,Density cap
+36,1968272180,A,1,2,RoomPlate,27,5,1-01,1-01,0,0,No normal peer
+36,1968272180,A,3,5,Clock,8,6,520,520,0,0,Normal draw
+36,1968272180,A,6,11,Noticeboard,23,6,rules.standard,rules.standard,0,0,Normal draw
+36,1968272180,A,7,10,Noticeboard,5,9,rules.standard,rules.standard,0,0,Normal draw
+36,1968272180,A,12,13,Noticeboard,23,9,rules.standard,rules.standard,0,0,Reserved witness
+36,1968272180,A,13,8,Clock,26,9,520,520,0,0,Normal draw
+36,1968272180,A,18,9,Noticeboard,27,14,rules.standard,rules.reversed,13,2,Conflicting instruction for same cue
+36,1968272180,A,19,16,Noticeboard,10,20,rules.standard,rules.standard,0,0,Normal draw
+36,1968272180,A,22,12,Noticeboard,20,22,rules.standard,rules.standard,0,0,Normal draw
+36,1968272180,A,25,6,Clock,12,26,520,520,0,0,Normal draw
+36,1968272180,A,36,3,Blackboard,24,30,duty.standard,duty.standard,0,0,Normal draw
+36,1968272180,A,37,4,Blackboard,5,33,duty.standard,duty.erased,4,1,Duty entries violate printed ABC key
+36,1968272180,Reference,1,1,Blackboard,33,5,duty.standard,duty.standard,0,0,Density cap
+36,1968272180,Reference,1,2,RoomPlate,27,5,1-01,1-01,0,0,No normal peer
+36,1968272180,Reference,3,5,Clock,8,6,520,520,0,0,Normal draw
+36,1968272180,Reference,6,11,Noticeboard,23,6,rules.standard,rules.standard,0,0,Normal draw
+36,1968272180,Reference,7,10,Noticeboard,5,9,rules.standard,rules.standard,0,0,Normal draw
+36,1968272180,Reference,12,13,Noticeboard,23,9,rules.standard,rules.standard,0,0,Reserved witness
+36,1968272180,Reference,13,8,Clock,26,9,520,520,0,0,Normal draw
+36,1968272180,Reference,18,9,Noticeboard,27,14,rules.standard,rules.reversed,13,2,Conflicting instruction for same cue
+36,1968272180,Reference,19,16,Noticeboard,10,20,rules.standard,rules.standard,0,0,Normal draw
+36,1968272180,Reference,22,12,Noticeboard,20,22,rules.standard,rules.standard,0,0,Normal draw
+36,1968272180,Reference,25,6,Clock,12,26,520,520,0,0,Normal draw
+36,1968272180,Reference,36,3,Blackboard,24,30,duty.standard,duty.standard,0,0,Normal draw
+36,1968272180,Reference,37,4,Blackboard,5,33,duty.standard,duty.erased,4,1,Duty entries violate printed ABC key
+36,1348277520,C,1,12,Noticeboard,6,10,rules.standard,rules.standard,0,0,Normal draw
+36,1348277520,C,5,5,Clock,13,8,480,480,0,0,No normal peer
+36,1348277520,C,12,8,Noticeboard,11,11,rules.standard,rules.standard,0,0,Reserved witness
+36,1348277520,C,22,7,Noticeboard,20,17,rules.standard,rules.rollMute,8,1,Conflicting instruction for same cue
+36,1348277520,C,29,1,Blackboard,21,26,duty.standard,duty.standard,0,0,Normal draw
+36,1348277520,C,29,2,RoomPlate,23,22,1-01,1-01,0,0,Normal draw
+36,1348277520,C,30,3,Blackboard,5,29,duty.standard,duty.standard,0,0,Normal draw
+36,1348277520,C,30,4,RoomPlate,4,25,1-02,1-02,0,0,Normal draw
+36,1348277520,A,1,12,Noticeboard,6,10,rules.standard,rules.standard,0,0,Normal draw
+36,1348277520,A,5,5,Clock,13,8,480,480,0,0,No normal peer
+36,1348277520,A,12,8,Noticeboard,11,11,rules.standard,rules.standard,0,0,Normal draw
+36,1348277520,A,29,1,Blackboard,21,26,duty.standard,duty.standard,0,0,Normal draw
+36,1348277520,A,29,2,RoomPlate,23,22,1-01,1-01,0,0,Normal draw
+36,1348277520,A,30,3,Blackboard,5,29,duty.standard,duty.standard,0,0,Normal draw
+36,1348277520,A,30,4,RoomPlate,4,25,1-02,1-02,0,0,Normal draw
+36,1348277520,Reference,1,12,Noticeboard,5,10,rules.standard,rules.standard,0,0,Normal draw
+36,1348277520,Reference,5,5,Clock,13,8,480,480,0,0,No normal peer
+36,1348277520,Reference,12,8,Noticeboard,11,11,rules.standard,rules.standard,0,0,Normal draw
+36,1348277520,Reference,29,1,Blackboard,21,26,duty.standard,duty.standard,0,0,Normal draw
+36,1348277520,Reference,29,2,RoomPlate,23,22,1-01,1-01,0,0,Normal draw
+36,1348277520,Reference,30,3,Blackboard,5,29,duty.standard,duty.standard,0,0,Normal draw
+36,1348277520,Reference,30,4,RoomPlate,4,25,1-02,1-02,0,0,Normal draw
+36,3441081158,C,2,9,Noticeboard,18,14,rules.standard,rules.standard,0,0,Density cap
+36,3441081158,C,3,1,Blackboard,31,4,duty.standard,duty.standard,0,0,Normal draw
+36,3441081158,C,3,2,RoomPlate,31,6,1-01,1-01,0,0,No normal peer
+36,3441081158,C,17,3,Clock,15,23,490,490,0,0,No normal peer
+36,3441081158,C,19,4,Noticeboard,5,25,rules.standard,rules.standard,0,0,Normal draw
+36,3441081158,C,23,6,Noticeboard,19,26,rules.standard,rules.standard,0,0,Density cap
+36,3441081158,A,2,9,Noticeboard,18,14,rules.standard,rules.standard,0,0,Density cap
+36,3441081158,A,3,1,Blackboard,31,4,duty.standard,duty.standard,0,0,Normal draw
+36,3441081158,A,3,2,RoomPlate,31,6,1-01,1-01,0,0,No normal peer
+36,3441081158,A,17,3,Clock,15,23,490,490,0,0,No normal peer
+36,3441081158,A,19,4,Noticeboard,5,25,rules.standard,rules.standard,0,0,Normal draw
+36,3441081158,A,23,6,Noticeboard,19,26,rules.standard,rules.standard,0,0,Density cap
+36,3441081158,Reference,2,9,Noticeboard,18,14,rules.standard,rules.standard,0,0,Density cap
+36,3441081158,Reference,3,1,Blackboard,31,4,duty.standard,duty.standard,0,0,Normal draw
+36,3441081158,Reference,3,2,RoomPlate,31,6,1-01,1-01,0,0,No normal peer
+36,3441081158,Reference,17,3,Clock,15,23,490,490,0,0,No normal peer
+36,3441081158,Reference,19,4,Noticeboard,5,25,rules.standard,rules.standard,0,0,Normal draw
+36,3441081158,Reference,23,6,Noticeboard,19,26,rules.standard,rules.standard,0,0,Density cap
+36,2796210413,C,2,11,Noticeboard,18,9,rules.standard,rules.standard,0,0,Density cap
+36,2796210413,C,7,8,Noticeboard,10,10,rules.standard,rules.standard,0,0,Normal draw
+36,2796210413,C,11,4,Clock,19,14,505,505,0,0,No normal peer
+36,2796210413,C,15,7,Noticeboard,10,14,rules.standard,rules.standard,0,0,Normal draw
+36,2796210413,C,23,1,Blackboard,15,20,duty.standard,duty.standard,0,0,Normal draw
+36,2796210413,C,25,2,Blackboard,5,27,duty.standard,duty.erased,2,1,Duty entries violate printed ABC key
+36,2796210413,C,25,3,RoomPlate,8,26,1-01,1-01,0,0,No normal peer
+36,2796210413,C,30,6,Noticeboard,11,28,rules.standard,rules.standard,0,0,Normal draw
+36,2796210413,A,2,11,Noticeboard,19,9,rules.standard,rules.standard,0,0,Density cap
+36,2796210413,A,7,8,Noticeboard,10,10,rules.standard,rules.standard,0,0,Normal draw
+36,2796210413,A,11,4,Clock,19,14,505,505,0,0,No normal peer
+36,2796210413,A,15,7,Noticeboard,10,14,rules.standard,rules.standard,0,0,Normal draw
+36,2796210413,A,23,1,Blackboard,15,20,duty.standard,duty.standard,0,0,Normal draw
+36,2796210413,A,25,2,Blackboard,5,27,duty.standard,duty.erased,2,1,Duty entries violate printed ABC key
+36,2796210413,A,25,3,RoomPlate,8,26,1-01,1-01,0,0,No normal peer
+36,2796210413,A,30,6,Noticeboard,11,28,rules.standard,rules.standard,0,0,Normal draw
+36,2796210413,Reference,2,11,Noticeboard,19,9,rules.standard,rules.standard,0,0,Density cap
+36,2796210413,Reference,7,8,Noticeboard,10,10,rules.standard,rules.standard,0,0,Normal draw
+36,2796210413,Reference,11,4,Clock,19,14,505,505,0,0,No normal peer
+36,2796210413,Reference,15,7,Noticeboard,10,14,rules.standard,rules.standard,0,0,Normal draw
+36,2796210413,Reference,23,1,Blackboard,15,20,duty.standard,duty.standard,0,0,Normal draw
+36,2796210413,Reference,25,2,Blackboard,5,27,duty.standard,duty.erased,2,1,Duty entries violate printed ABC key
+36,2796210413,Reference,25,3,RoomPlate,8,26,1-01,1-01,0,0,No normal peer
+36,2796210413,Reference,30,6,Noticeboard,11,28,rules.standard,rules.standard,0,0,Normal draw
+50,3785358400,C,2,1,Blackboard,43,8,duty.standard,duty.standard,0,0,Normal draw
+50,3785358400,C,5,11,Noticeboard,5,11,rules.standard,rules.rollMute,21,1,Conflicting instruction for same cue
+50,3785358400,C,7,14,Noticeboard,33,10,rules.standard,rules.rollMute,19,1,Conflicting instruction for same cue
+50,3785358400,C,16,18,Noticeboard,27,15,rules.standard,rules.rollMute,20,1,Conflicting instruction for same cue
+50,3785358400,C,17,8,Clock,24,22,500,500,0,0,Density cap
+50,3785358400,C,18,19,Noticeboard,33,15,rules.standard,rules.standard,0,0,Reserved witness
+50,3785358400,C,22,16,Noticeboard,20,18,rules.standard,rules.standard,0,0,Normal draw
+50,3785358400,C,23,20,Noticeboard,25,17,rules.standard,rules.standard,0,0,Reserved witness
+50,3785358400,C,24,12,Noticeboard,33,18,rules.standard,rules.standard,0,0,Normal draw
+50,3785358400,C,31,13,Noticeboard,33,21,rules.standard,rules.standard,0,0,Normal draw
+50,3785358400,C,32,21,Noticeboard,16,23,rules.standard,rules.standard,0,0,Normal draw
+50,3785358400,C,40,22,Noticeboard,11,27,rules.standard,rules.standard,0,0,Normal draw
+50,3785358400,C,43,2,Blackboard,40,27,duty.standard,duty.standard,0,0,Density cap
+50,3785358400,C,43,3,RoomPlate,37,28,1-01,1-01,0,0,No normal peer
+50,3785358400,C,47,17,Noticeboard,34,29,rules.standard,rules.standard,0,0,Density cap
+50,3785358400,C,48,4,Blackboard,15,33,duty.standard,duty.standard,0,0,Density cap
+50,3785358400,C,51,5,Blackboard,10,37,duty.standard,duty.standard,0,0,Normal draw
+50,3785358400,C,51,6,RoomPlate,7,34,1-02,1-01,3,2,Duplicate identity
+50,3785358400,C,56,10,Clock,27,40,500,500,0,0,Normal draw
+50,3785358400,C,58,15,Noticeboard,21,41,rules.standard,rules.standard,0,0,Normal draw
+50,3785358400,C,62,7,Blackboard,17,47,duty.standard,duty.standard,0,0,Normal draw
+50,3785358400,A,2,1,Blackboard,43,8,duty.standard,duty.standard,0,0,Normal draw
+50,3785358400,A,5,11,Noticeboard,5,11,rules.standard,rules.rollMute,21,1,Conflicting instruction for same cue
+50,3785358400,A,7,14,Noticeboard,33,10,rules.standard,rules.rollMute,19,1,Conflicting instruction for same cue
+50,3785358400,A,16,18,Noticeboard,27,15,rules.standard,rules.rollMute,20,1,Conflicting instruction for same cue
+50,3785358400,A,17,8,Clock,24,22,500,500,0,0,Density cap
+50,3785358400,A,18,19,Noticeboard,33,15,rules.standard,rules.standard,0,0,Reserved witness
+50,3785358400,A,22,16,Noticeboard,20,18,rules.standard,rules.standard,0,0,Normal draw
+50,3785358400,A,23,20,Noticeboard,25,17,rules.standard,rules.standard,0,0,Reserved witness
+50,3785358400,A,24,12,Noticeboard,33,18,rules.standard,rules.standard,0,0,Normal draw
+50,3785358400,A,31,13,Noticeboard,33,21,rules.standard,rules.standard,0,0,Normal draw
+50,3785358400,A,32,21,Noticeboard,16,23,rules.standard,rules.standard,0,0,Normal draw
+50,3785358400,A,40,22,Noticeboard,11,27,rules.standard,rules.standard,0,0,Normal draw
+50,3785358400,A,43,2,Blackboard,40,27,duty.standard,duty.standard,0,0,Density cap
+50,3785358400,A,43,3,RoomPlate,37,28,1-01,1-01,0,0,No normal peer
+50,3785358400,A,47,17,Noticeboard,34,29,rules.standard,rules.standard,0,0,Density cap
+50,3785358400,A,48,4,Blackboard,15,33,duty.standard,duty.standard,0,0,Density cap
+50,3785358400,A,51,5,Blackboard,10,37,duty.standard,duty.standard,0,0,Normal draw
+50,3785358400,A,51,6,RoomPlate,7,34,1-02,1-01,3,2,Duplicate identity
+50,3785358400,A,56,10,Clock,27,40,500,500,0,0,Normal draw
+50,3785358400,A,58,15,Noticeboard,21,41,rules.standard,rules.standard,0,0,Normal draw
+50,3785358400,A,62,7,Blackboard,17,47,duty.standard,duty.standard,0,0,Normal draw
+50,3785358400,Reference,2,1,Blackboard,43,8,duty.standard,duty.standard,0,0,Normal draw
+50,3785358400,Reference,5,11,Noticeboard,5,11,rules.standard,rules.rollMute,21,1,Conflicting instruction for same cue
+50,3785358400,Reference,7,14,Noticeboard,33,10,rules.standard,rules.rollMute,19,1,Conflicting instruction for same cue
+50,3785358400,Reference,16,18,Noticeboard,27,15,rules.standard,rules.rollMute,20,1,Conflicting instruction for same cue
+50,3785358400,Reference,17,8,Clock,24,22,500,500,0,0,Density cap
+50,3785358400,Reference,18,19,Noticeboard,33,15,rules.standard,rules.standard,0,0,Reserved witness
+50,3785358400,Reference,22,16,Noticeboard,20,18,rules.standard,rules.standard,0,0,Normal draw
+50,3785358400,Reference,23,20,Noticeboard,25,17,rules.standard,rules.standard,0,0,Reserved witness
+50,3785358400,Reference,24,12,Noticeboard,33,18,rules.standard,rules.standard,0,0,Normal draw
+50,3785358400,Reference,31,13,Noticeboard,33,21,rules.standard,rules.standard,0,0,Normal draw
+50,3785358400,Reference,32,21,Noticeboard,16,23,rules.standard,rules.standard,0,0,Normal draw
+50,3785358400,Reference,40,22,Noticeboard,11,27,rules.standard,rules.standard,0,0,Normal draw
+50,3785358400,Reference,43,2,Blackboard,40,27,duty.standard,duty.standard,0,0,Density cap
+50,3785358400,Reference,43,3,RoomPlate,37,28,1-01,1-01,0,0,No normal peer
+50,3785358400,Reference,47,17,Noticeboard,34,29,rules.standard,rules.standard,0,0,Density cap
+50,3785358400,Reference,48,4,Blackboard,15,33,duty.standard,duty.standard,0,0,Density cap
+50,3785358400,Reference,51,5,Blackboard,10,37,duty.standard,duty.standard,0,0,Normal draw
+50,3785358400,Reference,51,6,RoomPlate,7,34,1-02,1-01,3,2,Duplicate identity
+50,3785358400,Reference,56,10,Clock,27,40,500,500,0,0,Normal draw
+50,3785358400,Reference,58,15,Noticeboard,21,41,rules.standard,rules.standard,0,0,Normal draw
+50,3785358400,Reference,62,7,Blackboard,17,47,duty.standard,duty.standard,0,0,Normal draw
+50,2502877390,C,2,16,Noticeboard,39,10,rules.standard,rules.standard,0,0,Normal draw
+50,2502877390,C,7,10,Noticeboard,24,9,rules.standard,rules.standard,0,0,Normal draw
+50,2502877390,C,9,5,Clock,19,12,530,530,0,0,Normal draw
+50,2502877390,C,12,13,Noticeboard,18,15,rules.standard,rules.standard,0,0,Density cap
+50,2502877390,C,13,14,Noticeboard,21,14,rules.standard,rules.standard,0,0,Normal draw
+50,2502877390,C,20,11,Noticeboard,34,18,rules.standard,rules.standard,0,0,Normal draw
+50,2502877390,C,22,1,Blackboard,7,24,duty.standard,duty.erased,1,1,Duty entries violate printed ABC key
+50,2502877390,C,23,2,Blackboard,40,28,duty.standard,duty.standard,0,0,Density cap
+50,2502877390,C,23,3,RoomPlate,40,25,1-01,1-01,0,0,No normal peer
+50,2502877390,C,30,4,Clock,26,32,530,530,0,0,Normal draw
+50,2502877390,C,34,9,Noticeboard,32,32,rules.standard,rules.standard,0,0,Normal draw
+50,2502877390,C,40,12,Noticeboard,20,36,rules.standard,rules.standard,0,0,Reserved witness
+50,2502877390,C,45,7,Noticeboard,23,41,rules.standard,rules.reversed,12,2,Conflicting instruction for same cue
+50,2502877390,A,2,16,Noticeboard,39,10,rules.standard,rules.standard,0,0,Normal draw
+50,2502877390,A,7,10,Noticeboard,24,9,rules.standard,rules.standard,0,0,Normal draw
+50,2502877390,A,9,5,Clock,19,12,530,530,0,0,Normal draw
+50,2502877390,A,12,13,Noticeboard,18,15,rules.standard,rules.standard,0,0,Density cap
+50,2502877390,A,13,14,Noticeboard,21,14,rules.standard,rules.standard,0,0,Normal draw
+50,2502877390,A,20,11,Noticeboard,34,18,rules.standard,rules.standard,0,0,Normal draw
+50,2502877390,A,22,1,Blackboard,7,24,duty.standard,duty.erased,1,1,Duty entries violate printed ABC key
+50,2502877390,A,23,2,Blackboard,40,28,duty.standard,duty.standard,0,0,Density cap
+50,2502877390,A,23,3,RoomPlate,40,25,1-01,1-01,0,0,No normal peer
+50,2502877390,A,30,4,Clock,26,32,530,530,0,0,Normal draw
+50,2502877390,A,34,9,Noticeboard,32,32,rules.standard,rules.standard,0,0,Normal draw
+50,2502877390,A,40,12,Noticeboard,20,36,rules.standard,rules.standard,0,0,Reserved witness
+50,2502877390,A,45,7,Noticeboard,23,41,rules.standard,rules.reversed,12,2,Conflicting instruction for same cue
+50,2502877390,Reference,2,16,Noticeboard,39,10,rules.standard,rules.standard,0,0,Normal draw
+50,2502877390,Reference,7,10,Noticeboard,24,9,rules.standard,rules.standard,0,0,Normal draw
+50,2502877390,Reference,9,5,Clock,19,12,530,530,0,0,Normal draw
+50,2502877390,Reference,12,13,Noticeboard,18,15,rules.standard,rules.standard,0,0,Density cap
+50,2502877390,Reference,13,14,Noticeboard,21,14,rules.standard,rules.standard,0,0,Normal draw
+50,2502877390,Reference,20,11,Noticeboard,34,18,rules.standard,rules.standard,0,0,Normal draw
+50,2502877390,Reference,22,1,Blackboard,7,24,duty.standard,duty.erased,1,1,Duty entries violate printed ABC key
+50,2502877390,Reference,23,2,Blackboard,40,28,duty.standard,duty.standard,0,0,Density cap
+50,2502877390,Reference,23,3,RoomPlate,40,25,1-01,1-01,0,0,No normal peer
+50,2502877390,Reference,30,4,Clock,26,32,530,530,0,0,Normal draw
+50,2502877390,Reference,34,9,Noticeboard,32,32,rules.standard,rules.standard,0,0,Normal draw
+50,2502877390,Reference,40,12,Noticeboard,20,36,rules.standard,rules.standard,0,0,Reserved witness
+50,2502877390,Reference,45,7,Noticeboard,23,41,rules.standard,rules.reversed,12,2,Conflicting instruction for same cue
+50,474753180,C,1,3,Clock,8,15,480,480,0,0,Density cap
+50,474753180,C,2,1,Blackboard,20,11,duty.standard,duty.standard,0,0,Normal draw
+50,474753180,C,2,2,RoomPlate,17,11,1-01,1-01,0,0,No normal peer
+50,474753180,C,4,5,Noticeboard,11,10,rules.standard,rules.standard,0,0,Normal draw
+50,474753180,C,9,4,Clock,20,25,480,480,0,0,Density cap
+50,474753180,C,26,6,Noticeboard,13,34,rules.standard,rules.rollMute,9,1,Conflicting instruction for same cue
+50,474753180,C,27,9,Noticeboard,19,40,rules.standard,rules.standard,0,0,Reserved witness
+50,474753180,A,1,3,Clock,8,15,480,480,0,0,Density cap
+50,474753180,A,2,1,Blackboard,20,11,duty.standard,duty.standard,0,0,Normal draw
+50,474753180,A,2,2,RoomPlate,17,11,1-01,1-01,0,0,No normal peer
+50,474753180,A,4,5,Noticeboard,11,10,rules.standard,rules.standard,0,0,Normal draw
+50,474753180,A,9,4,Clock,20,25,480,480,0,0,Density cap
+50,474753180,A,26,6,Noticeboard,13,34,rules.standard,rules.rollMute,9,1,Conflicting instruction for same cue
+50,474753180,A,27,9,Noticeboard,19,40,rules.standard,rules.standard,0,0,Reserved witness
+50,474753180,Reference,1,3,Clock,8,15,480,480,0,0,Density cap
+50,474753180,Reference,2,1,Blackboard,20,11,duty.standard,duty.standard,0,0,Normal draw
+50,474753180,Reference,2,2,RoomPlate,17,11,1-01,1-01,0,0,No normal peer
+50,474753180,Reference,4,5,Noticeboard,11,10,rules.standard,rules.standard,0,0,Normal draw
+50,474753180,Reference,9,4,Clock,20,25,480,480,0,0,Density cap
+50,474753180,Reference,26,6,Noticeboard,13,34,rules.standard,rules.rollMute,9,1,Conflicting instruction for same cue
+50,474753180,Reference,27,9,Noticeboard,19,40,rules.standard,rules.standard,0,0,Reserved witness
+50,779709637,C,2,1,Blackboard,23,8,duty.standard,duty.standard,0,0,Normal draw
+50,779709637,C,8,16,Noticeboard,28,21,rules.standard,rules.standard,0,0,Normal draw
+50,779709637,C,10,10,Noticeboard,44,17,rules.standard,rules.standard,0,0,Normal draw
+50,779709637,C,17,7,Clock,34,21,485,485,0,0,Normal draw
+50,779709637,C,18,2,Blackboard,8,24,duty.standard,duty.standard,0,0,Normal draw
+50,779709637,C,18,3,RoomPlate,7,26,1-01,1-01,0,0,No normal peer
+50,779709637,C,21,12,Noticeboard,39,23,rules.standard,rules.standard,0,0,Normal draw
+50,779709637,C,23,13,Noticeboard,37,27,rules.standard,rules.standard,0,0,Normal draw
+50,779709637,C,25,11,Noticeboard,6,29,rules.standard,rules.standard,0,0,Normal draw
+50,779709637,C,28,8,Noticeboard,24,28,rules.standard,rules.standard,0,0,Normal draw
+50,779709637,C,30,9,Noticeboard,30,30,rules.standard,rules.rollMute,8,1,Conflicting instruction for same cue
+50,779709637,C,32,6,Clock,6,36,485,485,0,0,Normal draw
+50,779709637,C,46,4,Blackboard,18,46,duty.standard,duty.standard,0,0,Normal draw
+50,779709637,A,2,1,Blackboard,23,8,duty.standard,duty.standard,0,0,Normal draw
+50,779709637,A,8,16,Noticeboard,28,21,rules.standard,rules.standard,0,0,Normal draw
+50,779709637,A,10,10,Noticeboard,44,17,rules.standard,rules.standard,0,0,Normal draw
+50,779709637,A,17,7,Clock,34,21,485,485,0,0,Normal draw
+50,779709637,A,18,2,Blackboard,8,24,duty.standard,duty.standard,0,0,Normal draw
+50,779709637,A,18,3,RoomPlate,7,26,1-01,1-01,0,0,No normal peer
+50,779709637,A,21,12,Noticeboard,39,23,rules.standard,rules.standard,0,0,Normal draw
+50,779709637,A,23,13,Noticeboard,37,27,rules.standard,rules.standard,0,0,Normal draw
+50,779709637,A,25,11,Noticeboard,6,29,rules.standard,rules.standard,0,0,Normal draw
+50,779709637,A,28,8,Noticeboard,24,28,rules.standard,rules.standard,0,0,Normal draw
+50,779709637,A,30,9,Noticeboard,30,30,rules.standard,rules.rollMute,8,1,Conflicting instruction for same cue
+50,779709637,A,32,6,Clock,6,36,485,485,0,0,Normal draw
+50,779709637,A,46,4,Blackboard,18,46,duty.standard,duty.standard,0,0,Normal draw
+50,779709637,Reference,2,1,Blackboard,23,8,duty.standard,duty.standard,0,0,Normal draw
+50,779709637,Reference,8,16,Noticeboard,28,21,rules.standard,rules.standard,0,0,Normal draw
+50,779709637,Reference,10,10,Noticeboard,44,17,rules.standard,rules.standard,0,0,Normal draw
+50,779709637,Reference,17,7,Clock,34,21,485,485,0,0,Normal draw
+50,779709637,Reference,18,2,Blackboard,8,24,duty.standard,duty.standard,0,0,Normal draw
+50,779709637,Reference,18,3,RoomPlate,7,26,1-01,1-01,0,0,No normal peer
+50,779709637,Reference,21,12,Noticeboard,39,23,rules.standard,rules.standard,0,0,Normal draw
+50,779709637,Reference,23,13,Noticeboard,37,27,rules.standard,rules.standard,0,0,Normal draw
+50,779709637,Reference,25,11,Noticeboard,6,29,rules.standard,rules.standard,0,0,Normal draw
+50,779709637,Reference,28,8,Noticeboard,24,28,rules.standard,rules.standard,0,0,Normal draw
+50,779709637,Reference,30,9,Noticeboard,30,30,rules.standard,rules.rollMute,8,1,Conflicting instruction for same cue
+50,779709637,Reference,32,6,Clock,6,36,485,485,0,0,Normal draw
+50,779709637,Reference,46,4,Blackboard,19,46,duty.standard,duty.standard,0,0,Normal draw
+50,3235421126,C,1,1,Clock,13,6,490,490,0,0,Density cap
+50,3235421126,C,3,18,Noticeboard,35,14,rules.standard,rules.standard,0,0,Normal draw
+50,3235421126,C,9,5,Clock,31,6,490,490,0,0,Normal draw
+50,3235421126,C,12,14,Noticeboard,14,10,rules.standard,rules.standard,0,0,Normal draw
+50,3235421126,C,15,16,Noticeboard,11,13,rules.standard,rules.standard,0,0,Normal draw
+50,3235421126,C,27,4,Noticeboard,30,19,rules.standard,rules.standard,0,0,Reserved witness
+50,3235421126,C,29,2,Clock,20,20,490,490,0,0,Density cap
+50,3235421126,C,33,15,Noticeboard,27,22,rules.standard,rules.rollMute,4,1,Conflicting instruction for same cue
+50,3235421126,C,38,7,Noticeboard,29,27,rules.standard,rules.rollMute,4,1,Conflicting instruction for same cue
+50,3235421126,C,40,13,Noticeboard,11,25,rules.standard,rules.standard,0,0,Normal draw
+50,3235421126,C,42,9,Noticeboard,8,29,rules.standard,rules.standard,0,0,Normal draw
+50,3235421126,C,47,6,Clock,9,39,490,490,0,0,Normal draw
+50,3235421126,C,49,11,Noticeboard,20,39,rules.standard,rules.standard,0,0,Normal draw
+50,3235421126,A,1,1,Clock,13,6,490,490,0,0,Reserved witness
+50,3235421126,A,3,18,Noticeboard,35,14,rules.standard,rules.standard,0,0,Normal draw
+50,3235421126,A,9,5,Clock,31,6,490,490,0,0,Normal draw
+50,3235421126,A,12,14,Noticeboard,14,10,rules.standard,rules.standard,0,0,Normal draw
+50,3235421126,A,15,16,Noticeboard,11,13,rules.standard,rules.standard,0,0,Normal draw
+50,3235421126,A,29,2,Clock,20,20,490,515,1,1,Offset from school time
+50,3235421126,A,33,15,Noticeboard,27,22,rules.standard,rules.rollMute,7,1,Conflicting instruction for same cue
+50,3235421126,A,38,7,Noticeboard,29,27,rules.standard,rules.standard,0,0,Reserved witness
+50,3235421126,A,40,13,Noticeboard,11,25,rules.standard,rules.standard,0,0,Normal draw
+50,3235421126,A,42,9,Noticeboard,8,29,rules.standard,rules.standard,0,0,Normal draw
+50,3235421126,A,47,6,Clock,9,39,490,490,0,0,Normal draw
+50,3235421126,A,49,11,Noticeboard,20,39,rules.standard,rules.standard,0,0,Normal draw
+50,3235421126,Reference,1,1,Clock,13,6,490,490,0,0,Reserved witness
+50,3235421126,Reference,3,18,Noticeboard,35,14,rules.standard,rules.standard,0,0,Normal draw
+50,3235421126,Reference,9,5,Clock,31,6,490,490,0,0,Normal draw
+50,3235421126,Reference,12,14,Noticeboard,14,10,rules.standard,rules.standard,0,0,Normal draw
+50,3235421126,Reference,15,16,Noticeboard,11,13,rules.standard,rules.standard,0,0,Normal draw
+50,3235421126,Reference,29,2,Clock,20,20,490,515,1,1,Offset from school time
+50,3235421126,Reference,33,15,Noticeboard,27,22,rules.standard,rules.rollMute,7,1,Conflicting instruction for same cue
+50,3235421126,Reference,38,7,Noticeboard,29,27,rules.standard,rules.standard,0,0,Reserved witness
+50,3235421126,Reference,40,13,Noticeboard,11,25,rules.standard,rules.standard,0,0,Normal draw
+50,3235421126,Reference,42,9,Noticeboard,8,29,rules.standard,rules.standard,0,0,Normal draw
+50,3235421126,Reference,47,6,Clock,9,39,490,490,0,0,Normal draw
+50,3235421126,Reference,49,11,Noticeboard,20,39,rules.standard,rules.standard,0,0,Normal draw
+50,317089695,C,5,10,Noticeboard,36,15,rules.standard,rules.rollMute,19,1,Conflicting instruction for same cue
+50,317089695,C,7,19,Noticeboard,28,22,rules.standard,rules.standard,0,0,Reserved witness
+50,317089695,C,32,1,Blackboard,2,29,duty.standard,duty.standard,0,0,Normal draw
+50,317089695,C,33,11,Noticeboard,37,27,rules.standard,rules.standard,0,0,Density cap
+50,317089695,C,39,13,Noticeboard,14,30,rules.standard,rules.reversed,12,2,Conflicting instruction for same cue
+50,317089695,C,44,4,Clock,6,32,495,495,0,0,Normal draw
+50,317089695,C,47,14,Noticeboard,32,32,rules.standard,rules.standard,0,0,Normal draw
+50,317089695,C,48,5,Clock,42,33,495,495,0,0,Normal draw
+50,317089695,C,50,8,Noticeboard,28,33,rules.standard,rules.standard,0,0,Normal draw
+50,317089695,C,53,15,Noticeboard,8,34,rules.standard,rules.standard,0,0,Normal draw
+50,317089695,C,55,12,Noticeboard,14,34,rules.standard,rules.standard,0,0,Normal draw
+50,317089695,C,58,16,Noticeboard,32,34,rules.standard,rules.standard,0,0,Density cap
+50,317089695,C,63,2,Blackboard,26,43,duty.standard,duty.standard,0,0,Normal draw
+50,317089695,A,5,10,Noticeboard,36,15,rules.standard,rules.rollMute,19,1,Conflicting instruction for same cue
+50,317089695,A,7,19,Noticeboard,28,23,rules.standard,rules.standard,0,0,Reserved witness
+50,317089695,A,32,1,Blackboard,2,29,duty.standard,duty.standard,0,0,Normal draw
+50,317089695,A,33,11,Noticeboard,37,27,rules.standard,rules.standard,0,0,Density cap
+50,317089695,A,39,13,Noticeboard,14,30,rules.standard,rules.reversed,12,2,Conflicting instruction for same cue
+50,317089695,A,44,4,Clock,6,32,495,495,0,0,Normal draw
+50,317089695,A,47,14,Noticeboard,32,32,rules.standard,rules.standard,0,0,Normal draw
+50,317089695,A,48,5,Clock,42,33,495,495,0,0,Normal draw
+50,317089695,A,50,8,Noticeboard,28,33,rules.standard,rules.standard,0,0,Normal draw
+50,317089695,A,53,15,Noticeboard,8,34,rules.standard,rules.standard,0,0,Normal draw
+50,317089695,A,55,12,Noticeboard,14,34,rules.standard,rules.standard,0,0,Normal draw
+50,317089695,A,58,16,Noticeboard,32,34,rules.standard,rules.standard,0,0,Density cap
+50,317089695,A,63,2,Blackboard,26,43,duty.standard,duty.standard,0,0,Normal draw
+50,317089695,Reference,5,10,Noticeboard,36,15,rules.standard,rules.rollMute,19,1,Conflicting instruction for same cue
+50,317089695,Reference,7,19,Noticeboard,28,23,rules.standard,rules.standard,0,0,Reserved witness
+50,317089695,Reference,32,1,Blackboard,2,29,duty.standard,duty.standard,0,0,Normal draw
+50,317089695,Reference,33,11,Noticeboard,37,27,rules.standard,rules.standard,0,0,Density cap
+50,317089695,Reference,39,13,Noticeboard,14,30,rules.standard,rules.reversed,12,2,Conflicting instruction for same cue
+50,317089695,Reference,44,4,Clock,6,32,495,495,0,0,Normal draw
+50,317089695,Reference,47,14,Noticeboard,32,32,rules.standard,rules.standard,0,0,Normal draw
+50,317089695,Reference,48,5,Clock,42,33,495,495,0,0,Normal draw
+50,317089695,Reference,50,8,Noticeboard,28,33,rules.standard,rules.standard,0,0,Normal draw
+50,317089695,Reference,53,15,Noticeboard,8,34,rules.standard,rules.standard,0,0,Normal draw
+50,317089695,Reference,55,12,Noticeboard,14,34,rules.standard,rules.standard,0,0,Normal draw
+50,317089695,Reference,58,16,Noticeboard,32,34,rules.standard,rules.standard,0,0,Density cap
+50,317089695,Reference,63,2,Blackboard,26,43,duty.standard,duty.standard,0,0,Normal draw
+50,184078831,C,1,1,Blackboard,17,10,duty.standard,duty.standard,0,0,Density cap
+50,184078831,C,1,2,RoomPlate,20,11,1-01,1-01,0,0,No normal peer
+50,184078831,C,2,6,Noticeboard,19,14,rules.standard,rules.standard,0,0,Normal draw
+50,184078831,C,8,9,Noticeboard,33,22,rules.standard,rules.standard,0,0,Normal draw
+50,184078831,C,13,4,Clock,8,23,515,515,0,0,No normal peer
+50,184078831,C,27,3,Clock,29,40,515,695,4,2,Offset from school time
+50,184078831,C,46,5,Noticeboard,16,41,rules.standard,rules.standard,0,0,Normal draw
+50,184078831,A,1,1,Blackboard,17,10,duty.standard,duty.standard,0,0,Density cap
+50,184078831,A,1,2,RoomPlate,20,11,1-01,1-01,0,0,No normal peer
+50,184078831,A,2,6,Noticeboard,19,14,rules.standard,rules.standard,0,0,Normal draw
+50,184078831,A,8,9,Noticeboard,33,22,rules.standard,rules.standard,0,0,Normal draw
+50,184078831,A,13,4,Clock,8,23,515,515,0,0,No normal peer
+50,184078831,A,27,3,Clock,29,40,515,695,4,2,Offset from school time
+50,184078831,A,46,5,Noticeboard,16,41,rules.standard,rules.standard,0,0,Normal draw
+50,184078831,Reference,1,1,Blackboard,17,10,duty.standard,duty.standard,0,0,Density cap
+50,184078831,Reference,1,2,RoomPlate,20,11,1-01,1-01,0,0,No normal peer
+50,184078831,Reference,2,6,Noticeboard,19,14,rules.standard,rules.standard,0,0,Normal draw
+50,184078831,Reference,8,9,Noticeboard,33,22,rules.standard,rules.standard,0,0,Normal draw
+50,184078831,Reference,13,4,Clock,8,23,515,515,0,0,No normal peer
+50,184078831,Reference,27,3,Clock,29,40,515,695,4,2,Offset from school time
+50,184078831,Reference,46,5,Noticeboard,16,41,rules.standard,rules.standard,0,0,Normal draw
+50,2037198181,C,4,7,Noticeboard,15,6,rules.standard,rules.standard,0,0,Normal draw
+50,2037198181,C,5,3,Clock,21,13,485,485,0,0,Normal draw
+50,2037198181,C,7,11,Noticeboard,10,11,rules.standard,rules.reversed,7,2,Conflicting instruction for same cue
+50,2037198181,C,9,13,Noticeboard,27,10,rules.standard,rules.standard,0,0,Normal draw
+50,2037198181,C,14,17,Noticeboard,16,20,rules.standard,rules.standard,0,0,Normal draw
+50,2037198181,C,17,8,Noticeboard,26,16,rules.standard,rules.standard,0,0,Normal draw
+50,2037198181,C,27,12,Noticeboard,25,21,rules.standard,rules.standard,0,0,Normal draw
+50,2037198181,C,29,5,Clock,11,26,485,485,0,0,Normal draw
+50,2037198181,C,40,1,Blackboard,31,32,duty.standard,duty.standard,0,0,Normal draw
+50,2037198181,C,40,2,RoomPlate,33,29,1-01,1-01,0,0,No normal peer
+50,2037198181,C,41,6,Noticeboard,18,31,rules.standard,rules.standard,0,0,Normal draw
+50,2037198181,C,42,9,Noticeboard,12,35,rules.standard,rules.standard,0,0,Normal draw
+50,2037198181,A,4,7,Noticeboard,15,6,rules.standard,rules.standard,0,0,Normal draw
+50,2037198181,A,5,3,Clock,21,13,485,485,0,0,Normal draw
+50,2037198181,A,7,11,Noticeboard,10,11,rules.standard,rules.reversed,7,2,Conflicting instruction for same cue
+50,2037198181,A,9,13,Noticeboard,27,10,rules.standard,rules.standard,0,0,Normal draw
+50,2037198181,A,14,17,Noticeboard,16,20,rules.standard,rules.standard,0,0,Normal draw
+50,2037198181,A,17,8,Noticeboard,26,16,rules.standard,rules.standard,0,0,Normal draw
+50,2037198181,A,27,12,Noticeboard,25,21,rules.standard,rules.standard,0,0,Normal draw
+50,2037198181,A,29,5,Clock,11,26,485,485,0,0,Normal draw
+50,2037198181,A,40,1,Blackboard,31,32,duty.standard,duty.standard,0,0,Normal draw
+50,2037198181,A,40,2,RoomPlate,33,29,1-01,1-01,0,0,No normal peer
+50,2037198181,A,41,6,Noticeboard,18,31,rules.standard,rules.standard,0,0,Normal draw
+50,2037198181,A,42,9,Noticeboard,12,35,rules.standard,rules.standard,0,0,Normal draw
+50,2037198181,Reference,4,7,Noticeboard,15,6,rules.standard,rules.standard,0,0,Normal draw
+50,2037198181,Reference,5,3,Clock,21,13,485,485,0,0,Normal draw
+50,2037198181,Reference,7,11,Noticeboard,10,11,rules.standard,rules.reversed,7,2,Conflicting instruction for same cue
+50,2037198181,Reference,9,13,Noticeboard,27,10,rules.standard,rules.standard,0,0,Normal draw
+50,2037198181,Reference,14,17,Noticeboard,16,20,rules.standard,rules.standard,0,0,Normal draw
+50,2037198181,Reference,17,8,Noticeboard,26,16,rules.standard,rules.standard,0,0,Normal draw
+50,2037198181,Reference,27,12,Noticeboard,25,21,rules.standard,rules.standard,0,0,Normal draw
+50,2037198181,Reference,29,5,Clock,11,26,485,485,0,0,Normal draw
+50,2037198181,Reference,40,1,Blackboard,31,32,duty.standard,duty.standard,0,0,Normal draw
+50,2037198181,Reference,40,2,RoomPlate,33,29,1-01,1-01,0,0,No normal peer
+50,2037198181,Reference,41,6,Noticeboard,18,31,rules.standard,rules.standard,0,0,Normal draw
+50,2037198181,Reference,42,9,Noticeboard,12,35,rules.standard,rules.standard,0,0,Normal draw
+50,2051476960,C,1,1,Blackboard,9,4,duty.standard,duty.standard,0,0,Normal draw
+50,2051476960,C,5,2,Blackboard,43,13,duty.standard,duty.erased,2,1,Duty entries violate printed ABC key
+50,2051476960,C,7,12,Noticeboard,15,12,rules.standard,rules.standard,0,0,Density cap
+50,2051476960,C,8,9,Noticeboard,29,12,rules.standard,rules.standard,0,0,Density cap
+50,2051476960,C,10,6,Clock,11,13,500,500,0,0,Normal draw
+50,2051476960,C,11,7,Clock,36,13,500,500,0,0,Normal draw
+50,2051476960,C,13,13,Noticeboard,15,14,rules.standard,rules.standard,0,0,Normal draw
+50,2051476960,C,14,10,Noticeboard,29,14,rules.standard,rules.standard,0,0,Reserved witness
+50,2051476960,C,20,16,Noticeboard,23,23,rules.standard,rules.rollMute,10,1,Conflicting instruction for same cue
+50,2051476960,C,22,8,Noticeboard,9,20,rules.standard,rules.standard,0,0,Density cap
+50,2051476960,C,35,5,Clock,31,30,500,500,0,0,Normal draw
+50,2051476960,C,38,11,Noticeboard,7,34,rules.standard,rules.standard,0,0,Normal draw
+50,2051476960,C,41,3,Blackboard,6,45,duty.standard,duty.standard,0,0,Normal draw
+50,2051476960,C,41,4,RoomPlate,6,39,1-01,1-01,0,0,No normal peer
+50,2051476960,A,1,1,Blackboard,9,4,duty.standard,duty.standard,0,0,Normal draw
+50,2051476960,A,5,2,Blackboard,43,13,duty.standard,duty.erased,2,1,Duty entries violate printed ABC key
+50,2051476960,A,7,12,Noticeboard,15,12,rules.standard,rules.standard,0,0,Density cap
+50,2051476960,A,8,9,Noticeboard,29,12,rules.standard,rules.standard,0,0,Density cap
+50,2051476960,A,10,6,Clock,11,13,500,500,0,0,Normal draw
+50,2051476960,A,11,7,Clock,36,13,500,500,0,0,Normal draw
+50,2051476960,A,13,13,Noticeboard,15,14,rules.standard,rules.standard,0,0,Normal draw
+50,2051476960,A,14,10,Noticeboard,29,14,rules.standard,rules.standard,0,0,Reserved witness
+50,2051476960,A,20,16,Noticeboard,23,23,rules.standard,rules.rollMute,10,1,Conflicting instruction for same cue
+50,2051476960,A,22,8,Noticeboard,9,20,rules.standard,rules.standard,0,0,Density cap
+50,2051476960,A,35,5,Clock,31,30,500,500,0,0,Normal draw
+50,2051476960,A,38,11,Noticeboard,7,34,rules.standard,rules.standard,0,0,Normal draw
+50,2051476960,A,41,3,Blackboard,6,45,duty.standard,duty.standard,0,0,Normal draw
+50,2051476960,A,41,4,RoomPlate,6,39,1-01,1-01,0,0,No normal peer
+50,2051476960,Reference,1,1,Blackboard,9,4,duty.standard,duty.standard,0,0,Normal draw
+50,2051476960,Reference,5,2,Blackboard,43,13,duty.standard,duty.erased,2,1,Duty entries violate printed ABC key
+50,2051476960,Reference,7,12,Noticeboard,15,12,rules.standard,rules.standard,0,0,Density cap
+50,2051476960,Reference,8,9,Noticeboard,29,12,rules.standard,rules.standard,0,0,Density cap
+50,2051476960,Reference,10,6,Clock,11,13,500,500,0,0,Normal draw
+50,2051476960,Reference,11,7,Clock,36,13,500,500,0,0,Normal draw
+50,2051476960,Reference,13,13,Noticeboard,15,14,rules.standard,rules.standard,0,0,Normal draw
+50,2051476960,Reference,14,10,Noticeboard,29,14,rules.standard,rules.standard,0,0,Reserved witness
+50,2051476960,Reference,20,16,Noticeboard,23,23,rules.standard,rules.rollMute,10,1,Conflicting instruction for same cue
+50,2051476960,Reference,22,8,Noticeboard,9,20,rules.standard,rules.standard,0,0,Density cap
+50,2051476960,Reference,35,5,Clock,31,30,500,500,0,0,Normal draw
+50,2051476960,Reference,38,11,Noticeboard,7,34,rules.standard,rules.standard,0,0,Normal draw
+50,2051476960,Reference,41,3,Blackboard,6,45,duty.standard,duty.standard,0,0,Normal draw
+50,2051476960,Reference,41,4,RoomPlate,6,39,1-01,1-01,0,0,No normal peer
+50,1076344095,C,1,1,Blackboard,40,5,duty.standard,duty.repeatAll,1,2,Duty entries violate printed ABC key
+50,1076344095,C,3,3,Blackboard,4,8,duty.standard,duty.standard,0,0,Normal draw
+50,1076344095,C,4,7,Clock,23,18,495,495,0,0,Normal draw
+50,1076344095,C,6,13,Noticeboard,29,9,rules.standard,rules.standard,0,0,Normal draw
+50,1076344095,C,14,23,Noticeboard,20,13,rules.standard,rules.standard,0,0,Normal draw
+50,1076344095,C,15,15,Noticeboard,31,13,rules.standard,rules.standard,0,0,Normal draw
+50,1076344095,C,17,12,Noticeboard,6,14,rules.standard,rules.standard,0,0,Normal draw
+50,1076344095,C,21,21,Noticeboard,5,18,rules.standard,rules.standard,0,0,Reserved witness
+50,1076344095,C,22,22,Noticeboard,7,20,rules.standard,rules.rollMute,21,1,Conflicting instruction for same cue
+50,1076344095,C,24,24,Noticeboard,20,18,rules.standard,rules.standard,0,0,Normal draw
+50,1076344095,C,26,20,Noticeboard,35,17,rules.standard,rules.standard,0,0,Normal draw
+50,1076344095,C,28,17,Noticeboard,31,23,rules.standard,rules.standard,0,0,Normal draw
+50,1076344095,C,29,11,Noticeboard,14,20,rules.standard,rules.standard,0,0,Normal draw
+50,1076344095,C,30,26,Noticeboard,10,30,rules.standard,rules.standard,0,0,Normal draw
+50,1076344095,C,31,4,Blackboard,22,27,duty.standard,duty.standard,0,0,Normal draw
+50,1076344095,C,35,9,Clock,7,31,495,675,7,2,Offset from school time
+50,1076344095,C,36,8,Clock,29,31,495,495,0,0,Normal draw
+50,1076344095,C,37,5,Blackboard,40,34,duty.standard,duty.standard,0,0,Normal draw
+50,1076344095,C,37,6,RoomPlate,42,36,1-01,1-01,0,0,No normal peer
+50,1076344095,C,47,10,Clock,42,44,495,495,0,0,Normal draw
+50,1076344095,C,50,19,Noticeboard,19,41,rules.standard,rules.standard,0,0,Normal draw
+50,1076344095,A,1,1,Blackboard,40,5,duty.standard,duty.repeatAll,1,2,Duty entries violate printed ABC key
+50,1076344095,A,3,3,Blackboard,4,8,duty.standard,duty.standard,0,0,Normal draw
+50,1076344095,A,4,7,Clock,23,18,495,495,0,0,Normal draw
+50,1076344095,A,6,13,Noticeboard,29,9,rules.standard,rules.standard,0,0,Normal draw
+50,1076344095,A,14,23,Noticeboard,20,13,rules.standard,rules.standard,0,0,Normal draw
+50,1076344095,A,15,15,Noticeboard,31,13,rules.standard,rules.standard,0,0,Normal draw
+50,1076344095,A,21,21,Noticeboard,5,18,rules.standard,rules.standard,0,0,Reserved witness
+50,1076344095,A,22,22,Noticeboard,7,20,rules.standard,rules.rollMute,21,1,Conflicting instruction for same cue
+50,1076344095,A,24,24,Noticeboard,20,18,rules.standard,rules.standard,0,0,Normal draw
+50,1076344095,A,26,20,Noticeboard,35,17,rules.standard,rules.standard,0,0,Normal draw
+50,1076344095,A,28,17,Noticeboard,31,23,rules.standard,rules.standard,0,0,Normal draw
+50,1076344095,A,29,11,Noticeboard,14,20,rules.standard,rules.standard,0,0,Normal draw
+50,1076344095,A,30,26,Noticeboard,17,30,rules.standard,rules.standard,0,0,Normal draw
+50,1076344095,A,31,4,Blackboard,22,27,duty.standard,duty.standard,0,0,Normal draw
+50,1076344095,A,35,9,Clock,7,31,495,675,7,2,Offset from school time
+50,1076344095,A,36,8,Clock,29,31,495,495,0,0,Normal draw
+50,1076344095,A,37,5,Blackboard,40,34,duty.standard,duty.standard,0,0,Normal draw
+50,1076344095,A,37,6,RoomPlate,42,36,1-01,1-01,0,0,No normal peer
+50,1076344095,A,47,10,Clock,42,44,495,495,0,0,Normal draw
+50,1076344095,A,50,19,Noticeboard,19,41,rules.standard,rules.standard,0,0,Normal draw
+50,1076344095,Reference,1,1,Blackboard,40,5,duty.standard,duty.repeatAll,1,2,Duty entries violate printed ABC key
+50,1076344095,Reference,3,3,Blackboard,4,8,duty.standard,duty.standard,0,0,Normal draw
+50,1076344095,Reference,4,7,Clock,23,18,495,495,0,0,Normal draw
+50,1076344095,Reference,6,13,Noticeboard,29,9,rules.standard,rules.standard,0,0,Normal draw
+50,1076344095,Reference,14,23,Noticeboard,20,13,rules.standard,rules.standard,0,0,Normal draw
+50,1076344095,Reference,15,15,Noticeboard,31,13,rules.standard,rules.standard,0,0,Normal draw
+50,1076344095,Reference,21,21,Noticeboard,5,18,rules.standard,rules.standard,0,0,Reserved witness
+50,1076344095,Reference,22,22,Noticeboard,7,20,rules.standard,rules.rollMute,21,1,Conflicting instruction for same cue
+50,1076344095,Reference,24,24,Noticeboard,20,18,rules.standard,rules.standard,0,0,Normal draw
+50,1076344095,Reference,26,20,Noticeboard,35,17,rules.standard,rules.standard,0,0,Normal draw
+50,1076344095,Reference,28,17,Noticeboard,31,23,rules.standard,rules.standard,0,0,Normal draw
+50,1076344095,Reference,29,11,Noticeboard,14,20,rules.standard,rules.standard,0,0,Normal draw
+50,1076344095,Reference,30,26,Noticeboard,17,30,rules.standard,rules.standard,0,0,Normal draw
+50,1076344095,Reference,31,4,Blackboard,22,27,duty.standard,duty.standard,0,0,Normal draw
+50,1076344095,Reference,35,9,Clock,7,31,495,675,7,2,Offset from school time
+50,1076344095,Reference,36,8,Clock,29,31,495,495,0,0,Normal draw
+50,1076344095,Reference,37,5,Blackboard,40,34,duty.standard,duty.standard,0,0,Normal draw
+50,1076344095,Reference,37,6,RoomPlate,42,36,1-01,1-01,0,0,No normal peer
+50,1076344095,Reference,47,10,Clock,42,44,495,495,0,0,Normal draw
+50,1076344095,Reference,50,19,Noticeboard,19,41,rules.standard,rules.standard,0,0,Normal draw
+72,607727843,C,1,1,Blackboard,30,2,duty.standard,duty.standard,0,0,Normal draw
+72,607727843,C,2,2,Blackboard,58,3,duty.standard,duty.standard,0,0,Normal draw
+72,607727843,C,3,3,Blackboard,15,6,duty.standard,duty.erased,3,1,Duty entries violate printed ABC key
+72,607727843,C,8,4,Blackboard,69,12,duty.standard,duty.standard,0,0,Normal draw
+72,607727843,C,8,5,RoomPlate,65,12,1-01,1-01,0,0,Normal draw
+72,607727843,C,9,6,Blackboard,14,12,duty.standard,duty.standard,0,0,Normal draw
+72,607727843,C,9,7,RoomPlate,12,14,1-02,1-02,0,0,Normal draw
+72,607727843,C,24,8,Blackboard,11,23,duty.standard,duty.standard,0,0,Normal draw
+72,607727843,C,24,9,RoomPlate,12,18,1-03,1-03,0,0,Normal draw
+72,607727843,C,30,42,Noticeboard,47,22,rules.standard,rules.standard,0,0,Normal draw
+72,607727843,C,32,30,Clock,60,19,535,560,27,1,Offset from school time
+72,607727843,C,34,10,Blackboard,69,22,duty.standard,duty.standard,0,0,Normal draw
+72,607727843,C,34,11,RoomPlate,65,22,1-04,1-04,0,0,Normal draw
+72,607727843,C,39,12,Blackboard,34,23,duty.standard,duty.standard,0,0,Normal draw
+72,607727843,C,39,13,RoomPlate,37,22,1-05,1-05,0,0,Normal draw
+72,607727843,C,40,45,Noticeboard,61,25,rules.standard,rules.standard,0,0,Normal draw
+72,607727843,C,43,29,Clock,21,29,535,715,26,2,Offset from school time
+72,607727843,C,46,14,Blackboard,8,29,duty.standard,duty.standard,0,0,Normal draw
+72,607727843,C,46,15,RoomPlate,10,33,1-06,1-06,0,0,Normal draw
+72,607727843,C,49,16,Blackboard,40,34,duty.standard,duty.standard,0,0,Normal draw
+72,607727843,C,49,17,RoomPlate,37,31,1-07,1-07,0,0,Density cap
+72,607727843,C,50,27,Clock,46,30,535,535,0,0,Reserved witness
+72,607727843,C,57,38,Noticeboard,52,32,rules.standard,rules.standard,0,0,Normal draw
+72,607727843,C,59,47,Noticeboard,19,35,rules.standard,rules.standard,0,0,Normal draw
+72,607727843,C,60,40,Noticeboard,22,36,rules.standard,rules.standard,0,0,Normal draw
+72,607727843,C,61,43,Noticeboard,28,36,rules.standard,rules.rollMute,40,1,Conflicting instruction for same cue
+72,607727843,C,63,34,Noticeboard,47,39,rules.standard,rules.standard,0,0,Normal draw
+72,607727843,C,64,18,Blackboard,7,39,duty.standard,duty.erased,18,1,Duty entries violate printed ABC key
+72,607727843,C,66,19,Blackboard,11,48,duty.standard,duty.erased,19,1,Duty entries violate printed ABC key
+72,607727843,C,68,26,Clock,27,47,535,535,0,0,Normal draw
+72,607727843,C,75,48,Noticeboard,19,51,rules.standard,rules.standard,0,0,Normal draw
+72,607727843,C,78,28,Clock,46,52,535,535,0,0,Normal draw
+72,607727843,C,79,21,RoomPlate,52,53,1-08,1-08,0,0,Reserved witness
+72,607727843,C,82,44,Noticeboard,35,52,rules.standard,rules.standard,0,0,Normal draw
+72,607727843,C,84,23,RoomPlate,11,55,1-09,1-09,0,0,Normal draw
+72,607727843,C,85,49,Noticeboard,29,55,rules.standard,rules.standard,0,0,Normal draw
+72,607727843,C,90,25,RoomPlate,59,61,1-10,1-12,21,1,Skipped ordinal
+72,607727843,C,94,36,Noticeboard,39,62,rules.standard,rules.standard,0,0,Normal draw
+72,607727843,C,96,46,Noticeboard,52,62,rules.standard,rules.standard,0,0,Normal draw
+72,607727843,A,1,1,Blackboard,30,2,duty.standard,duty.standard,0,0,Normal draw
+72,607727843,A,2,2,Blackboard,58,3,duty.standard,duty.standard,0,0,Normal draw
+72,607727843,A,3,3,Blackboard,15,6,duty.standard,duty.erased,3,1,Duty entries violate printed ABC key
+72,607727843,A,8,4,Blackboard,69,12,duty.standard,duty.standard,0,0,Normal draw
+72,607727843,A,8,5,RoomPlate,65,12,1-01,1-01,0,0,Normal draw
+72,607727843,A,9,6,Blackboard,14,12,duty.standard,duty.standard,0,0,Normal draw
+72,607727843,A,9,7,RoomPlate,12,14,1-02,1-02,0,0,Normal draw
+72,607727843,A,24,8,Blackboard,11,23,duty.standard,duty.standard,0,0,Normal draw
+72,607727843,A,24,9,RoomPlate,12,18,1-03,1-03,0,0,Normal draw
+72,607727843,A,30,42,Noticeboard,47,22,rules.standard,rules.standard,0,0,Normal draw
+72,607727843,A,32,30,Clock,60,19,535,560,27,1,Offset from school time
+72,607727843,A,34,10,Blackboard,69,22,duty.standard,duty.standard,0,0,Normal draw
+72,607727843,A,34,11,RoomPlate,65,22,1-04,1-04,0,0,Normal draw
+72,607727843,A,39,12,Blackboard,34,23,duty.standard,duty.standard,0,0,Normal draw
+72,607727843,A,39,13,RoomPlate,37,22,1-05,1-05,0,0,Normal draw
+72,607727843,A,40,45,Noticeboard,61,25,rules.standard,rules.standard,0,0,Normal draw
+72,607727843,A,43,29,Clock,21,29,535,715,26,2,Offset from school time
+72,607727843,A,46,14,Blackboard,8,29,duty.standard,duty.standard,0,0,Normal draw
+72,607727843,A,46,15,RoomPlate,10,33,1-06,1-06,0,0,Normal draw
+72,607727843,A,49,16,Blackboard,40,34,duty.standard,duty.standard,0,0,Normal draw
+72,607727843,A,49,17,RoomPlate,37,31,1-07,1-07,0,0,Density cap
+72,607727843,A,50,27,Clock,46,30,535,535,0,0,Reserved witness
+72,607727843,A,57,38,Noticeboard,52,32,rules.standard,rules.standard,0,0,Normal draw
+72,607727843,A,59,47,Noticeboard,19,35,rules.standard,rules.standard,0,0,Normal draw
+72,607727843,A,60,40,Noticeboard,22,36,rules.standard,rules.standard,0,0,Normal draw
+72,607727843,A,61,43,Noticeboard,28,36,rules.standard,rules.rollMute,40,1,Conflicting instruction for same cue
+72,607727843,A,63,34,Noticeboard,47,39,rules.standard,rules.standard,0,0,Normal draw
+72,607727843,A,64,18,Blackboard,7,39,duty.standard,duty.erased,18,1,Duty entries violate printed ABC key
+72,607727843,A,66,19,Blackboard,11,48,duty.standard,duty.erased,19,1,Duty entries violate printed ABC key
+72,607727843,A,68,26,Clock,27,47,535,535,0,0,Normal draw
+72,607727843,A,75,48,Noticeboard,19,51,rules.standard,rules.standard,0,0,Normal draw
+72,607727843,A,78,28,Clock,46,52,535,535,0,0,Normal draw
+72,607727843,A,79,21,RoomPlate,52,51,1-08,1-08,0,0,Reserved witness
+72,607727843,A,82,44,Noticeboard,35,52,rules.standard,rules.standard,0,0,Normal draw
+72,607727843,A,84,23,RoomPlate,11,55,1-09,1-09,0,0,Normal draw
+72,607727843,A,85,49,Noticeboard,29,55,rules.standard,rules.standard,0,0,Normal draw
+72,607727843,A,90,25,RoomPlate,59,61,1-10,1-12,21,1,Skipped ordinal
+72,607727843,A,94,36,Noticeboard,39,62,rules.standard,rules.standard,0,0,Normal draw
+72,607727843,A,96,46,Noticeboard,52,62,rules.standard,rules.standard,0,0,Normal draw
+72,607727843,Reference,1,1,Blackboard,30,2,duty.standard,duty.standard,0,0,Normal draw
+72,607727843,Reference,2,2,Blackboard,58,3,duty.standard,duty.standard,0,0,Normal draw
+72,607727843,Reference,3,3,Blackboard,15,6,duty.standard,duty.erased,3,1,Duty entries violate printed ABC key
+72,607727843,Reference,8,4,Blackboard,69,12,duty.standard,duty.standard,0,0,Normal draw
+72,607727843,Reference,8,5,RoomPlate,65,12,1-01,1-01,0,0,Normal draw
+72,607727843,Reference,9,6,Blackboard,14,12,duty.standard,duty.standard,0,0,Normal draw
+72,607727843,Reference,9,7,RoomPlate,12,14,1-02,1-02,0,0,Normal draw
+72,607727843,Reference,24,8,Blackboard,11,23,duty.standard,duty.standard,0,0,Normal draw
+72,607727843,Reference,24,9,RoomPlate,12,18,1-03,1-03,0,0,Normal draw
+72,607727843,Reference,30,42,Noticeboard,47,22,rules.standard,rules.standard,0,0,Normal draw
+72,607727843,Reference,32,30,Clock,60,19,535,560,27,1,Offset from school time
+72,607727843,Reference,34,10,Blackboard,69,22,duty.standard,duty.standard,0,0,Normal draw
+72,607727843,Reference,34,11,RoomPlate,65,22,1-04,1-04,0,0,Normal draw
+72,607727843,Reference,39,12,Blackboard,34,23,duty.standard,duty.standard,0,0,Normal draw
+72,607727843,Reference,39,13,RoomPlate,37,22,1-05,1-05,0,0,Normal draw
+72,607727843,Reference,40,45,Noticeboard,61,25,rules.standard,rules.standard,0,0,Normal draw
+72,607727843,Reference,43,29,Clock,21,29,535,715,26,2,Offset from school time
+72,607727843,Reference,46,14,Blackboard,8,29,duty.standard,duty.standard,0,0,Normal draw
+72,607727843,Reference,46,15,RoomPlate,10,33,1-06,1-06,0,0,Normal draw
+72,607727843,Reference,49,16,Blackboard,40,34,duty.standard,duty.standard,0,0,Normal draw
+72,607727843,Reference,49,17,RoomPlate,37,31,1-07,1-07,0,0,Density cap
+72,607727843,Reference,50,27,Clock,46,30,535,535,0,0,Reserved witness
+72,607727843,Reference,57,38,Noticeboard,52,32,rules.standard,rules.standard,0,0,Normal draw
+72,607727843,Reference,59,47,Noticeboard,19,35,rules.standard,rules.standard,0,0,Normal draw
+72,607727843,Reference,60,40,Noticeboard,22,36,rules.standard,rules.standard,0,0,Normal draw
+72,607727843,Reference,61,43,Noticeboard,28,36,rules.standard,rules.rollMute,40,1,Conflicting instruction for same cue
+72,607727843,Reference,63,34,Noticeboard,47,39,rules.standard,rules.standard,0,0,Normal draw
+72,607727843,Reference,64,18,Blackboard,7,39,duty.standard,duty.erased,18,1,Duty entries violate printed ABC key
+72,607727843,Reference,66,19,Blackboard,11,48,duty.standard,duty.erased,19,1,Duty entries violate printed ABC key
+72,607727843,Reference,68,26,Clock,27,47,535,535,0,0,Normal draw
+72,607727843,Reference,75,48,Noticeboard,19,51,rules.standard,rules.standard,0,0,Normal draw
+72,607727843,Reference,78,28,Clock,46,52,535,535,0,0,Normal draw
+72,607727843,Reference,79,21,RoomPlate,52,51,1-08,1-08,0,0,Reserved witness
+72,607727843,Reference,82,44,Noticeboard,35,52,rules.standard,rules.standard,0,0,Normal draw
+72,607727843,Reference,84,23,RoomPlate,11,55,1-09,1-09,0,0,Normal draw
+72,607727843,Reference,85,49,Noticeboard,29,55,rules.standard,rules.standard,0,0,Normal draw
+72,607727843,Reference,90,25,RoomPlate,59,61,1-10,1-12,21,1,Skipped ordinal
+72,607727843,Reference,94,36,Noticeboard,39,62,rules.standard,rules.standard,0,0,Normal draw
+72,607727843,Reference,96,46,Noticeboard,52,62,rules.standard,rules.standard,0,0,Normal draw
+72,3704617479,C,1,1,Blackboard,23,2,duty.standard,duty.standard,0,0,Normal draw
+72,3704617479,C,12,28,Noticeboard,22,23,rules.standard,rules.standard,0,0,Normal draw
+72,3704617479,C,13,29,Noticeboard,24,21,rules.standard,rules.standard,0,0,Density cap
+72,3704617479,C,15,2,Blackboard,42,23,duty.standard,duty.standard,0,0,Density cap
+72,3704617479,C,15,3,RoomPlate,38,22,1-01,1-01,0,0,No normal peer
+72,3704617479,C,26,4,Blackboard,7,36,duty.standard,duty.standard,0,0,Normal draw
+72,3704617479,C,33,16,Noticeboard,31,38,rules.standard,rules.standard,0,0,Density cap
+72,3704617479,C,34,24,Noticeboard,14,43,rules.standard,rules.standard,0,0,Normal draw
+72,3704617479,C,38,26,Noticeboard,46,41,rules.standard,rules.reversed,20,2,Conflicting instruction for same cue
+72,3704617479,C,46,25,Noticeboard,18,51,rules.standard,rules.standard,0,0,Normal draw
+72,3704617479,C,50,14,Noticeboard,31,51,rules.standard,rules.standard,0,0,Normal draw
+72,3704617479,C,52,20,Noticeboard,46,51,rules.standard,rules.standard,0,0,Reserved witness
+72,3704617479,C,55,22,Noticeboard,42,55,rules.standard,rules.standard,0,0,Normal draw
+72,3704617479,C,58,5,Blackboard,12,57,duty.standard,duty.erased,5,1,Duty entries violate printed ABC key
+72,3704617479,C,62,8,Clock,17,63,495,495,0,0,Normal draw
+72,3704617479,C,63,27,Noticeboard,20,57,rules.standard,rules.standard,0,0,Normal draw
+72,3704617479,C,69,12,Noticeboard,27,64,rules.standard,rules.standard,0,0,Normal draw
+72,3704617479,C,70,10,Clock,42,65,495,495,0,0,Density cap
+72,3704617479,C,71,18,Noticeboard,47,64,rules.standard,rules.standard,0,0,Normal draw
+72,3704617479,C,72,6,Blackboard,59,69,duty.standard,duty.repeatAll,6,2,Duty entries violate printed ABC key
+72,3704617479,A,1,1,Blackboard,23,2,duty.standard,duty.standard,0,0,Normal draw
+72,3704617479,A,12,28,Noticeboard,22,23,rules.standard,rules.standard,0,0,Normal draw
+72,3704617479,A,13,29,Noticeboard,24,21,rules.standard,rules.standard,0,0,Density cap
+72,3704617479,A,15,2,Blackboard,42,23,duty.standard,duty.standard,0,0,Density cap
+72,3704617479,A,15,3,RoomPlate,38,22,1-01,1-01,0,0,No normal peer
+72,3704617479,A,26,4,Blackboard,7,36,duty.standard,duty.standard,0,0,Normal draw
+72,3704617479,A,33,16,Noticeboard,31,38,rules.standard,rules.standard,0,0,Density cap
+72,3704617479,A,34,24,Noticeboard,14,43,rules.standard,rules.standard,0,0,Normal draw
+72,3704617479,A,38,26,Noticeboard,46,41,rules.standard,rules.reversed,20,2,Conflicting instruction for same cue
+72,3704617479,A,46,25,Noticeboard,18,51,rules.standard,rules.standard,0,0,Normal draw
+72,3704617479,A,50,14,Noticeboard,31,51,rules.standard,rules.standard,0,0,Normal draw
+72,3704617479,A,52,20,Noticeboard,46,51,rules.standard,rules.standard,0,0,Reserved witness
+72,3704617479,A,55,22,Noticeboard,42,55,rules.standard,rules.standard,0,0,Normal draw
+72,3704617479,A,58,5,Blackboard,12,57,duty.standard,duty.erased,5,1,Duty entries violate printed ABC key
+72,3704617479,A,62,8,Clock,17,63,495,495,0,0,Normal draw
+72,3704617479,A,63,27,Noticeboard,20,57,rules.standard,rules.standard,0,0,Normal draw
+72,3704617479,A,69,12,Noticeboard,27,64,rules.standard,rules.standard,0,0,Normal draw
+72,3704617479,A,70,10,Clock,42,65,495,495,0,0,Density cap
+72,3704617479,A,71,18,Noticeboard,47,64,rules.standard,rules.standard,0,0,Normal draw
+72,3704617479,A,72,6,Blackboard,59,69,duty.standard,duty.repeatAll,6,2,Duty entries violate printed ABC key
+72,3704617479,Reference,1,1,Blackboard,23,2,duty.standard,duty.standard,0,0,Normal draw
+72,3704617479,Reference,12,28,Noticeboard,22,23,rules.standard,rules.standard,0,0,Normal draw
+72,3704617479,Reference,13,29,Noticeboard,24,21,rules.standard,rules.standard,0,0,Density cap
+72,3704617479,Reference,15,2,Blackboard,42,23,duty.standard,duty.standard,0,0,Density cap
+72,3704617479,Reference,15,3,RoomPlate,38,22,1-01,1-01,0,0,No normal peer
+72,3704617479,Reference,26,4,Blackboard,7,36,duty.standard,duty.standard,0,0,Normal draw
+72,3704617479,Reference,33,16,Noticeboard,31,38,rules.standard,rules.standard,0,0,Density cap
+72,3704617479,Reference,34,24,Noticeboard,14,43,rules.standard,rules.standard,0,0,Normal draw
+72,3704617479,Reference,38,26,Noticeboard,46,41,rules.standard,rules.reversed,20,2,Conflicting instruction for same cue
+72,3704617479,Reference,46,25,Noticeboard,18,51,rules.standard,rules.standard,0,0,Normal draw
+72,3704617479,Reference,50,14,Noticeboard,31,51,rules.standard,rules.standard,0,0,Normal draw
+72,3704617479,Reference,52,20,Noticeboard,46,51,rules.standard,rules.standard,0,0,Reserved witness
+72,3704617479,Reference,55,22,Noticeboard,42,55,rules.standard,rules.standard,0,0,Normal draw
+72,3704617479,Reference,58,5,Blackboard,12,57,duty.standard,duty.erased,5,1,Duty entries violate printed ABC key
+72,3704617479,Reference,62,8,Clock,17,63,495,495,0,0,Normal draw
+72,3704617479,Reference,63,27,Noticeboard,20,57,rules.standard,rules.standard,0,0,Normal draw
+72,3704617479,Reference,69,12,Noticeboard,27,64,rules.standard,rules.standard,0,0,Normal draw
+72,3704617479,Reference,70,10,Clock,42,65,495,495,0,0,Density cap
+72,3704617479,Reference,71,18,Noticeboard,47,64,rules.standard,rules.standard,0,0,Normal draw
+72,3704617479,Reference,72,6,Blackboard,59,69,duty.standard,duty.repeatAll,6,2,Duty entries violate printed ABC key
+72,1235008246,C,1,1,Blackboard,34,2,duty.standard,duty.standard,0,0,Normal draw
+72,1235008246,C,1,2,RoomPlate,32,7,1-01,1-01,0,0,Normal draw
+72,1235008246,C,8,9,Clock,33,12,530,555,6,1,Offset from school time
+72,1235008246,C,9,17,Noticeboard,21,15,rules.standard,rules.standard,0,0,Normal draw
+72,1235008246,C,10,15,Noticeboard,33,15,rules.standard,rules.standard,0,0,Normal draw
+72,1235008246,C,14,7,Noticeboard,19,20,rules.standard,rules.standard,0,0,Normal draw
+72,1235008246,C,18,14,Noticeboard,26,21,rules.standard,rules.standard,0,0,Normal draw
+72,1235008246,C,22,19,Noticeboard,21,23,rules.standard,rules.standard,0,0,Normal draw
+72,1235008246,C,24,10,Noticeboard,34,23,rules.standard,rules.standard,0,0,Normal draw
+72,1235008246,C,25,6,Clock,15,27,530,530,0,0,No normal peer
+72,1235008246,C,29,22,Noticeboard,26,33,rules.standard,rules.standard,0,0,Normal draw
+72,1235008246,C,36,18,Noticeboard,16,31,rules.standard,rules.standard,0,0,Reserved witness
+72,1235008246,C,37,20,Noticeboard,52,36,rules.standard,rules.standard,0,0,Normal draw
+72,1235008246,C,43,16,Noticeboard,55,38,rules.standard,rules.standard,0,0,Normal draw
+72,1235008246,C,45,12,Noticeboard,12,48,rules.standard,rules.rollMute,18,1,Conflicting instruction for same cue
+72,1235008246,C,47,3,Blackboard,30,45,duty.standard,duty.standard,0,0,Normal draw
+72,1235008246,C,47,4,RoomPlate,28,41,1-02,1-02,0,0,Normal draw
+72,1235008246,C,56,5,Blackboard,45,62,duty.standard,duty.standard,0,0,Normal draw
+72,1235008246,A,1,1,Blackboard,34,2,duty.standard,duty.standard,0,0,Normal draw
+72,1235008246,A,1,2,RoomPlate,32,7,1-01,1-01,0,0,Normal draw
+72,1235008246,A,8,9,Clock,33,12,530,555,6,1,Offset from school time
+72,1235008246,A,9,17,Noticeboard,21,15,rules.standard,rules.standard,0,0,Normal draw
+72,1235008246,A,10,15,Noticeboard,33,15,rules.standard,rules.standard,0,0,Normal draw
+72,1235008246,A,18,14,Noticeboard,26,21,rules.standard,rules.standard,0,0,Normal draw
+72,1235008246,A,22,19,Noticeboard,21,23,rules.standard,rules.standard,0,0,Normal draw
+72,1235008246,A,24,10,Noticeboard,34,23,rules.standard,rules.standard,0,0,Normal draw
+72,1235008246,A,25,6,Clock,15,27,530,530,0,0,No normal peer
+72,1235008246,A,29,22,Noticeboard,26,33,rules.standard,rules.standard,0,0,Normal draw
+72,1235008246,A,36,18,Noticeboard,16,31,rules.standard,rules.standard,0,0,Reserved witness
+72,1235008246,A,37,20,Noticeboard,52,36,rules.standard,rules.standard,0,0,Normal draw
+72,1235008246,A,43,16,Noticeboard,55,38,rules.standard,rules.standard,0,0,Normal draw
+72,1235008246,A,45,12,Noticeboard,12,48,rules.standard,rules.rollMute,18,1,Conflicting instruction for same cue
+72,1235008246,A,47,3,Blackboard,30,45,duty.standard,duty.standard,0,0,Normal draw
+72,1235008246,A,47,4,RoomPlate,28,41,1-02,1-02,0,0,Normal draw
+72,1235008246,A,56,5,Blackboard,45,62,duty.standard,duty.standard,0,0,Normal draw
+72,1235008246,Reference,1,1,Blackboard,34,2,duty.standard,duty.standard,0,0,Normal draw
+72,1235008246,Reference,1,2,RoomPlate,32,7,1-01,1-01,0,0,Normal draw
+72,1235008246,Reference,8,9,Clock,33,12,530,555,6,1,Offset from school time
+72,1235008246,Reference,9,17,Noticeboard,21,15,rules.standard,rules.standard,0,0,Normal draw
+72,1235008246,Reference,10,15,Noticeboard,33,15,rules.standard,rules.standard,0,0,Normal draw
+72,1235008246,Reference,18,14,Noticeboard,26,21,rules.standard,rules.standard,0,0,Normal draw
+72,1235008246,Reference,22,19,Noticeboard,21,23,rules.standard,rules.standard,0,0,Normal draw
+72,1235008246,Reference,24,10,Noticeboard,34,23,rules.standard,rules.standard,0,0,Normal draw
+72,1235008246,Reference,25,6,Clock,15,27,530,530,0,0,No normal peer
+72,1235008246,Reference,29,22,Noticeboard,26,33,rules.standard,rules.standard,0,0,Normal draw
+72,1235008246,Reference,36,18,Noticeboard,16,31,rules.standard,rules.standard,0,0,Reserved witness
+72,1235008246,Reference,37,20,Noticeboard,52,36,rules.standard,rules.standard,0,0,Normal draw
+72,1235008246,Reference,43,16,Noticeboard,55,38,rules.standard,rules.standard,0,0,Normal draw
+72,1235008246,Reference,45,12,Noticeboard,12,48,rules.standard,rules.rollMute,18,1,Conflicting instruction for same cue
+72,1235008246,Reference,47,3,Blackboard,30,45,duty.standard,duty.standard,0,0,Normal draw
+72,1235008246,Reference,47,4,RoomPlate,28,41,1-02,1-02,0,0,Normal draw
+72,1235008246,Reference,56,5,Blackboard,45,62,duty.standard,duty.standard,0,0,Normal draw
+72,1556150079,C,2,7,Clock,42,3,495,495,0,0,No normal peer
+72,1556150079,C,3,26,Noticeboard,14,15,rules.standard,rules.standard,0,0,Normal draw
+72,1556150079,C,5,22,Noticeboard,29,7,rules.standard,rules.standard,0,0,Normal draw
+72,1556150079,C,8,16,Noticeboard,51,7,rules.standard,rules.standard,0,0,Normal draw
+72,1556150079,C,11,8,Noticeboard,66,19,rules.standard,rules.standard,0,0,Normal draw
+72,1556150079,C,13,10,Noticeboard,36,23,rules.standard,rules.standard,0,0,Normal draw
+72,1556150079,C,14,1,Blackboard,60,15,duty.standard,duty.standard,0,0,Normal draw
+72,1556150079,C,19,2,Blackboard,6,29,duty.standard,duty.standard,0,0,Normal draw
+72,1556150079,C,19,3,RoomPlate,7,27,1-01,1-01,0,0,Normal draw
+72,1556150079,C,25,23,Noticeboard,58,30,rules.standard,rules.standard,0,0,Normal draw
+72,1556150079,C,26,12,Noticeboard,13,35,rules.standard,rules.standard,0,0,Normal draw
+72,1556150079,C,27,14,Noticeboard,18,37,rules.standard,rules.standard,0,0,Normal draw
+72,1556150079,C,29,4,Blackboard,49,38,duty.standard,duty.standard,0,0,Normal draw
+72,1556150079,C,29,5,RoomPlate,48,43,1-02,1-02,0,0,Normal draw
+72,1556150079,C,32,6,Blackboard,41,40,duty.standard,duty.standard,0,0,Normal draw
+72,1556150079,C,37,24,Noticeboard,49,46,rules.standard,rules.standard,0,0,Normal draw
+72,1556150079,C,41,20,Noticeboard,32,51,rules.standard,rules.standard,0,0,Normal draw
+72,1556150079,C,42,18,Noticeboard,54,51,rules.standard,rules.standard,0,0,Normal draw
+72,1556150079,C,45,21,Noticeboard,32,53,rules.standard,rules.standard,0,0,Normal draw
+72,1556150079,A,2,7,Clock,42,3,495,495,0,0,No normal peer
+72,1556150079,A,3,26,Noticeboard,14,15,rules.standard,rules.standard,0,0,Normal draw
+72,1556150079,A,5,22,Noticeboard,29,7,rules.standard,rules.standard,0,0,Normal draw
+72,1556150079,A,8,16,Noticeboard,51,7,rules.standard,rules.standard,0,0,Normal draw
+72,1556150079,A,11,8,Noticeboard,66,19,rules.standard,rules.standard,0,0,Normal draw
+72,1556150079,A,13,10,Noticeboard,36,23,rules.standard,rules.standard,0,0,Normal draw
+72,1556150079,A,14,1,Blackboard,60,15,duty.standard,duty.standard,0,0,Normal draw
+72,1556150079,A,19,2,Blackboard,6,29,duty.standard,duty.standard,0,0,Normal draw
+72,1556150079,A,19,3,RoomPlate,7,27,1-01,1-01,0,0,Normal draw
+72,1556150079,A,25,23,Noticeboard,58,30,rules.standard,rules.standard,0,0,Normal draw
+72,1556150079,A,26,12,Noticeboard,13,35,rules.standard,rules.standard,0,0,Normal draw
+72,1556150079,A,27,14,Noticeboard,18,37,rules.standard,rules.standard,0,0,Normal draw
+72,1556150079,A,29,4,Blackboard,49,38,duty.standard,duty.standard,0,0,Normal draw
+72,1556150079,A,29,5,RoomPlate,48,43,1-02,1-02,0,0,Normal draw
+72,1556150079,A,32,6,Blackboard,41,40,duty.standard,duty.standard,0,0,Normal draw
+72,1556150079,A,37,24,Noticeboard,49,46,rules.standard,rules.standard,0,0,Normal draw
+72,1556150079,A,41,20,Noticeboard,32,51,rules.standard,rules.standard,0,0,Normal draw
+72,1556150079,A,42,18,Noticeboard,54,51,rules.standard,rules.standard,0,0,Normal draw
+72,1556150079,A,45,21,Noticeboard,32,53,rules.standard,rules.standard,0,0,Normal draw
+72,1556150079,Reference,2,7,Clock,42,3,495,495,0,0,No normal peer
+72,1556150079,Reference,3,26,Noticeboard,14,15,rules.standard,rules.standard,0,0,Normal draw
+72,1556150079,Reference,5,22,Noticeboard,29,7,rules.standard,rules.standard,0,0,Normal draw
+72,1556150079,Reference,8,16,Noticeboard,51,7,rules.standard,rules.standard,0,0,Normal draw
+72,1556150079,Reference,11,8,Noticeboard,66,19,rules.standard,rules.standard,0,0,Normal draw
+72,1556150079,Reference,13,10,Noticeboard,36,23,rules.standard,rules.standard,0,0,Normal draw
+72,1556150079,Reference,14,1,Blackboard,60,15,duty.standard,duty.standard,0,0,Normal draw
+72,1556150079,Reference,19,2,Blackboard,6,29,duty.standard,duty.standard,0,0,Normal draw
+72,1556150079,Reference,19,3,RoomPlate,7,27,1-01,1-01,0,0,Normal draw
+72,1556150079,Reference,25,23,Noticeboard,58,30,rules.standard,rules.standard,0,0,Normal draw
+72,1556150079,Reference,26,12,Noticeboard,13,35,rules.standard,rules.standard,0,0,Normal draw
+72,1556150079,Reference,27,14,Noticeboard,18,37,rules.standard,rules.standard,0,0,Normal draw
+72,1556150079,Reference,29,4,Blackboard,49,38,duty.standard,duty.standard,0,0,Normal draw
+72,1556150079,Reference,29,5,RoomPlate,48,43,1-02,1-02,0,0,Normal draw
+72,1556150079,Reference,32,6,Blackboard,41,40,duty.standard,duty.standard,0,0,Normal draw
+72,1556150079,Reference,37,24,Noticeboard,49,46,rules.standard,rules.standard,0,0,Normal draw
+72,1556150079,Reference,41,20,Noticeboard,32,51,rules.standard,rules.standard,0,0,Normal draw
+72,1556150079,Reference,42,18,Noticeboard,54,51,rules.standard,rules.standard,0,0,Normal draw
+72,1556150079,Reference,45,21,Noticeboard,32,53,rules.standard,rules.standard,0,0,Normal draw
+72,502563981,C,1,1,Blackboard,20,15,duty.standard,duty.erased,1,1,Duty entries violate printed ABC key
+72,502563981,C,1,2,RoomPlate,23,16,1-01,1-01,0,0,No normal peer
+72,502563981,C,2,29,Noticeboard,22,19,rules.standard,rules.standard,0,0,Normal draw
+72,502563981,C,12,20,Noticeboard,42,28,rules.standard,rules.standard,0,0,Normal draw
+72,502563981,C,14,16,Noticeboard,38,32,rules.standard,rules.standard,0,0,Normal draw
+72,502563981,C,15,3,Blackboard,11,28,duty.standard,duty.standard,0,0,Normal draw
+72,502563981,C,17,24,Noticeboard,29,34,rules.standard,rules.standard,0,0,Normal draw
+72,502563981,C,19,4,Blackboard,61,35,duty.standard,duty.standard,0,0,Normal draw
+72,502563981,C,19,5,RoomPlate,60,37,1-02,1-04,2,1,Skipped ordinal
+72,502563981,C,22,9,Clock,3,40,525,525,0,0,Normal draw
+72,502563981,C,25,6,Clock,28,45,525,525,0,0,Reserved witness
+72,502563981,C,28,22,Noticeboard,17,42,rules.standard,rules.reversed,26,2,Conflicting instruction for same cue
+72,502563981,C,36,11,Clock,61,42,525,525,0,0,Normal draw
+72,502563981,C,40,25,Noticeboard,38,46,rules.standard,rules.standard,0,0,Normal draw
+72,502563981,C,41,12,Noticeboard,66,51,rules.standard,rules.standard,0,0,Normal draw
+72,502563981,C,49,14,Noticeboard,42,51,rules.standard,rules.standard,0,0,Normal draw
+72,502563981,C,51,26,Noticeboard,20,47,rules.standard,rules.standard,0,0,Reserved witness
+72,502563981,C,55,27,Noticeboard,31,52,rules.standard,rules.standard,0,0,Normal draw
+72,502563981,C,58,7,Clock,33,58,525,525,0,0,Normal draw
+72,502563981,C,60,8,Clock,17,56,525,550,6,1,Offset from school time
+72,502563981,C,64,28,Noticeboard,38,59,rules.standard,rules.standard,0,0,Normal draw
+72,502563981,C,74,18,Noticeboard,51,65,rules.standard,rules.standard,0,0,Normal draw
+72,502563981,A,1,1,Blackboard,20,15,duty.standard,duty.erased,1,1,Duty entries violate printed ABC key
+72,502563981,A,1,2,RoomPlate,23,16,1-01,1-01,0,0,No normal peer
+72,502563981,A,2,29,Noticeboard,22,19,rules.standard,rules.standard,0,0,Normal draw
+72,502563981,A,12,20,Noticeboard,42,28,rules.standard,rules.standard,0,0,Normal draw
+72,502563981,A,14,16,Noticeboard,38,32,rules.standard,rules.standard,0,0,Normal draw
+72,502563981,A,15,3,Blackboard,11,28,duty.standard,duty.standard,0,0,Normal draw
+72,502563981,A,17,24,Noticeboard,29,34,rules.standard,rules.standard,0,0,Normal draw
+72,502563981,A,19,4,Blackboard,61,35,duty.standard,duty.standard,0,0,Normal draw
+72,502563981,A,19,5,RoomPlate,60,37,1-02,1-04,2,1,Skipped ordinal
+72,502563981,A,22,9,Clock,3,40,525,525,0,0,Normal draw
+72,502563981,A,25,6,Clock,28,45,525,525,0,0,Reserved witness
+72,502563981,A,28,22,Noticeboard,17,42,rules.standard,rules.reversed,26,2,Conflicting instruction for same cue
+72,502563981,A,36,11,Clock,61,42,525,525,0,0,Normal draw
+72,502563981,A,40,25,Noticeboard,38,46,rules.standard,rules.standard,0,0,Normal draw
+72,502563981,A,41,12,Noticeboard,66,51,rules.standard,rules.standard,0,0,Normal draw
+72,502563981,A,49,14,Noticeboard,42,51,rules.standard,rules.standard,0,0,Normal draw
+72,502563981,A,51,26,Noticeboard,20,47,rules.standard,rules.standard,0,0,Reserved witness
+72,502563981,A,55,27,Noticeboard,31,52,rules.standard,rules.standard,0,0,Normal draw
+72,502563981,A,58,7,Clock,33,58,525,525,0,0,Normal draw
+72,502563981,A,60,8,Clock,17,56,525,550,6,1,Offset from school time
+72,502563981,A,64,28,Noticeboard,38,59,rules.standard,rules.standard,0,0,Normal draw
+72,502563981,A,74,18,Noticeboard,51,65,rules.standard,rules.standard,0,0,Normal draw
+72,502563981,Reference,1,1,Blackboard,20,15,duty.standard,duty.erased,1,1,Duty entries violate printed ABC key
+72,502563981,Reference,1,2,RoomPlate,23,16,1-01,1-01,0,0,No normal peer
+72,502563981,Reference,2,29,Noticeboard,22,19,rules.standard,rules.standard,0,0,Normal draw
+72,502563981,Reference,12,20,Noticeboard,42,28,rules.standard,rules.standard,0,0,Normal draw
+72,502563981,Reference,14,16,Noticeboard,38,32,rules.standard,rules.standard,0,0,Normal draw
+72,502563981,Reference,15,3,Blackboard,11,28,duty.standard,duty.standard,0,0,Normal draw
+72,502563981,Reference,17,24,Noticeboard,29,34,rules.standard,rules.standard,0,0,Normal draw
+72,502563981,Reference,19,4,Blackboard,61,35,duty.standard,duty.standard,0,0,Normal draw
+72,502563981,Reference,19,5,RoomPlate,60,37,1-02,1-04,2,1,Skipped ordinal
+72,502563981,Reference,22,9,Clock,3,40,525,525,0,0,Normal draw
+72,502563981,Reference,25,6,Clock,28,45,525,525,0,0,Reserved witness
+72,502563981,Reference,28,22,Noticeboard,17,42,rules.standard,rules.reversed,26,2,Conflicting instruction for same cue
+72,502563981,Reference,36,11,Clock,61,42,525,525,0,0,Normal draw
+72,502563981,Reference,40,25,Noticeboard,38,46,rules.standard,rules.standard,0,0,Normal draw
+72,502563981,Reference,41,12,Noticeboard,66,51,rules.standard,rules.standard,0,0,Normal draw
+72,502563981,Reference,49,14,Noticeboard,42,51,rules.standard,rules.standard,0,0,Normal draw
+72,502563981,Reference,51,26,Noticeboard,20,47,rules.standard,rules.standard,0,0,Reserved witness
+72,502563981,Reference,55,27,Noticeboard,31,52,rules.standard,rules.standard,0,0,Normal draw
+72,502563981,Reference,58,7,Clock,33,58,525,525,0,0,Normal draw
+72,502563981,Reference,60,8,Clock,17,56,525,550,6,1,Offset from school time
+72,502563981,Reference,64,28,Noticeboard,38,59,rules.standard,rules.standard,0,0,Normal draw
+72,502563981,Reference,74,18,Noticeboard,51,65,rules.standard,rules.standard,0,0,Normal draw
+72,2921199537,C,1,12,Clock,30,4,525,525,0,0,Normal draw
+72,2921199537,C,7,32,Noticeboard,27,8,rules.standard,rules.rollMute,14,1,Conflicting instruction for same cue
+72,2921199537,C,10,14,Noticeboard,36,12,rules.standard,rules.standard,0,0,Reserved witness
+72,2921199537,C,20,1,Blackboard,2,20,duty.standard,duty.standard,0,0,Normal draw
+72,2921199537,C,20,2,RoomPlate,4,17,1-01,1-01,0,0,Normal draw
+72,2921199537,C,21,3,Blackboard,65,21,duty.standard,duty.standard,0,0,Normal draw
+72,2921199537,C,23,16,Clock,21,21,525,525,0,0,Reserved witness
+72,2921199537,C,26,13,Clock,38,25,525,705,16,2,Offset from school time
+72,2921199537,C,30,17,Noticeboard,11,24,rules.standard,rules.standard,0,0,Normal draw
+72,2921199537,C,36,22,Noticeboard,44,24,rules.standard,rules.standard,0,0,Normal draw
+72,2921199537,C,45,24,Noticeboard,27,30,rules.standard,rules.standard,0,0,Normal draw
+72,2921199537,C,48,4,Blackboard,18,30,duty.standard,duty.standard,0,0,Normal draw
+72,2921199537,C,49,5,Blackboard,40,30,duty.standard,duty.standard,0,0,Normal draw
+72,2921199537,C,51,31,Noticeboard,11,32,rules.standard,rules.standard,0,0,Normal draw
+72,2921199537,C,56,6,Blackboard,12,41,duty.standard,duty.standard,0,0,Normal draw
+72,2921199537,C,56,7,RoomPlate,10,39,1-02,1-02,0,0,Normal draw
+72,2921199537,C,58,15,Clock,52,44,525,525,0,0,Normal draw
+72,2921199537,C,62,30,Noticeboard,16,46,rules.standard,rules.standard,0,0,Normal draw
+72,2921199537,C,63,20,Noticeboard,39,46,rules.standard,rules.standard,0,0,Normal draw
+72,2921199537,C,66,19,Clock,11,46,525,550,16,1,Offset from school time
+72,2921199537,C,69,26,Noticeboard,54,51,rules.standard,rules.standard,0,0,Normal draw
+72,2921199537,C,70,8,Blackboard,28,50,duty.standard,duty.standard,0,0,Normal draw
+72,2921199537,C,70,9,RoomPlate,24,52,1-03,1-03,0,0,Normal draw
+72,2921199537,C,72,28,Noticeboard,15,51,rules.standard,rules.standard,0,0,Normal draw
+72,2921199537,C,73,10,Blackboard,37,59,duty.standard,duty.standard,0,0,Normal draw
+72,2921199537,C,76,34,Noticeboard,49,61,rules.standard,rules.standard,0,0,Normal draw
+72,2921199537,C,77,11,Blackboard,30,64,duty.standard,duty.standard,0,0,Normal draw
+72,2921199537,C,82,33,Noticeboard,43,66,rules.standard,rules.standard,0,0,Normal draw
+72,2921199537,A,1,12,Clock,30,4,525,525,0,0,Normal draw
+72,2921199537,A,7,32,Noticeboard,27,8,rules.standard,rules.rollMute,14,1,Conflicting instruction for same cue
+72,2921199537,A,10,14,Noticeboard,35,12,rules.standard,rules.standard,0,0,Reserved witness
+72,2921199537,A,20,1,Blackboard,2,20,duty.standard,duty.standard,0,0,Normal draw
+72,2921199537,A,20,2,RoomPlate,4,17,1-01,1-01,0,0,Normal draw
+72,2921199537,A,21,3,Blackboard,65,21,duty.standard,duty.standard,0,0,Normal draw
+72,2921199537,A,23,16,Clock,21,21,525,525,0,0,Reserved witness
+72,2921199537,A,26,13,Clock,38,25,525,705,16,2,Offset from school time
+72,2921199537,A,30,17,Noticeboard,11,24,rules.standard,rules.standard,0,0,Normal draw
+72,2921199537,A,36,22,Noticeboard,44,24,rules.standard,rules.standard,0,0,Normal draw
+72,2921199537,A,45,24,Noticeboard,27,30,rules.standard,rules.standard,0,0,Normal draw
+72,2921199537,A,48,4,Blackboard,18,30,duty.standard,duty.standard,0,0,Normal draw
+72,2921199537,A,49,5,Blackboard,40,30,duty.standard,duty.standard,0,0,Normal draw
+72,2921199537,A,51,31,Noticeboard,11,32,rules.standard,rules.standard,0,0,Normal draw
+72,2921199537,A,56,6,Blackboard,12,41,duty.standard,duty.standard,0,0,Normal draw
+72,2921199537,A,56,7,RoomPlate,10,39,1-02,1-02,0,0,Normal draw
+72,2921199537,A,58,15,Clock,52,44,525,525,0,0,Normal draw
+72,2921199537,A,62,30,Noticeboard,16,46,rules.standard,rules.standard,0,0,Normal draw
+72,2921199537,A,63,20,Noticeboard,39,46,rules.standard,rules.standard,0,0,Normal draw
+72,2921199537,A,66,19,Clock,11,46,525,550,16,1,Offset from school time
+72,2921199537,A,69,26,Noticeboard,54,51,rules.standard,rules.standard,0,0,Normal draw
+72,2921199537,A,70,8,Blackboard,28,50,duty.standard,duty.standard,0,0,Normal draw
+72,2921199537,A,70,9,RoomPlate,24,52,1-03,1-03,0,0,Normal draw
+72,2921199537,A,72,28,Noticeboard,15,51,rules.standard,rules.standard,0,0,Normal draw
+72,2921199537,A,73,10,Blackboard,37,59,duty.standard,duty.standard,0,0,Normal draw
+72,2921199537,A,76,34,Noticeboard,49,61,rules.standard,rules.standard,0,0,Normal draw
+72,2921199537,A,77,11,Blackboard,30,64,duty.standard,duty.standard,0,0,Normal draw
+72,2921199537,A,82,33,Noticeboard,43,66,rules.standard,rules.standard,0,0,Normal draw
+72,2921199537,Reference,1,12,Clock,30,4,525,525,0,0,Normal draw
+72,2921199537,Reference,7,32,Noticeboard,27,8,rules.standard,rules.rollMute,14,1,Conflicting instruction for same cue
+72,2921199537,Reference,10,14,Noticeboard,35,12,rules.standard,rules.standard,0,0,Reserved witness
+72,2921199537,Reference,20,1,Blackboard,2,20,duty.standard,duty.standard,0,0,Normal draw
+72,2921199537,Reference,20,2,RoomPlate,4,17,1-01,1-01,0,0,Normal draw
+72,2921199537,Reference,21,3,Blackboard,65,21,duty.standard,duty.standard,0,0,Normal draw
+72,2921199537,Reference,23,16,Clock,21,21,525,525,0,0,Reserved witness
+72,2921199537,Reference,26,13,Clock,38,25,525,705,16,2,Offset from school time
+72,2921199537,Reference,30,17,Noticeboard,11,24,rules.standard,rules.standard,0,0,Normal draw
+72,2921199537,Reference,36,22,Noticeboard,44,24,rules.standard,rules.standard,0,0,Normal draw
+72,2921199537,Reference,45,24,Noticeboard,27,30,rules.standard,rules.standard,0,0,Normal draw
+72,2921199537,Reference,48,4,Blackboard,18,30,duty.standard,duty.standard,0,0,Normal draw
+72,2921199537,Reference,49,5,Blackboard,40,30,duty.standard,duty.standard,0,0,Normal draw
+72,2921199537,Reference,51,31,Noticeboard,11,32,rules.standard,rules.standard,0,0,Normal draw
+72,2921199537,Reference,56,6,Blackboard,12,41,duty.standard,duty.standard,0,0,Normal draw
+72,2921199537,Reference,56,7,RoomPlate,10,39,1-02,1-02,0,0,Normal draw
+72,2921199537,Reference,58,15,Clock,52,44,525,525,0,0,Normal draw
+72,2921199537,Reference,62,30,Noticeboard,16,46,rules.standard,rules.standard,0,0,Normal draw
+72,2921199537,Reference,63,20,Noticeboard,39,46,rules.standard,rules.standard,0,0,Normal draw
+72,2921199537,Reference,66,19,Clock,11,46,525,550,16,1,Offset from school time
+72,2921199537,Reference,69,26,Noticeboard,54,51,rules.standard,rules.standard,0,0,Normal draw
+72,2921199537,Reference,70,8,Blackboard,28,50,duty.standard,duty.standard,0,0,Normal draw
+72,2921199537,Reference,70,9,RoomPlate,24,52,1-03,1-03,0,0,Normal draw
+72,2921199537,Reference,72,28,Noticeboard,15,51,rules.standard,rules.standard,0,0,Normal draw
+72,2921199537,Reference,73,10,Blackboard,37,59,duty.standard,duty.standard,0,0,Normal draw
+72,2921199537,Reference,76,34,Noticeboard,49,61,rules.standard,rules.standard,0,0,Normal draw
+72,2921199537,Reference,77,11,Blackboard,30,64,duty.standard,duty.standard,0,0,Normal draw
+72,2921199537,Reference,82,33,Noticeboard,43,66,rules.standard,rules.standard,0,0,Normal draw
+72,2630916504,C,4,12,Clock,11,7,480,505,8,1,Offset from school time
+72,2630916504,C,5,1,Blackboard,41,15,duty.standard,duty.standard,0,0,Normal draw
+72,2630916504,C,5,2,RoomPlate,43,16,1-01,1-01,0,0,Normal draw
+72,2630916504,C,9,22,Noticeboard,47,18,rules.standard,rules.standard,0,0,Reserved witness
+72,2630916504,C,11,19,Noticeboard,57,17,rules.standard,rules.standard,0,0,Normal draw
+72,2630916504,C,14,17,Noticeboard,27,21,rules.standard,rules.standard,0,0,Normal draw
+72,2630916504,C,15,8,Clock,35,22,480,480,0,0,Normal draw
+72,2630916504,C,16,23,Noticeboard,41,21,rules.standard,rules.reversed,22,2,Conflicting instruction for same cue
+72,2630916504,C,19,9,Noticeboard,54,25,rules.standard,rules.reversed,15,2,Conflicting instruction for same cue
+72,2630916504,C,20,15,Noticeboard,57,21,rules.standard,rules.standard,0,0,Normal draw
+72,2630916504,C,23,18,Noticeboard,27,24,rules.standard,rules.standard,0,0,Normal draw
+72,2630916504,C,29,3,Blackboard,63,25,duty.standard,duty.standard,0,0,Normal draw
+72,2630916504,C,29,4,RoomPlate,60,25,1-02,1-02,0,0,Normal draw
+72,2630916504,C,35,25,Noticeboard,53,31,rules.standard,rules.standard,0,0,Normal draw
+72,2630916504,C,37,20,Noticeboard,15,29,rules.standard,rules.standard,0,0,Reserved witness
+72,2630916504,C,38,21,Noticeboard,10,32,rules.standard,rules.standard,0,0,Normal draw
+72,2630916504,C,45,5,Blackboard,7,40,duty.standard,duty.standard,0,0,Normal draw
+72,2630916504,C,45,6,RoomPlate,11,38,1-03,1-03,0,0,Normal draw
+72,2630916504,C,47,26,Noticeboard,51,43,rules.standard,rules.standard,0,0,Normal draw
+72,2630916504,C,49,10,Clock,10,43,480,480,0,0,Normal draw
+72,2630916504,C,56,13,Noticeboard,27,45,rules.standard,rules.rollMute,20,1,Conflicting instruction for same cue
+72,2630916504,C,60,11,Clock,52,46,480,480,0,0,Normal draw
+72,2630916504,C,68,7,Blackboard,46,57,duty.standard,duty.standard,0,0,Normal draw
+72,2630916504,A,4,12,Clock,11,7,480,505,8,1,Offset from school time
+72,2630916504,A,5,1,Blackboard,41,15,duty.standard,duty.standard,0,0,Normal draw
+72,2630916504,A,5,2,RoomPlate,43,16,1-01,1-01,0,0,Normal draw
+72,2630916504,A,9,22,Noticeboard,47,18,rules.standard,rules.standard,0,0,Reserved witness
+72,2630916504,A,11,19,Noticeboard,57,17,rules.standard,rules.standard,0,0,Normal draw
+72,2630916504,A,14,17,Noticeboard,27,21,rules.standard,rules.standard,0,0,Normal draw
+72,2630916504,A,15,8,Clock,35,22,480,480,0,0,Normal draw
+72,2630916504,A,16,23,Noticeboard,41,21,rules.standard,rules.reversed,22,2,Conflicting instruction for same cue
+72,2630916504,A,20,15,Noticeboard,57,21,rules.standard,rules.standard,0,0,Normal draw
+72,2630916504,A,23,18,Noticeboard,27,24,rules.standard,rules.standard,0,0,Normal draw
+72,2630916504,A,29,3,Blackboard,63,25,duty.standard,duty.standard,0,0,Normal draw
+72,2630916504,A,29,4,RoomPlate,60,25,1-02,1-02,0,0,Normal draw
+72,2630916504,A,35,25,Noticeboard,53,31,rules.standard,rules.standard,0,0,Normal draw
+72,2630916504,A,37,20,Noticeboard,15,29,rules.standard,rules.standard,0,0,Normal draw
+72,2630916504,A,38,21,Noticeboard,10,32,rules.standard,rules.standard,0,0,Normal draw
+72,2630916504,A,45,5,Blackboard,7,40,duty.standard,duty.standard,0,0,Normal draw
+72,2630916504,A,45,6,RoomPlate,11,38,1-03,1-03,0,0,Normal draw
+72,2630916504,A,47,26,Noticeboard,51,43,rules.standard,rules.standard,0,0,Normal draw
+72,2630916504,A,49,10,Clock,10,43,480,480,0,0,Normal draw
+72,2630916504,A,50,28,Noticeboard,39,43,rules.standard,rules.standard,0,0,Reserved witness
+72,2630916504,A,56,13,Noticeboard,27,45,rules.standard,rules.rollMute,28,1,Conflicting instruction for same cue
+72,2630916504,A,60,11,Clock,52,46,480,480,0,0,Normal draw
+72,2630916504,A,68,7,Blackboard,46,57,duty.standard,duty.standard,0,0,Normal draw
+72,2630916504,Reference,4,12,Clock,11,7,480,505,8,1,Offset from school time
+72,2630916504,Reference,5,1,Blackboard,41,15,duty.standard,duty.standard,0,0,Normal draw
+72,2630916504,Reference,5,2,RoomPlate,43,16,1-01,1-01,0,0,Normal draw
+72,2630916504,Reference,9,22,Noticeboard,47,18,rules.standard,rules.standard,0,0,Reserved witness
+72,2630916504,Reference,11,19,Noticeboard,57,17,rules.standard,rules.standard,0,0,Normal draw
+72,2630916504,Reference,14,17,Noticeboard,27,21,rules.standard,rules.standard,0,0,Normal draw
+72,2630916504,Reference,15,8,Clock,35,22,480,480,0,0,Normal draw
+72,2630916504,Reference,16,23,Noticeboard,41,21,rules.standard,rules.reversed,22,2,Conflicting instruction for same cue
+72,2630916504,Reference,20,15,Noticeboard,57,21,rules.standard,rules.standard,0,0,Normal draw
+72,2630916504,Reference,23,18,Noticeboard,27,24,rules.standard,rules.standard,0,0,Normal draw
+72,2630916504,Reference,29,3,Blackboard,63,25,duty.standard,duty.standard,0,0,Normal draw
+72,2630916504,Reference,29,4,RoomPlate,60,25,1-02,1-02,0,0,Normal draw
+72,2630916504,Reference,35,25,Noticeboard,53,31,rules.standard,rules.standard,0,0,Normal draw
+72,2630916504,Reference,37,20,Noticeboard,15,29,rules.standard,rules.standard,0,0,Normal draw
+72,2630916504,Reference,38,21,Noticeboard,10,32,rules.standard,rules.standard,0,0,Normal draw
+72,2630916504,Reference,45,5,Blackboard,7,40,duty.standard,duty.standard,0,0,Normal draw
+72,2630916504,Reference,45,6,RoomPlate,11,38,1-03,1-03,0,0,Normal draw
+72,2630916504,Reference,47,26,Noticeboard,51,43,rules.standard,rules.standard,0,0,Normal draw
+72,2630916504,Reference,49,10,Clock,10,43,480,480,0,0,Normal draw
+72,2630916504,Reference,50,28,Noticeboard,39,43,rules.standard,rules.standard,0,0,Reserved witness
+72,2630916504,Reference,56,13,Noticeboard,27,45,rules.standard,rules.rollMute,28,1,Conflicting instruction for same cue
+72,2630916504,Reference,60,11,Clock,52,46,480,480,0,0,Normal draw
+72,2630916504,Reference,68,7,Blackboard,46,57,duty.standard,duty.standard,0,0,Normal draw
+72,1169011962,C,12,13,Clock,12,19,510,510,0,0,Normal draw
+72,1169011962,C,17,16,Noticeboard,31,21,rules.standard,rules.standard,0,0,Normal draw
+72,1169011962,C,19,17,Noticeboard,43,21,rules.standard,rules.reversed,27,2,Conflicting instruction for same cue
+72,1169011962,C,20,27,Noticeboard,49,27,rules.standard,rules.standard,0,0,Normal draw
+72,1169011962,C,25,14,Clock,58,22,510,510,0,0,Normal draw
+72,1169011962,C,27,1,Blackboard,67,22,duty.standard,duty.standard,0,0,Normal draw
+72,1169011962,C,27,2,RoomPlate,64,23,1-01,1-02,4,2,Duplicate identity
+72,1169011962,C,31,18,Noticeboard,60,28,rules.standard,rules.standard,0,0,Normal draw
+72,1169011962,C,32,3,Blackboard,12,29,duty.standard,duty.standard,0,0,Normal draw
+72,1169011962,C,32,4,RoomPlate,15,26,1-02,1-02,0,0,Normal draw
+72,1169011962,C,33,5,Blackboard,29,28,duty.standard,duty.standard,0,0,Normal draw
+72,1169011962,C,36,20,Noticeboard,58,32,rules.standard,rules.standard,0,0,Normal draw
+72,1169011962,C,38,21,Noticeboard,48,35,rules.standard,rules.standard,0,0,Normal draw
+72,1169011962,C,39,11,Clock,49,41,510,510,0,0,Normal draw
+72,1169011962,C,46,6,Blackboard,6,51,duty.standard,duty.standard,0,0,Normal draw
+72,1169011962,C,46,7,RoomPlate,11,51,1-03,1-03,0,0,Normal draw
+72,1169011962,C,48,19,Noticeboard,22,48,rules.standard,rules.standard,0,0,Normal draw
+72,1169011962,C,54,12,Clock,20,52,510,510,0,0,Normal draw
+72,1169011962,C,62,22,Noticeboard,14,52,rules.standard,rules.standard,0,0,Normal draw
+72,1169011962,C,69,23,Noticeboard,24,56,rules.standard,rules.standard,0,0,Normal draw
+72,1169011962,C,76,24,Noticeboard,19,58,rules.standard,rules.standard,0,0,Normal draw
+72,1169011962,C,77,8,Blackboard,18,69,duty.standard,duty.standard,0,0,Normal draw
+72,1169011962,C,77,9,RoomPlate,18,62,1-04,1-04,0,0,Normal draw
+72,1169011962,C,78,10,Blackboard,8,63,duty.standard,duty.standard,0,0,Normal draw
+72,1169011962,A,12,13,Clock,12,19,510,510,0,0,Normal draw
+72,1169011962,A,17,16,Noticeboard,31,21,rules.standard,rules.standard,0,0,Normal draw
+72,1169011962,A,19,17,Noticeboard,43,21,rules.standard,rules.reversed,27,2,Conflicting instruction for same cue
+72,1169011962,A,20,27,Noticeboard,49,27,rules.standard,rules.standard,0,0,Normal draw
+72,1169011962,A,25,14,Clock,58,22,510,510,0,0,Normal draw
+72,1169011962,A,27,1,Blackboard,67,22,duty.standard,duty.standard,0,0,Normal draw
+72,1169011962,A,27,2,RoomPlate,64,23,1-01,1-02,4,2,Duplicate identity
+72,1169011962,A,31,18,Noticeboard,60,28,rules.standard,rules.standard,0,0,Normal draw
+72,1169011962,A,32,3,Blackboard,12,29,duty.standard,duty.standard,0,0,Normal draw
+72,1169011962,A,32,4,RoomPlate,13,26,1-02,1-02,0,0,Normal draw
+72,1169011962,A,33,5,Blackboard,29,28,duty.standard,duty.standard,0,0,Normal draw
+72,1169011962,A,36,20,Noticeboard,58,32,rules.standard,rules.standard,0,0,Normal draw
+72,1169011962,A,38,21,Noticeboard,48,35,rules.standard,rules.standard,0,0,Normal draw
+72,1169011962,A,39,11,Clock,49,41,510,510,0,0,Normal draw
+72,1169011962,A,46,6,Blackboard,6,51,duty.standard,duty.standard,0,0,Normal draw
+72,1169011962,A,46,7,RoomPlate,11,51,1-03,1-03,0,0,Normal draw
+72,1169011962,A,48,19,Noticeboard,22,48,rules.standard,rules.standard,0,0,Normal draw
+72,1169011962,A,54,12,Clock,20,52,510,510,0,0,Normal draw
+72,1169011962,A,62,22,Noticeboard,14,52,rules.standard,rules.standard,0,0,Normal draw
+72,1169011962,A,69,23,Noticeboard,24,56,rules.standard,rules.standard,0,0,Normal draw
+72,1169011962,A,76,24,Noticeboard,19,58,rules.standard,rules.standard,0,0,Normal draw
+72,1169011962,A,77,8,Blackboard,18,69,duty.standard,duty.standard,0,0,Normal draw
+72,1169011962,A,77,9,RoomPlate,18,62,1-04,1-04,0,0,Normal draw
+72,1169011962,A,78,10,Blackboard,8,63,duty.standard,duty.standard,0,0,Normal draw
+72,1169011962,Reference,12,13,Clock,12,19,510,510,0,0,Normal draw
+72,1169011962,Reference,17,16,Noticeboard,31,21,rules.standard,rules.standard,0,0,Normal draw
+72,1169011962,Reference,19,17,Noticeboard,43,21,rules.standard,rules.reversed,27,2,Conflicting instruction for same cue
+72,1169011962,Reference,20,27,Noticeboard,49,27,rules.standard,rules.standard,0,0,Normal draw
+72,1169011962,Reference,25,14,Clock,58,22,510,510,0,0,Normal draw
+72,1169011962,Reference,27,1,Blackboard,67,22,duty.standard,duty.standard,0,0,Normal draw
+72,1169011962,Reference,27,2,RoomPlate,64,23,1-01,1-02,4,2,Duplicate identity
+72,1169011962,Reference,31,18,Noticeboard,60,28,rules.standard,rules.standard,0,0,Normal draw
+72,1169011962,Reference,32,3,Blackboard,12,29,duty.standard,duty.standard,0,0,Normal draw
+72,1169011962,Reference,32,4,RoomPlate,13,26,1-02,1-02,0,0,Normal draw
+72,1169011962,Reference,33,5,Blackboard,29,28,duty.standard,duty.standard,0,0,Normal draw
+72,1169011962,Reference,36,20,Noticeboard,58,32,rules.standard,rules.standard,0,0,Normal draw
+72,1169011962,Reference,38,21,Noticeboard,48,35,rules.standard,rules.standard,0,0,Normal draw
+72,1169011962,Reference,39,11,Clock,49,41,510,510,0,0,Normal draw
+72,1169011962,Reference,46,6,Blackboard,6,51,duty.standard,duty.standard,0,0,Normal draw
+72,1169011962,Reference,46,7,RoomPlate,11,51,1-03,1-03,0,0,Normal draw
+72,1169011962,Reference,48,19,Noticeboard,22,48,rules.standard,rules.standard,0,0,Normal draw
+72,1169011962,Reference,54,12,Clock,20,52,510,510,0,0,Normal draw
+72,1169011962,Reference,62,22,Noticeboard,14,52,rules.standard,rules.standard,0,0,Normal draw
+72,1169011962,Reference,69,23,Noticeboard,24,56,rules.standard,rules.standard,0,0,Normal draw
+72,1169011962,Reference,76,24,Noticeboard,19,58,rules.standard,rules.standard,0,0,Normal draw
+72,1169011962,Reference,77,8,Blackboard,18,69,duty.standard,duty.standard,0,0,Normal draw
+72,1169011962,Reference,77,9,RoomPlate,18,62,1-04,1-04,0,0,Normal draw
+72,1169011962,Reference,78,10,Blackboard,8,63,duty.standard,duty.standard,0,0,Normal draw
+72,2385038841,C,4,1,Blackboard,38,7,duty.standard,duty.standard,0,0,Normal draw
+72,2385038841,C,12,8,Clock,12,14,525,525,0,0,Normal draw
+72,2385038841,C,15,2,Blackboard,53,15,duty.standard,duty.erased,2,1,Duty entries violate printed ABC key
+72,2385038841,C,15,3,RoomPlate,56,14,1-01,1-01,0,0,No normal peer
+72,2385038841,C,18,25,Noticeboard,18,16,rules.standard,rules.standard,0,0,Normal draw
+72,2385038841,C,22,13,Noticeboard,9,22,rules.standard,rules.standard,0,0,Normal draw
+72,2385038841,C,23,11,Noticeboard,24,23,rules.standard,rules.standard,0,0,Normal draw
+72,2385038841,C,26,4,Blackboard,48,28,duty.standard,duty.repeatAll,4,2,Duty entries violate printed ABC key
+72,2385038841,C,28,15,Noticeboard,42,32,rules.standard,rules.standard,0,0,Normal draw
+72,2385038841,C,29,5,Clock,8,32,525,525,0,0,Normal draw
+72,2385038841,C,30,17,Noticeboard,15,34,rules.standard,rules.standard,0,0,Normal draw
+72,2385038841,C,33,22,Noticeboard,9,39,rules.standard,rules.standard,0,0,Normal draw
+72,2385038841,C,37,21,Noticeboard,35,41,rules.standard,rules.standard,0,0,Reserved witness
+72,2385038841,C,39,24,Noticeboard,42,45,rules.standard,rules.rollMute,21,1,Conflicting instruction for same cue
+72,2385038841,C,42,6,Clock,29,43,525,525,0,0,Density cap
+72,2385038841,C,45,9,Noticeboard,22,47,rules.standard,rules.standard,0,0,Normal draw
+72,2385038841,C,47,19,Noticeboard,34,49,rules.standard,rules.standard,0,0,Normal draw
+72,2385038841,C,52,20,Noticeboard,8,55,rules.standard,rules.standard,0,0,Normal draw
+72,2385038841,C,58,23,Noticeboard,17,64,rules.standard,rules.standard,0,0,Normal draw
+72,2385038841,A,4,1,Blackboard,38,7,duty.standard,duty.standard,0,0,Normal draw
+72,2385038841,A,12,8,Clock,12,14,525,525,0,0,Normal draw
+72,2385038841,A,15,2,Blackboard,53,15,duty.standard,duty.erased,2,1,Duty entries violate printed ABC key
+72,2385038841,A,15,3,RoomPlate,56,14,1-01,1-01,0,0,No normal peer
+72,2385038841,A,18,25,Noticeboard,18,16,rules.standard,rules.standard,0,0,Normal draw
+72,2385038841,A,20,26,Noticeboard,27,17,rules.standard,rules.standard,0,0,Normal draw
+72,2385038841,A,22,13,Noticeboard,9,22,rules.standard,rules.standard,0,0,Normal draw
+72,2385038841,A,23,11,Noticeboard,24,23,rules.standard,rules.standard,0,0,Normal draw
+72,2385038841,A,26,4,Blackboard,48,28,duty.standard,duty.repeatAll,4,2,Duty entries violate printed ABC key
+72,2385038841,A,28,15,Noticeboard,42,32,rules.standard,rules.standard,0,0,Normal draw
+72,2385038841,A,29,5,Clock,8,32,525,525,0,0,Normal draw
+72,2385038841,A,30,17,Noticeboard,15,34,rules.standard,rules.standard,0,0,Normal draw
+72,2385038841,A,33,22,Noticeboard,9,39,rules.standard,rules.standard,0,0,Normal draw
+72,2385038841,A,37,21,Noticeboard,35,41,rules.standard,rules.standard,0,0,Reserved witness
+72,2385038841,A,39,24,Noticeboard,42,45,rules.standard,rules.rollMute,21,1,Conflicting instruction for same cue
+72,2385038841,A,42,6,Clock,29,43,525,525,0,0,Density cap
+72,2385038841,A,47,19,Noticeboard,34,49,rules.standard,rules.standard,0,0,Normal draw
+72,2385038841,A,52,20,Noticeboard,8,55,rules.standard,rules.standard,0,0,Normal draw
+72,2385038841,A,58,23,Noticeboard,17,64,rules.standard,rules.standard,0,0,Normal draw
+72,2385038841,Reference,4,1,Blackboard,38,7,duty.standard,duty.standard,0,0,Normal draw
+72,2385038841,Reference,12,8,Clock,12,14,525,525,0,0,Normal draw
+72,2385038841,Reference,15,2,Blackboard,53,15,duty.standard,duty.erased,2,1,Duty entries violate printed ABC key
+72,2385038841,Reference,15,3,RoomPlate,56,14,1-01,1-01,0,0,No normal peer
+72,2385038841,Reference,18,25,Noticeboard,18,16,rules.standard,rules.standard,0,0,Normal draw
+72,2385038841,Reference,20,26,Noticeboard,27,17,rules.standard,rules.standard,0,0,Normal draw
+72,2385038841,Reference,22,13,Noticeboard,9,22,rules.standard,rules.standard,0,0,Normal draw
+72,2385038841,Reference,23,11,Noticeboard,24,23,rules.standard,rules.standard,0,0,Normal draw
+72,2385038841,Reference,26,4,Blackboard,48,28,duty.standard,duty.repeatAll,4,2,Duty entries violate printed ABC key
+72,2385038841,Reference,28,15,Noticeboard,42,32,rules.standard,rules.standard,0,0,Normal draw
+72,2385038841,Reference,29,5,Clock,8,32,525,525,0,0,Normal draw
+72,2385038841,Reference,30,17,Noticeboard,15,34,rules.standard,rules.standard,0,0,Normal draw
+72,2385038841,Reference,33,22,Noticeboard,9,39,rules.standard,rules.standard,0,0,Normal draw
+72,2385038841,Reference,37,21,Noticeboard,35,41,rules.standard,rules.standard,0,0,Reserved witness
+72,2385038841,Reference,39,24,Noticeboard,42,45,rules.standard,rules.rollMute,21,1,Conflicting instruction for same cue
+72,2385038841,Reference,42,6,Clock,29,43,525,525,0,0,Density cap
+72,2385038841,Reference,47,19,Noticeboard,34,49,rules.standard,rules.standard,0,0,Normal draw
+72,2385038841,Reference,52,20,Noticeboard,8,55,rules.standard,rules.standard,0,0,Normal draw
+72,2385038841,Reference,58,23,Noticeboard,17,64,rules.standard,rules.standard,0,0,Normal draw
+72,840118659,C,13,26,Noticeboard,18,10,rules.standard,rules.standard,0,0,Normal draw
+72,840118659,C,16,15,Noticeboard,15,15,rules.standard,rules.rollMute,26,1,Conflicting instruction for same cue
+72,840118659,C,18,6,Clock,60,14,495,495,0,0,Normal draw
+72,840118659,C,19,1,Blackboard,23,14,duty.standard,duty.standard,0,0,Normal draw
+72,840118659,C,19,2,RoomPlate,27,15,1-01,1-01,0,0,No normal peer
+72,840118659,C,20,7,Clock,33,14,495,495,0,0,Normal draw
+72,840118659,C,22,27,Noticeboard,54,14,rules.standard,rules.standard,0,0,Normal draw
+72,840118659,C,28,28,Noticeboard,39,16,rules.standard,rules.standard,0,0,Normal draw
+72,840118659,C,30,23,Noticeboard,52,16,rules.standard,rules.rollMute,27,1,Conflicting instruction for same cue
+72,840118659,C,36,29,Noticeboard,41,22,rules.standard,rules.standard,0,0,Normal draw
+72,840118659,C,39,3,Blackboard,35,31,duty.standard,duty.standard,0,0,Normal draw
+72,840118659,C,41,8,Clock,46,30,495,495,0,0,Normal draw
+72,840118659,C,48,13,Noticeboard,15,43,rules.standard,rules.standard,0,0,Normal draw
+72,840118659,C,49,30,Noticeboard,24,35,rules.standard,rules.standard,0,0,Normal draw
+72,840118659,C,50,17,Noticeboard,47,39,rules.standard,rules.standard,0,0,Normal draw
+72,840118659,C,62,4,Blackboard,23,50,duty.standard,duty.standard,0,0,Normal draw
+72,840118659,C,65,5,Clock,48,53,495,495,0,0,Normal draw
+72,840118659,C,68,25,Noticeboard,56,54,rules.standard,rules.standard,0,0,Normal draw
+72,840118659,C,79,21,Noticeboard,51,57,rules.standard,rules.reversed,25,2,Conflicting instruction for same cue
+72,840118659,C,87,19,Noticeboard,22,65,rules.standard,rules.standard,0,0,Normal draw
+72,840118659,A,13,26,Noticeboard,18,10,rules.standard,rules.standard,0,0,Normal draw
+72,840118659,A,16,15,Noticeboard,15,15,rules.standard,rules.rollMute,26,1,Conflicting instruction for same cue
+72,840118659,A,18,6,Clock,60,14,495,495,0,0,Normal draw
+72,840118659,A,19,1,Blackboard,23,14,duty.standard,duty.standard,0,0,Normal draw
+72,840118659,A,19,2,RoomPlate,27,15,1-01,1-01,0,0,No normal peer
+72,840118659,A,20,7,Clock,33,14,495,495,0,0,Normal draw
+72,840118659,A,22,27,Noticeboard,54,14,rules.standard,rules.standard,0,0,Normal draw
+72,840118659,A,28,28,Noticeboard,39,16,rules.standard,rules.standard,0,0,Normal draw
+72,840118659,A,30,23,Noticeboard,52,16,rules.standard,rules.rollMute,27,1,Conflicting instruction for same cue
+72,840118659,A,36,29,Noticeboard,41,22,rules.standard,rules.standard,0,0,Normal draw
+72,840118659,A,39,3,Blackboard,35,31,duty.standard,duty.standard,0,0,Normal draw
+72,840118659,A,41,8,Clock,46,30,495,495,0,0,Normal draw
+72,840118659,A,48,13,Noticeboard,15,43,rules.standard,rules.standard,0,0,Normal draw
+72,840118659,A,49,30,Noticeboard,24,35,rules.standard,rules.standard,0,0,Normal draw
+72,840118659,A,50,17,Noticeboard,47,39,rules.standard,rules.standard,0,0,Normal draw
+72,840118659,A,62,4,Blackboard,23,50,duty.standard,duty.standard,0,0,Normal draw
+72,840118659,A,65,5,Clock,48,53,495,495,0,0,Normal draw
+72,840118659,A,68,25,Noticeboard,56,54,rules.standard,rules.standard,0,0,Normal draw
+72,840118659,A,79,21,Noticeboard,51,57,rules.standard,rules.reversed,25,2,Conflicting instruction for same cue
+72,840118659,A,87,19,Noticeboard,22,65,rules.standard,rules.standard,0,0,Normal draw
+72,840118659,Reference,13,26,Noticeboard,18,10,rules.standard,rules.standard,0,0,Normal draw
+72,840118659,Reference,16,15,Noticeboard,15,15,rules.standard,rules.rollMute,26,1,Conflicting instruction for same cue
+72,840118659,Reference,18,6,Clock,60,14,495,495,0,0,Normal draw
+72,840118659,Reference,19,1,Blackboard,23,14,duty.standard,duty.standard,0,0,Normal draw
+72,840118659,Reference,19,2,RoomPlate,27,15,1-01,1-01,0,0,No normal peer
+72,840118659,Reference,20,7,Clock,33,14,495,495,0,0,Normal draw
+72,840118659,Reference,22,27,Noticeboard,54,14,rules.standard,rules.standard,0,0,Normal draw
+72,840118659,Reference,28,28,Noticeboard,39,16,rules.standard,rules.standard,0,0,Normal draw
+72,840118659,Reference,30,23,Noticeboard,52,16,rules.standard,rules.rollMute,27,1,Conflicting instruction for same cue
+72,840118659,Reference,36,29,Noticeboard,41,22,rules.standard,rules.standard,0,0,Normal draw
+72,840118659,Reference,39,3,Blackboard,35,31,duty.standard,duty.standard,0,0,Normal draw
+72,840118659,Reference,41,8,Clock,46,30,495,495,0,0,Normal draw
+72,840118659,Reference,48,13,Noticeboard,15,43,rules.standard,rules.standard,0,0,Normal draw
+72,840118659,Reference,49,30,Noticeboard,24,35,rules.standard,rules.standard,0,0,Normal draw
+72,840118659,Reference,50,17,Noticeboard,47,39,rules.standard,rules.standard,0,0,Normal draw
+72,840118659,Reference,62,4,Blackboard,23,50,duty.standard,duty.standard,0,0,Normal draw
+72,840118659,Reference,65,5,Clock,48,53,495,495,0,0,Normal draw
+72,840118659,Reference,68,25,Noticeboard,56,54,rules.standard,rules.standard,0,0,Normal draw
+72,840118659,Reference,79,21,Noticeboard,51,57,rules.standard,rules.reversed,25,2,Conflicting instruction for same cue
+72,840118659,Reference,87,19,Noticeboard,22,65,rules.standard,rules.standard,0,0,Normal draw
+36,0,C,1,1,Blackboard,2,9,duty.standard,duty.standard,0,0,Normal draw
+36,0,C,2,2,Blackboard,33,9,duty.standard,duty.erased,2,1,Duty entries violate printed ABC key
+36,0,C,3,5,Clock,17,8,480,480,0,0,Normal draw
+36,0,C,4,6,Noticeboard,8,17,rules.standard,rules.standard,0,0,No normal peer
+36,0,C,6,3,Blackboard,9,33,duty.standard,duty.standard,0,0,Normal draw
+36,0,C,7,4,Blackboard,33,26,duty.standard,duty.standard,0,0,Normal draw
+36,0,C,8,8,Clock,17,24,480,480,0,0,Normal draw
+36,0,A,1,1,Blackboard,2,9,duty.standard,duty.standard,0,0,Normal draw
+36,0,A,2,2,Blackboard,33,9,duty.standard,duty.erased,2,1,Duty entries violate printed ABC key
+36,0,A,3,5,Clock,17,8,480,480,0,0,Normal draw
+36,0,A,4,6,Noticeboard,8,17,rules.standard,rules.standard,0,0,No normal peer
+36,0,A,6,3,Blackboard,9,33,duty.standard,duty.standard,0,0,Normal draw
+36,0,A,7,4,Blackboard,33,26,duty.standard,duty.standard,0,0,Normal draw
+36,0,A,8,8,Clock,17,24,480,480,0,0,Normal draw
+36,0,Reference,1,1,Blackboard,2,9,duty.standard,duty.standard,0,0,Normal draw
+36,0,Reference,2,2,Blackboard,33,9,duty.standard,duty.erased,2,1,Duty entries violate printed ABC key
+36,0,Reference,3,5,Clock,17,8,480,480,0,0,Normal draw
+36,0,Reference,4,6,Noticeboard,8,17,rules.standard,rules.standard,0,0,No normal peer
+36,0,Reference,6,3,Blackboard,9,33,duty.standard,duty.standard,0,0,Normal draw
+36,0,Reference,7,4,Blackboard,33,26,duty.standard,duty.standard,0,0,Normal draw
+36,0,Reference,8,8,Clock,17,24,480,480,0,0,Normal draw

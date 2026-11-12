@@ -40,6 +40,8 @@ namespace TaninSokuJigoku
             result.Description.MountMax=p.Profile.WallHeight-result.Description.Height-.025f;
             if(result.Description.MountMax<result.Description.MountMin)
                 throw new ArgumentOutOfRangeException(nameof(p.HeightScale),"Measured asset does not fit mounting range.");
+            if (p.InformationKey != null && p.Kind != HellSchoolPropKind.Clock)
+                HellSchoolInformationFace.Draw(result,p.InformationKey);
             return result;
         }
 
@@ -168,8 +170,10 @@ namespace TaninSokuJigoku
                             float angle=i*(float)Math.PI/6;
                             Box((float)Math.Sin(angle)*.38f,.5f+(float)Math.Cos(angle)*.38f,-.47f,.035f,.04f,.03f,dark);
                         }
-                        Hand((p.ClockMinutes/60f+variant)*(float)Math.PI/6,.25f,-.49f);
-                        Hand((p.ClockMinutes%60+variant*10)*(float)Math.PI/30,.35f,-.50f);
+                        int minutes=p.InformationKey==null?p.ClockMinutes:int.Parse(p.InformationKey);
+                        int offset=p.InformationKey==null?variant:0;
+                        Hand((minutes/60f+offset)*(float)Math.PI/6,.25f,-.49f);
+                        Hand((minutes%60+offset*10)*(float)Math.PI/30,.35f,-.50f);
                         Disc(0,.5f,-.51f,.035f,dark);break;
                     case HellSchoolPropKind.Speaker:
                         Box(0,.5f,0,1,1,1,wood);

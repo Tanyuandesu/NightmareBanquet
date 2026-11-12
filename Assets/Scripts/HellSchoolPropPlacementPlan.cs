@@ -43,6 +43,7 @@ namespace TaninSokuJigoku
         public IReadOnlyList<HellSchoolPlacedProp> Items {get; internal set;}
         public IReadOnlyDictionary<string,int> Rejections {get; internal set;}
         public uint Seed {get; internal set;}
+        public bool IsOrdered {get;internal set;}
         public int Budget {get; internal set;}
     }
 }

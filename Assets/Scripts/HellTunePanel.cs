@@ -227,7 +227,7 @@ namespace TaninSokuJigoku
             float footerHeight=102f;
             float viewportH=Mathf.Max(70f,height-84f-footerHeight);
             var viewport=new Rect(panel.x+16,scrollTop,innerWidth,viewportH);
-            float contentHeight=Mathf.Ceil(Names.Length/2f)*rowH+86f;
+            float contentHeight=Mathf.Ceil(Names.Length/2f)*rowH+100f;
             scroll=GUI.BeginScrollView(viewport,scroll,
                  new Rect(0,0,innerWidth-12f,contentHeight),false,true);
 
@@ -265,6 +265,10 @@ namespace TaninSokuJigoku
             for (int i=0; i<3; i++)
                 if (GUI.Button(new Rect(i*(innerWidth-20)/3f,profileY+26,(innerWidth-28)/3f,27),
                     profileNames[i],button)) requested=i;
+            var decor=bootstrap?.CurrentGeometry?.Decorations;
+            if (decor?.Institution!=null && GUI.Button(new Rect(0,profileY+58,innerWidth-24,26),
+                "SCHOOL INFO / "+(decor.IsAnomalous?"ANOMALOUS":"NORMAL")+" / toggle in place",button))
+                decor.SetAnomalous(!decor.IsAnomalous);
             GUI.EndScrollView();
             if (requested>=0)
             {
