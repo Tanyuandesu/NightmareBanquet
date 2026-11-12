@@ -1,0 +1,49 @@
+kind,variant,region,x,y,z,yaw,reason,zone,zoneRole,anchor,anchorRole
+Blackboard,2,85,26.007,0.58,-43.5,-90,Reliable classroom wall,63,Classroom,1,TeachingBoard
+Blackboard,2,42,5.5,0.58,-26.007,0,Reliable classroom wall,32,Classroom,2,TeachingBoard
+Speaker,0,71,10.5,0.58,-34.007,0,Local narrow elongated passage,53,CorridorSegment,3,PublicLandmark
+Speaker,1,17,22.5,0.58,-20.007,0,Public school landmark,11,Quiet,4,PublicLandmark
+Speaker,0,66,12.993,0.58,-33.5,90,Local narrow elongated passage,45,CorridorSegment,5,PublicLandmark
+Speaker,1,86,37.993,0.58,-44.5,90,Public school landmark,64,Quiet,6,PublicLandmark
+Clock,0,82,37.993,0.58,-35.5,90,Local narrow elongated passage,61,CorridorSegment,7,PublicLandmark
+Noticeboard,0,23,12.993,0.58,-22.5,90,Local narrow elongated passage,24,CorridorSegment,8,PublicLandmark
+Noticeboard,0,31,36.007,0.58,-24.5,-90,Local narrow elongated passage,25,CorridorSegment,9,PublicLandmark
+Clock,0,85,28.5,0.58,-46.993,180,Public school landmark,63,Classroom,10,PublicLandmark
+Speaker,0,59,4.007,0.58,-32.5,-90,Public school landmark,44,Common,11,PublicLandmark
+Clock,1,12,28.007,0.58,-17.5,-90,Public school landmark,7,Quiet,12,PublicLandmark
+Clock,2,84,42.5,0.58,-40.993,180,Public school landmark,62,Quiet,13,PublicLandmark
+Speaker,2,19,43.007,0.58,-19.5,-90,Local narrow elongated passage,13,CorridorSegment,14,PublicLandmark
+Speaker,0,17,23.5,0.58,-23.993,180,Public school landmark,11,Quiet,15,PublicLandmark
+Noticeboard,2,62,32.5,0.58,-32.007,0,Local narrow elongated passage,47,CorridorSegment,16,PublicLandmark
+Speaker,0,10,36.993,0.58,-12.5,90,Local narrow elongated passage,5,CorridorSegment,17,PublicLandmark
+Speaker,0,16,37.5,0.58,-18.007,0,Public school landmark,6,Quiet,18,PublicLandmark
+Clock,2,45,23.5,0.58,-36.993,180,Public school landmark,34,Quiet,19,PublicLandmark
+Clock,0,80,42.5,0.58,-34.993,180,Public school landmark,60,Quiet,20,PublicLandmark
+Speaker,0,45,26.993,0.58,-35.5,90,Public school landmark,34,Quiet,21,PublicLandmark
+Noticeboard,1,59,6.993,0.58,-32.5,90,Public school landmark,44,Common,22,PublicLandmark
+Clock,2,71,7.5,0.58,-34.993,180,Local narrow elongated passage,53,CorridorSegment,23,PublicLandmark
+Speaker,2,11,40.5,0.58,-15.007,0,Public school landmark,6,Quiet,24,PublicLandmark
+Clock,1,11,46.993,0.58,-15.5,90,Public school landmark,6,Quiet,25,PublicLandmark
+Speaker,0,17,16.5,0.58,-22.993,180,Public school landmark,11,Quiet,26,PublicLandmark
+Noticeboard,1,74,18.5,0.58,-34.007,0,Local narrow elongated passage,55,CorridorSegment,27,PublicLandmark
+Noticeboard,0,85,29.5,0.58,-40.007,0,Public school landmark,63,Classroom,28,PublicLandmark
+Clock,0,1,41.5,0.58,-7.993,180,Public school landmark,1,Quiet,29,PublicLandmark
+Noticeboard,0,62,35.5,0.58,-32.993,180,Local narrow elongated passage,47,CorridorSegment,30,PublicLandmark
+Noticeboard,1,57,45.993,0.58,-33.5,90,Public school landmark,42,Quiet,31,PublicLandmark
+Noticeboard,0,57,42.5,0.58,-30.007,0,Public school landmark,42,Quiet,32,PublicLandmark
+Clock,2,51,13.5,0.58,-30.993,180,Local narrow elongated passage,39,CorridorSegment,33,PublicLandmark
+Clock,0,12,30.5,0.58,-14.007,0,Public school landmark,7,Quiet,34,PublicLandmark
+Clock,1,36,13.5,0.58,-27.993,180,Public school landmark,28,Quiet,35,PublicLandmark
+Noticeboard,1,86,34.007,0.58,-44.5,-90,Public school landmark,64,Quiet,36,PublicLandmark
+Noticeboard,1,65,40.5,0.58,-32.007,0,Local narrow elongated passage,49,CorridorSegment,37,PublicLandmark
+FireCabinet,0,36,10.007,0.58,-31.5,-90,Public school landmark,28,Quiet,38,PublicLandmark
+Noticeboard,1,1,44.5,0.58,-5.007,0,Public school landmark,1,Quiet,39,PublicLandmark
+FireCabinet,2,12,28.007,0.58,-20.5,-90,Public school landmark,7,Quiet,40,PublicLandmark
+FireCabinet,0,45,18.007,0.58,-31.5,-90,Public school landmark,34,Quiet,41,PublicLandmark
+FireCabinet,1,45,26.5,0.58,-27.007,0,Public school landmark,34,Quiet,42,PublicLandmark
+FireCabinet,1,36,10.007,0.58,-28.5,-90,Public school landmark,28,Quiet,43,PublicLandmark
+FireCabinet,0,17,19.007,0.58,-23.5,-90,Public school landmark,11,Quiet,44,PublicLandmark
+FireCabinet,1,12,29.5,0.58,-27.993,180,Public school landmark,7,Quiet,45,PublicLandmark
+FireCabinet,0,45,19.007,0.58,-36.5,-90,Public school landmark,34,Quiet,46,PublicLandmark
+FireCabinet,1,17,18.5,0.58,-19.007,0,Public school landmark,11,Quiet,47,PublicLandmark
+FireCabinet,1,17,26.5,0.58,-23.993,180,Public school landmark,11,Quiet,48,PublicLandmark

@@ -1,0 +1,17 @@
+kind,variant,region,x,y,z,yaw,reason,zone,zoneRole,anchor,anchorRole
+Clock,2,1,13.5,0.58,-6.993,180,PublicLandmark: Shared public time landmark,1,Common,1,PublicLandmark
+Clock,0,37,20.5,0.58,-20.007,0,PublicLandmark: Shared public time landmark,29,Common,2,PublicLandmark
+Noticeboard,1,34,30.5,0.58,-19.993,180,PublicLandmark: Public information at a separate merged node,27,Common,4,PublicLandmark
+Clock,1,14,31.007,0.58,-6.5,-90,PublicLandmark: Shared public time landmark,9,Common,5,PublicLandmark
+Clock,1,63,9.5,0.58,-39.993,180,PublicLandmark: Shared public time landmark,47,Common,6,PublicLandmark
+Noticeboard,0,48,29.993,0.58,-27.5,90,CorridorInformation: Single information station for a continuous directional passage,38,CorridorSegment,7,CorridorInformation
+Speaker,2,48,29.993,0.58,-34.5,90,Broadcast: Long-passage broadcast support with network coverage spacing,38,CorridorSegment,8,Broadcast
+Noticeboard,0,58,8.007,0.58,-29.5,-90,CorridorInformation: Single information station for a continuous directional passage,42,CorridorSegment,9,CorridorInformation
+Speaker,0,58,9.993,0.58,-34.5,90,Broadcast: Long-passage broadcast support with network coverage spacing,42,CorridorSegment,10,Broadcast
+Noticeboard,0,48,20.5,0.58,-39.007,0,CorridorInformation: Single information station for a continuous directional passage,49,CorridorSegment,11,CorridorInformation
+Noticeboard,0,54,11.5,0.58,-25.007,0,CorridorInformation: Single information station for a continuous directional passage,40,CorridorSegment,13,CorridorInformation
+Noticeboard,1,19,14.993,0.58,-10.5,90,CorridorInformation: Single information station for a continuous directional passage,12,CorridorSegment,14,CorridorInformation
+Noticeboard,2,42,27.5,0.58,-22.007,0,CorridorInformation: Single information station for a continuous directional passage,33,CorridorSegment,15,CorridorInformation
+Noticeboard,2,22,11.5,0.58,-13.007,0,CorridorInformation: Single information station for a continuous directional passage,15,CorridorSegment,16,CorridorInformation
+FireCabinet,0,1,11.007,0.58,-4.5,-90,FireService: One shared fire-service station for this school network,1,Common,17,FireService
+Noticeboard,2,3,35.5,0.58,-14.993,180,QuietInformation: Single neutral information marker; remainder stays unassigned,3,Quiet,18,QuietInformation

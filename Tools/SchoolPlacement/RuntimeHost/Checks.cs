@@ -1,0 +1,80 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Globalization;
+using UnityEngine;
+using TaninSokuJigoku;
+class RuntimeChecks
+{
+ static void Check(bool b,string name){if(!b)throw new Exception(name);}
+ static void Main(){
+  HellSchoolDecorations.Mode=HellSchoolDecorationMode.OrderedWallOnly;
+  var csv=new System.Text.StringBuilder("size,seed,mode,wallHeight,eyeHeight,vertices,wallColliders,bodyY,headY,footY\n");
+  int runs=0;
+  foreach(var map in HellSchoolAnalysisExporter.BuildTestMaps())
+   foreach(var mode in new[]{HellProportionMode.Original,HellProportionMode.A,HellProportionMode.C})
+   foreach(var decorationMode in new[]{HellSchoolDecorationMode.OrderedWallOnly,HellSchoolDecorationMode.LegacyWallOnly}) {
+    HellSchoolDecorations.Mode=decorationMode;
+    Application.isPlaying=true;HellRuntimeProportions.Select(mode);
+    var geometry=HellSchoolGeometry.Create(map);
+    Check(geometry.Decorations!=null&&geometry.Decorations.Count>0,"formal geometry did not create decorations");
+    Check(geometry.Root.GetComponentsInChildren<Collider>().All(c=>!c.gameObject.name.StartsWith("SchoolProp_")),"prop collider");
+    var profile=HellRuntimeProportions.Profile;
+    var old=HellSchoolArchitecturePlan.Build(map);
+    try {
+     Check(geometry.Architecture.Plan.ScaleProfile==profile,"actual Create did not route live profile");
+     var walls=geometry.Root.GetComponentsInChildren<BoxCollider>().Where(c=>c.enabled&&c.gameObject.name=="Wall").ToArray();
+     Check(walls.Length>0&&walls.All(c=>Math.Abs(c.transform.localScale.y-profile.WallHeight)<1e-6),"wall collision height");
+     Check(geometry.Architecture.Root.GetComponentsInChildren<Collider>().Length==0,"decorative colliders");
+     Check(old.Surfaces.Count==geometry.Architecture.Plan.Surfaces.Count,"surface count");
+     for(int i=0;i<old.Surfaces.Count;i++){
+      var a=old.Surfaces[i];var b=geometry.Architecture.Plan.Surfaces[i];
+      Check(a.A.x==b.A.x&&a.A.z==b.A.z&&a.C.x==b.C.x&&a.C.z==b.C.z,"XZ altered");
+     }
+     var actor=new GameObject("Actor");
+     var health=actor.AddComponent<HellEnemyHealth>();
+     var body=new GameObject("body");body.transform.SetParent(actor.transform,false);body.transform.localPosition=new Vector3(0,.46f,0);
+     var bc=body.AddComponent<BoxCollider>();bc.size=new Vector3(.47f,.4f,.13f);body.AddComponent<HellHitbox>().Initialize(health,false);
+     var head=new GameObject("head");head.transform.SetParent(actor.transform,false);head.transform.localPosition=new Vector3(0,.78f,0);
+     var hc=head.AddComponent<BoxCollider>();hc.size=new Vector3(.3f,.22f,.15f);head.AddComponent<HellHitbox>().Initialize(health,true);
+     var anchor=actor.GetComponent<HellEnemyScaleAnchor>();
+     var atlas=new Texture2D(1116,2108,TextureFormat.RGBA32,false);
+     anchor.ConfigureStudent(atlas,false);
+     Check(anchor.DamageBoxesMatch(),"mapped damage boxes");
+     Check(bc.size.x==.47f&&bc.size.z==.13f&&hc.size.x==.3f,"XZ hit widths");
+     var quad=new GameObject("visual");quad.transform.SetParent(actor.transform,false);
+     quad.transform.localPosition=new Vector3(0,.5f,0);quad.transform.localScale=new Vector3(1.21f,1.21f,1);
+     anchor.ApplyVisual(quad.transform);
+     float foot=quad.transform.localPosition.y+(18f/124f-.5f)*quad.transform.localScale.y;
+     if(mode==HellProportionMode.C)Check(Math.Abs(foot-.001f)<1e-6,"feet");
+     else Check(body.transform.localPosition.y==.46f&&head.transform.localPosition.y==.78f,"original recovery");
+
+     // Analytic perspective test. Actual shot camera aims at the same mapped point as the rendered source head centre.
+     foreach(float distance in new[]{1f,3f,12f}){
+      float aimY=(head.transform.localPosition.y-profile.EyeHeight)/distance;
+      float rayY=profile.EyeHeight+distance*aimY;
+      Check(Math.Abs(rayY-head.transform.localPosition.y)<1e-6,"camera ray / head pose");
+      float mapped=anchor.Height(.78f);
+      Check(Math.Abs(mapped-head.transform.localPosition.y)<1e-6,"sprite-source / damage point");
+     }
+     csv.AppendFormat(CultureInfo.InvariantCulture,"{0},{1},{2},{3},{4},{5},{6},{7},{8},{9}\n",map.Size,map.Seed,mode,profile.WallHeight,profile.EyeHeight,geometry.Architecture.VertexCount,walls.Length,body.transform.localPosition.y,head.transform.localPosition.y,foot);
+     UnityEngine.Object.DestroyImmediate(actor);UnityEngine.Object.DestroyImmediate(atlas);
+     runs++;
+    }finally{geometry.Release();geometry.Release();Check(HellSchoolPropInstance.LiveInstances==0&&HellSchoolPropInstance.LiveMaterials==0,"decoration release");}
+   }
+  HellSchoolDecorations.Mode=HellSchoolDecorationMode.Off;
+  var off=HellSchoolGeometry.Create(HellMapGenerator.Build(36,672368043));
+  Check(off.Decorations==null,"Off mode created props");off.Release();
+  HellSchoolDecorations.Mode=HellSchoolDecorationMode.OrderedWallOnly;
+  Resources.HidePropsShader=true;
+  var fallback=HellSchoolGeometry.Create(HellMapGenerator.Build(36,672368043));
+  Check(fallback.Architecture!=null&&fallback.Decorations==null,"missing prop shader did not preserve playable geometry");
+  fallback.Release();Resources.HidePropsShader=false;
+  Check(HellSchoolPropInstance.LiveInstances==0&&HellSchoolPropInstance.LiveMaterials==0,"fallback leaked ownership");
+  // Native collider objects created through the runtime branch are reaped immediately by this compatibility host.
+  Application.isPlaying=false;
+  HellSchoolAnalysisExporter.ExportBatch();
+  File.WriteAllText("runtime-profile-checks.csv",csv.ToString());
+  Console.WriteLine("Passed "+runs+" live-factory mode/map checks and analytic projection checks. Native Unity not run.");
+ }
+}

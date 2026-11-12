@@ -1,0 +1,5 @@
+Architecture occupied: 40
+Continuous wall/corner clearance: 23
+No compatible wall: 2
+Walking-network service coverage: 12
+Prop spacing: 10

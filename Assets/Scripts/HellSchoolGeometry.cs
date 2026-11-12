@@ -144,7 +144,7 @@ namespace TaninSokuJigoku
                 architecture = HellSchoolArchitecture.Create(HellSchoolArchitecturePlan.Build(map, previewOnly ? previewProfile : HellRuntimeProportions.Profile), Root.transform);
             if(architecture!=null && !previewOnly && HellSchoolDecorations.Mode!=HellSchoolDecorationMode.Off)
             {
-                try { var timer=System.Diagnostics.Stopwatch.StartNew();Decorations=HellSchoolPropPlacementView.Create(HellSchoolPropPlacementPlanner.Build(map,HellSchoolSpatialAnalyzer.Analyze(map),architecture.Plan),Root.transform);DecorationBuildMilliseconds=timer.Elapsed.TotalMilliseconds; }
+                try { var timer=System.Diagnostics.Stopwatch.StartNew();Decorations=HellSchoolPropPlacementView.Create(HellSchoolPropPlacementPlanner.Build(map,HellSchoolSpatialAnalyzer.Analyze(map),architecture.Plan,new HellSchoolPlacementSettings{UseLegacy=HellSchoolDecorations.Mode==HellSchoolDecorationMode.LegacyWallOnly}),Root.transform);DecorationBuildMilliseconds=timer.Elapsed.TotalMilliseconds; }
                 catch(System.Exception error){Debug.LogError("School decorations disabled after failure: "+error);}
             }
             if(!architectureEnabled)

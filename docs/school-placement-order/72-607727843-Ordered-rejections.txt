@@ -1,0 +1,6 @@
+Architecture occupied: 32
+Door adjacency: 5
+Continuous wall/corner clearance: 1
+Safety cap: 16
+No compatible wall: 3
+Prop spacing: 2

@@ -217,8 +217,8 @@ namespace TaninSokuJigoku
         private void OnGUI()
         {
             if (!Application.isPlaying) return;
-            if(GUI.Button(new Rect(8,Screen.height-54,430,23),"DECOR "+HellSchoolDecorations.Mode+" ("+(geometry?.Decorations?.Count??0)+") | toggle: SAME SEED / RESET BATTLE")){
-                HellSchoolDecorations.Mode=HellSchoolDecorations.Mode==HellSchoolDecorationMode.Off?HellSchoolDecorationMode.WallOnly:HellSchoolDecorationMode.Off;
+            if(GUI.Button(new Rect(8,Screen.height-82,400,23),"DECOR "+HellSchoolDecorations.Mode+" ("+(geometry?.Decorations?.Count??0)+") | SAME SEED: RESET BATTLE")){
+                HellSchoolDecorations.Mode=HellSchoolDecorations.Mode==HellSchoolDecorationMode.Off?HellSchoolDecorationMode.OrderedWallOnly:HellSchoolDecorations.Mode==HellSchoolDecorationMode.OrderedWallOnly?HellSchoolDecorationMode.LegacyWallOnly:HellSchoolDecorationMode.Off;
                 ApplyProportionTest(HellRuntimeProportions.Mode);
             }
             var profile=HellRuntimeProportions.Profile;

@@ -59,7 +59,7 @@ public class Texture2D:Object {public int width,height;Color32[] pixels;public T
 public static class ImageConversion {public static bool LoadImage(Texture2D t,byte[] b)=>false;}
 public enum ScaleMode {ScaleToFit}
 public static class GUI {public static void DrawTexture(Rect r,Texture2D t,ScaleMode s){}}
-public static class Resources {public static T[] FindObjectsOfTypeAll<T>() where T:Object=>Object.registry.OfType<T>().Where(o=>!o.destroyed).ToArray();public static T Load<T>(string name) where T:Object=>Shader.Find(name) as T;}
+public static class Resources {public static T[] FindObjectsOfTypeAll<T>() where T:Object {Object.registry.RemoveAll(o=>o.destroyed);return Object.registry.OfType<T>().ToArray();}public static T Load<T>(string name) where T:Object=>Shader.Find(name) as T;}
 public static class Debug {public static void Log(string s){Console.WriteLine(s);}public static void LogError(string s){Console.WriteLine(s);}}
 public static class Time {public static int frameCount=>0;public static float unscaledDeltaTime=>0;}
 public static class Application {public static bool isPlaying=>false;public static string dataPath=>Path.GetFullPath("Assets");public static string unityVersion=>"NOT UNITY - Mono compatibility host";}
