@@ -130,6 +130,14 @@ namespace TaninSokuJigoku
 
         private void Update()
         {
+            if(geometry?.Dynamic!=null && player!=null)
+            {
+                bool formal=run!=null && run.IsRunning && !school.IsTraining && HellGameFlow.IsPlaying && !HellTunePanel.IsOpen;
+                bool calm=formal && run.BossesAlive==0 && run.AliveCount<=2 &&
+                    (enemyProjectiles==null || enemyProjectiles.ActiveCount<4 && enemyProjectiles.ActiveBossBeamCount==0);
+                if(Mouse.current!=null && Mouse.current.leftButton.isPressed)calm=false;
+                geometry.Dynamic.Tick(formal?Time.deltaTime:0,calm,player.View.transform.position,player.View.transform.forward);
+            }
             Keyboard keyboard = Keyboard.current;
             if (!HellGameFlow.IsPlaying || Time.frameCount <= suppressHotkeysFrame ||
                 HellTunePanel.IsOpen || keyboard == null || school == null) return;
@@ -150,6 +158,13 @@ namespace TaninSokuJigoku
             else if (keyboard.f9Key.wasPressedThisFrame) StartFullRun(HellRunDifficulty.Hard);
         }
 
+        private void ActivateSchoolAnomalies()
+        {
+            if(school==null || school.IsTraining)return;
+            geometry?.Decorations?.SetAnomalous(true);
+            geometry?.Dynamic?.Reset();
+        }
+
         private void StartFullRun(HellRunDifficulty mode)
         {
             if (run == null) return;
@@ -157,6 +172,7 @@ namespace TaninSokuJigoku
             if (cameraShake != null) cameraShake.ResetForRun();
             dead = false;
             run.StartRun(mode);
+            ActivateSchoolAnomalies();
             // A formal run begins a new exploration record from spawn even
             // when the debug playground used this exact generated map.
             if (miniMap != null) miniMap.ResetForRun(school, true);
@@ -311,6 +327,8 @@ namespace TaninSokuJigoku
 
         private void SilenceForTitle()
         {
+            geometry?.Decorations?.SetAnomalous(false);
+            geometry?.Dynamic?.Reset();
             if (player != null) player.SetAlive(false);
             if (weapon != null) weapon.SetActive(false);
             if (dash != null) dash.Stop();
@@ -357,7 +375,7 @@ namespace TaninSokuJigoku
                 // Critical: director's previous map/NavMesh was released above.
                 // ResetForMap replaces those references before re-queuing.
                 run.ResetForMap(school, navigation);
-                if (wasFormalRun) run.StartRun(formalDifficulty);
+                if (wasFormalRun) {run.StartRun(formalDifficulty);ActivateSchoolAnomalies();}
             }
             if (revolverView != null) revolverView.ResetView();
             if (cameraShake != null) cameraShake.ResetForRun();
@@ -367,6 +385,7 @@ namespace TaninSokuJigoku
 
         private void OnRunFinished(bool won)
         {
+            geometry?.Dynamic?.Reset();
             // HTML finish() freezes player control for BOTH win and loss.
             if (won && player != null) player.SetAlive(false);
             if (won && cameraShake != null) cameraShake.ResetForRun();

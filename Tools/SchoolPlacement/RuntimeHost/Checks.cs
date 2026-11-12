@@ -20,6 +20,7 @@ class RuntimeChecks
     Check(geometry.Decorations!=null&&geometry.Decorations.Count>0,"formal geometry did not create decorations");
     Check(geometry.Root.GetComponentsInChildren<Collider>().All(c=>!c.gameObject.name.StartsWith("SchoolProp_")),"prop collider");
     var decor=geometry.Decorations;
+    Check((geometry.Dynamic!=null)==(decorationMode==HellSchoolDecorationMode.OrderedWallOnly && !map.IsTraining),"dynamic lifecycle routing");
     int collidersBefore=geometry.Root.GetComponentsInChildren<Collider>().Length;
     if(decorationMode==HellSchoolDecorationMode.OrderedWallOnly){
      Check(decor.Institution!=null && !decor.IsAnomalous && decor.SetAnomalous(true) && decor.SetAnomalous(false),"formal information switch");
@@ -79,6 +80,10 @@ class RuntimeChecks
   Check(fallback.Architecture!=null&&fallback.Decorations==null,"missing prop shader did not preserve playable geometry");
   fallback.Release();Resources.HidePropsShader=false;
   Check(HellSchoolPropInstance.LiveInstances==0&&HellSchoolPropInstance.LiveMaterials==0,"fallback leaked ownership");
+  Resources.HideDynamicShader=true;
+  var dynamicFallback=HellSchoolGeometry.Create(HellMapGenerator.Build(36,672368043));
+  Check(dynamicFallback.Dynamic==null && dynamicFallback.Decorations?.Institution!=null,"dynamic shader fallback lost static school");
+  dynamicFallback.Release();Resources.HideDynamicShader=false;
   // Native collider objects created through the runtime branch are reaped immediately by this compatibility host.
   Application.isPlaying=false;
   HellSchoolAnalysisExporter.ExportBatch();

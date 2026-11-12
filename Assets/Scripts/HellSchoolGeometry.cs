@@ -14,6 +14,7 @@ namespace TaninSokuJigoku
         private readonly List<Material> materials = new List<Material>();
         private HellEnvironmentArt environment;
         private HellSchoolArchitecture architecture;
+        public HellSchoolDynamicAnomalyView Dynamic {get;private set;}
         public double DecorationBuildMilliseconds {get;private set;}
         public HellSchoolPropPlacementView Decorations {get;private set;}
         private readonly bool architectureEnabled;
@@ -50,6 +51,7 @@ namespace TaninSokuJigoku
 
         public void Release()
         {
+            if(Dynamic!=null){Dynamic.Dispose();Dynamic=null;}
             if(Decorations!=null){Decorations.Dispose();Decorations=null;}
             if (architecture != null)
             {
@@ -146,6 +148,11 @@ namespace TaninSokuJigoku
             {
                 try { var timer=System.Diagnostics.Stopwatch.StartNew();Decorations=HellSchoolPropPlacementView.Create(HellSchoolPropPlacementPlanner.Build(map,HellSchoolSpatialAnalyzer.Analyze(map),architecture.Plan,new HellSchoolPlacementSettings{UseLegacy=HellSchoolDecorations.Mode==HellSchoolDecorationMode.LegacyWallOnly}),Root.transform);DecorationBuildMilliseconds=timer.Elapsed.TotalMilliseconds; }
                 catch(System.Exception error){Debug.LogError("School decorations disabled after failure: "+error);}
+            }
+            if(Decorations?.Institution!=null && !map.IsTraining)
+            {
+                try {Dynamic=new HellSchoolDynamicAnomalyView(HellSchoolDynamicAnomalyPlan.Build(map,architecture.Plan,Decorations.Plan),Root.transform,architecture.Plan.ScaleProfile.WallHeight);}
+                catch(System.Exception error){Debug.LogError("Dynamic school layer unavailable: "+error.Message);}
             }
             if(!architectureEnabled)
                 environment = HellEnvironmentArt.Create(map, Root.transform, palette);

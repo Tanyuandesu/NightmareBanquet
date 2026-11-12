@@ -49,7 +49,7 @@ public class Collider:Component {public bool enabled=true;}
 public class BoxCollider:Collider {}
 public class MeshFilter:Component {public Mesh sharedMesh;}
 public class MeshRenderer:Component {public Material sharedMaterial;public bool enabled=true,receiveShadows;public Rendering.ShadowCastingMode shadowCastingMode;}
-public class Mesh:Object {public Vector3[] vertices,normals;public Vector2[] uv;public int[] triangles;public void SetVertices(List<Vector3> p){vertices=p.ToArray();}public void SetColors(List<Color32> c){}public void SetTriangles(List<int> t,int index){triangles=t.ToArray();}public void RecalculateBounds(){}public void RecalculateNormals(){}public void UploadMeshData(bool free){}}
+public class Mesh:Object {public void Clear(){vertices=null;triangles=null;}public Vector3[] vertices,normals;public Vector2[] uv;public int[] triangles;public void SetVertices(List<Vector3> p){vertices=p.ToArray();}public void SetColors(List<Color32> c){}public void SetTriangles(List<int> t,int index){triangles=t.ToArray();}public void RecalculateBounds(){}public void RecalculateNormals(){}public void UploadMeshData(bool free){}}
 public class Shader:Object {public bool isSupported=>true;static Dictionary<string,Shader> shaders=new Dictionary<string,Shader>();public static Shader Find(string n){if(!shaders.ContainsKey(n))shaders[n]=new Shader{name=n};return shaders[n];}}
 public class Material:Object {public int renderQueue;public void SetTexture(string n,Texture2D t){}public void SetFloat(string n,float f){}public void EnableKeyword(string n){}public Texture2D mainTexture;public Material(Shader s){}public bool HasProperty(string n)=>true;public void SetColor(string n,Color c){}}
 public enum TextureFormat {RGB24,RGBA32}

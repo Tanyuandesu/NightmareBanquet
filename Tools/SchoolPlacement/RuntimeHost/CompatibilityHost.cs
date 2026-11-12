@@ -53,7 +53,7 @@ public class Collider:Component {public bool enabled=true;}
 public class BoxCollider:Collider {public Vector3 size=new Vector3(1,1,1);public bool isTrigger;}
 public class MeshFilter:Component {public Mesh sharedMesh;}
 public class MeshRenderer:Component {public Material sharedMaterial;public bool enabled=true,receiveShadows;public Rendering.ShadowCastingMode shadowCastingMode;}
-public class Mesh:Object {public void SetVertices(List<Vector3> p){vertices=p.ToArray();}public void SetColors(List<Color32> c){}public void SetTriangles(List<int> t,int i){triangles=t.ToArray();}public Vector3[] vertices,normals;public Vector2[] uv;public int[] triangles;public void RecalculateBounds(){}public void RecalculateNormals(){}public void UploadMeshData(bool free){}}
+public class Mesh:Object {public void Clear(){vertices=null;triangles=null;}public void SetVertices(List<Vector3> p){vertices=p.ToArray();}public void SetColors(List<Color32> c){}public void SetTriangles(List<int> t,int i){triangles=t.ToArray();}public Vector3[] vertices,normals;public Vector2[] uv;public int[] triangles;public void RecalculateBounds(){}public void RecalculateNormals(){}public void UploadMeshData(bool free){}}
 public class Shader:Object {public bool isSupported=>true;static Dictionary<string,Shader> shaders=new Dictionary<string,Shader>();public static Shader Find(string n){if(!shaders.ContainsKey(n))shaders[n]=new Shader{name=n};return shaders[n];}}
 public class Material:Object {public int renderQueue;public void SetTexture(string n,Texture2D t){}public void SetFloat(string n,float f){}public void EnableKeyword(string n){}public Texture2D mainTexture;public Material(Shader s){}public bool HasProperty(string n)=>true;public void SetColor(string n,Color c){}}
 public enum TextureFormat {RGB24,RGBA32}
@@ -67,7 +67,7 @@ public class Texture2D:Object {public int width,height;public bool isReadable=tr
 public static class ImageConversion {public static bool LoadImage(Texture2D t,byte[] b)=>false;}
 public enum ScaleMode {ScaleToFit}
 public static class GUI {public static void DrawTexture(Rect r,Texture2D t,ScaleMode s){}}
-public static class Resources {public static bool HidePropsShader;public static T[] FindObjectsOfTypeAll<T>() where T:Object=>Object.registry.OfType<T>().Where(o=>!o.destroyed).ToArray();public static T Load<T>(string name) where T:Object {if(HidePropsShader&&name=="HellSchoolProps")return null;return Shader.Find(name) as T;}}
+public static class Resources {public static bool HidePropsShader,HideDynamicShader;public static T[] FindObjectsOfTypeAll<T>() where T:Object=>Object.registry.OfType<T>().Where(o=>!o.destroyed).ToArray();public static T Load<T>(string name) where T:Object {if(HideDynamicShader&&name=="HellSchoolDynamic")return null;if(HidePropsShader&&name=="HellSchoolProps")return null;return Shader.Find(name) as T;}}
 public static class Debug {public static void Log(string s){Console.WriteLine(s);}public static void LogError(string s){Console.WriteLine(s);}public static void LogWarning(string s){Console.WriteLine(s);}}
 public static class Time {public static int frameCount=>0;public static float unscaledDeltaTime=>0;}
 public static class Application {public static bool isPlaying=false;public static string dataPath=>Path.GetFullPath("Assets");public static string unityVersion=>"NOT UNITY - Mono compatibility host";}
