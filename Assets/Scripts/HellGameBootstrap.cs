@@ -217,6 +217,10 @@ namespace TaninSokuJigoku
         private void OnGUI()
         {
             if (!Application.isPlaying) return;
+            if(GUI.Button(new Rect(8,Screen.height-54,430,23),"DECOR "+HellSchoolDecorations.Mode+" ("+(geometry?.Decorations?.Count??0)+") | toggle: SAME SEED / RESET BATTLE")){
+                HellSchoolDecorations.Mode=HellSchoolDecorations.Mode==HellSchoolDecorationMode.Off?HellSchoolDecorationMode.WallOnly:HellSchoolDecorationMode.Off;
+                ApplyProportionTest(HellRuntimeProportions.Mode);
+            }
             var profile=HellRuntimeProportions.Profile;
             var box=new Rect(Mathf.Max(8,Screen.width-356),Screen.height-28,348,23);
             GUI.Box(box,"SCALE TEST "+HellRuntimeProportions.Mode+
@@ -404,3 +408,4 @@ namespace TaninSokuJigoku
         }
     }
 }
+

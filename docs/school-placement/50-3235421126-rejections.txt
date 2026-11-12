@@ -1,0 +1,4 @@
+Architecture occupied: 42
+Prop spacing: 33
+Continuous wall/corner clearance: 3
+Density/category cap: 1514

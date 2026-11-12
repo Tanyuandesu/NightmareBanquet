@@ -14,6 +14,8 @@ namespace TaninSokuJigoku
         private readonly List<Material> materials = new List<Material>();
         private HellEnvironmentArt environment;
         private HellSchoolArchitecture architecture;
+        public double DecorationBuildMilliseconds {get;private set;}
+        public HellSchoolPropPlacementView Decorations {get;private set;}
         private readonly bool architectureEnabled;
         private readonly HellSchoolScaleProfile previewProfile;
         private readonly bool previewOnly;
@@ -48,6 +50,7 @@ namespace TaninSokuJigoku
 
         public void Release()
         {
+            if(Decorations!=null){Decorations.Dispose();Decorations=null;}
             if (architecture != null)
             {
                 architecture.Release();
@@ -139,7 +142,12 @@ namespace TaninSokuJigoku
             // colliders and an RNG stream derived solely from the map seed.
             if (architectureEnabled)
                 architecture = HellSchoolArchitecture.Create(HellSchoolArchitecturePlan.Build(map, previewOnly ? previewProfile : HellRuntimeProportions.Profile), Root.transform);
-            else
+            if(architecture!=null && !previewOnly && HellSchoolDecorations.Mode!=HellSchoolDecorationMode.Off)
+            {
+                try { var timer=System.Diagnostics.Stopwatch.StartNew();Decorations=HellSchoolPropPlacementView.Create(HellSchoolPropPlacementPlanner.Build(map,HellSchoolSpatialAnalyzer.Analyze(map),architecture.Plan),Root.transform);DecorationBuildMilliseconds=timer.Elapsed.TotalMilliseconds; }
+                catch(System.Exception error){Debug.LogError("School decorations disabled after failure: "+error);}
+            }
+            if(!architectureEnabled)
                 environment = HellEnvironmentArt.Create(map, Root.transform, palette);
         }
 
@@ -190,3 +198,4 @@ namespace TaninSokuJigoku
         }
     }
 }
+

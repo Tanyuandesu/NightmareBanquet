@@ -1,0 +1,65 @@
+kind,variant,region,x,y,z,yaw,reason
+Blackboard,0,1,31.5,0.58,-6.993,180,Reliable classroom wall
+Blackboard,2,60,40.5,0.58,-30.007,0,Reliable classroom wall
+Blackboard,1,85,11.5,0.58,-48.993,180,Reliable classroom wall
+Blackboard,1,40,66.5,0.58,-19.007,0,Reliable classroom wall
+Blackboard,1,56,9.5,0.58,-29.007,0,Reliable classroom wall
+Blackboard,2,48,35.5,0.58,-22.007,0,Reliable classroom wall
+Blackboard,0,9,11.5,0.58,-10.007,0,Reliable classroom wall
+Blackboard,2,111,10.5,0.58,-57.993,180,Reliable classroom wall
+Blackboard,2,8,68.5,0.58,-15.993,180,Reliable classroom wall
+Blackboard,1,81,11.5,0.58,-35.007,0,Reliable classroom wall
+Blackboard,2,29,11.5,0.58,-18.007,0,Reliable classroom wall
+Blackboard,1,117,60.5,0.58,-63.993,180,Reliable classroom wall
+RoomPlate,1,60,37.007,0.58,-30.5,-90,Beside verified doorway
+RoomPlate,1,8,65.007,0.58,-12.5,-90,Beside verified doorway
+RoomPlate,0,40,65.007,0.58,-22.5,-90,Beside verified doorway
+RoomPlate,1,48,39.5,0.58,-22.007,0,Beside verified doorway
+RoomPlate,2,60,37.007,0.58,-33.5,-90,Beside verified doorway
+RoomPlate,1,111,11.993,0.58,-54.5,90,Beside verified doorway
+RoomPlate,2,9,14.5,0.58,-14.993,180,Beside verified doorway
+RoomPlate,0,102,52.007,0.58,-53.5,-90,Beside verified doorway
+RoomPlate,0,29,15.5,0.58,-18.007,0,Beside verified doorway
+RoomPlate,2,117,59.007,0.58,-61.5,-90,Beside verified doorway
+RoomPlate,2,8,65.007,0.58,-15.5,-90,Beside verified doorway
+RoomPlate,1,9,11.5,0.58,-14.993,180,Beside verified doorway
+Clock,2,68,23.5,0.58,-32.993,180,Local narrow elongated passage
+Noticeboard,2,112,29.007,0.58,-55.5,-90,Local narrow elongated passage
+Clock,2,59,22.993,0.58,-30.5,90,Local narrow elongated passage
+Speaker,2,121,56.5,0.58,-62.007,0,Local narrow elongated passage
+Clock,2,49,61.007,0.58,-22.5,-90,Local narrow elongated passage
+Speaker,1,19,38.007,0.58,-18.5,-90,Public school landmark
+Noticeboard,1,4,28.007,0.58,-7.5,-90,Local narrow elongated passage
+Clock,0,42,22.007,0.58,-21.5,-90,Local narrow elongated passage
+Clock,2,113,33.007,0.58,-61.5,-90,Local narrow elongated passage
+Noticeboard,0,10,22.007,0.58,-11.5,-90,Local narrow elongated passage
+Clock,0,98,29.993,0.58,-48.5,90,Local narrow elongated passage
+Clock,0,102,56.5,0.58,-55.993,180,Public school landmark
+FireCabinet,0,101,46.5,0.58,-50.007,0,Public school landmark
+Noticeboard,2,95,33.007,0.58,-49.5,-90,Local narrow elongated passage
+Clock,1,113,33.007,0.58,-53.5,-90,Local narrow elongated passage
+Speaker,1,121,49.5,0.58,-62.007,0,Local narrow elongated passage
+Speaker,2,126,36.5,0.58,-66.007,0,Public school landmark
+Speaker,1,9,14.993,0.58,-11.5,90,Public school landmark
+Noticeboard,1,77,22.993,0.58,-44.5,90,Local narrow elongated passage
+Noticeboard,1,85,14.993,0.58,-48.5,90,Public school landmark
+Noticeboard,0,54,23.993,0.58,-26.5,90,Public school landmark
+Speaker,2,64,18.5,0.58,-32.993,180,Local narrow elongated passage
+Noticeboard,0,51,30.993,0.58,-30.5,90,Public school landmark
+Speaker,1,48,35.5,0.58,-27.993,180,Public school landmark
+Clock,1,12,52.5,0.58,-11.007,0,Public school landmark
+Clock,1,84,19.993,0.58,-41.5,90,Local narrow elongated passage
+Clock,1,36,47.007,0.58,-19.5,-90,Local narrow elongated passage
+Speaker,2,12,56.007,0.58,-10.5,-90,Public school landmark
+Speaker,0,49,62.993,0.58,-30.5,90,Local narrow elongated passage
+Noticeboard,0,56,6.5,0.58,-29.007,0,Public school landmark
+Clock,1,3,11.007,0.58,-6.5,-90,Public school landmark
+Speaker,2,111,8.007,0.58,-53.5,-90,Public school landmark
+Noticeboard,1,24,19.993,0.58,-18.5,90,Public school landmark
+Speaker,0,112,29.993,0.58,-59.5,90,Local narrow elongated passage
+Noticeboard,0,85,8.007,0.58,-42.5,-90,Public school landmark
+Speaker,1,78,28.993,0.58,-38.5,90,Local narrow elongated passage
+Noticeboard,1,60,40.5,0.58,-34.993,180,Public school landmark
+FireCabinet,0,88,26.007,0.58,-46.5,-90,Public school landmark
+FireCabinet,1,88,30.993,0.58,-45.5,90,Public school landmark
+FireCabinet,1,101,46.5,0.58,-52.993,180,Public school landmark

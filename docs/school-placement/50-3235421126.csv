@@ -1,0 +1,41 @@
+kind,variant,region,x,y,z,yaw,reason
+FireCabinet,2,3,18.5,0.58,-8.993,180,Public school landmark
+Speaker,1,42,28.5,0.58,-22.007,0,Local narrow elongated passage
+Speaker,2,41,23.5,0.58,-22.993,180,Local narrow elongated passage
+Clock,1,3,35.5,0.58,-14.993,180,Public school landmark
+Noticeboard,0,19,14.007,0.58,-11.5,-90,Local narrow elongated passage
+Speaker,2,25,26.5,0.58,-13.007,0,Local narrow elongated passage
+Speaker,0,56,8.007,0.58,-26.5,-90,Local narrow elongated passage
+Speaker,1,48,29.993,0.58,-35.5,90,Local narrow elongated passage
+Noticeboard,0,30,40.5,0.58,-22.993,180,Public school landmark
+Speaker,0,17,27.5,0.58,-7.993,180,Local narrow elongated passage
+Clock,0,3,22.993,0.58,-14.5,90,Public school landmark
+Clock,2,57,23.5,0.58,-29.993,180,Public school landmark
+Speaker,0,46,9.993,0.58,-24.5,90,Public school landmark
+Speaker,0,31,5.5,0.58,-20.993,180,Public school landmark
+Speaker,2,3,32.993,0.58,-7.5,90,Public school landmark
+Clock,1,1,13.5,0.58,-6.993,180,Public school landmark
+Clock,2,3,40.007,0.58,-9.5,-90,Public school landmark
+Clock,1,3,30.5,0.58,-14.993,180,Public school landmark
+Noticeboard,1,48,19.5,0.58,-39.993,180,Local narrow elongated passage
+Clock,2,59,6.5,0.58,-36.993,180,Public school landmark
+Speaker,2,20,2.007,0.58,-14.5,-90,Public school landmark
+Speaker,1,20,8.993,0.58,-14.5,90,Public school landmark
+Noticeboard,1,59,2.5,0.58,-38.007,0,Public school landmark
+Noticeboard,1,59,3.007,0.58,-35.5,-90,Public school landmark
+FireCabinet,1,37,22.5,0.58,-20.007,0,Public school landmark
+Clock,0,31,8.993,0.58,-20.5,90,Public school landmark
+Noticeboard,0,58,9.993,0.58,-35.5,90,Local narrow elongated passage
+Speaker,0,59,3.5,0.58,-31.007,0,Public school landmark
+Noticeboard,0,48,28.5,0.58,-39.993,180,Local narrow elongated passage
+Clock,0,57,20.007,0.58,-26.5,-90,Public school landmark
+Noticeboard,0,60,15.993,0.58,-40.5,90,Public school landmark
+Noticeboard,0,20,7.993,0.58,-10.5,90,Public school landmark
+Clock,2,37,20.5,0.58,-22.993,180,Public school landmark
+Noticeboard,1,60,12.007,0.58,-40.5,-90,Public school landmark
+Noticeboard,1,18,6.007,0.58,-8.5,-90,Local narrow elongated passage
+Noticeboard,0,57,22.993,0.58,-34.5,90,Public school landmark
+Clock,1,58,9.993,0.58,-28.5,90,Local narrow elongated passage
+Clock,0,1,15.993,0.58,-2.5,90,Public school landmark
+FireCabinet,1,1,15.993,0.58,-6.5,90,Public school landmark
+FireCabinet,2,1,11.5,0.58,-2.007,0,Public school landmark
