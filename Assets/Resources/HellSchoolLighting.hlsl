@@ -22,10 +22,10 @@ float HellChannel(float4 fieldValue)
 float HellSchoolLight(float3 world,float3 normal)
 {
     if(_HellLightingEnabled<.5)return 1;
-    float3 point=world+normal*.025;
-    float4 field=HellField(point,_HellLightBounds,false);
+    float3 sampleWorldPos=world+normal*.025;
+    float4 field=HellField(sampleWorldPos,_HellLightBounds,false);
     float irradiance=HellChannel(field)*8;
-    if(_HellLampDim>0)irradiance-=HellChannel(HellField(point,_HellDynamicBounds,true))*8*_HellLampDim;
+    if(_HellLampDim>0)irradiance-=HellChannel(HellField(sampleWorldPos,_HellDynamicBounds,true))*8*_HellLampDim;
     float nearFloor=1-smoothstep(.06,.35,world.y);
     float ao=field.a*lerp(.55,1,nearFloor);
     float orientation=normal.y>.5?1:normal.y<-.5?.78:.90;
