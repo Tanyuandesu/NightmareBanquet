@@ -117,6 +117,7 @@ namespace TaninSokuJigoku
             }
 
             image.AddComponent<MeshRenderer>().sharedMaterial = spriteMaterial;
+            HellSchoolActorLighting.Bind(image.GetComponent<MeshRenderer>(),transform,false);
 
             // These two INVISIBLE triggers reproduce the preceding Phase 4
             // hitboxes exactly. The sprite mesh has no collider of its own.

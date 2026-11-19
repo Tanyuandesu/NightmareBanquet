@@ -67,6 +67,7 @@ namespace TaninSokuJigoku
                 material.renderQueue=(int)RenderQueue.AlphaTest;
             }
             sprite.AddComponent<MeshRenderer>().sharedMaterial=material;
+            HellSchoolActorLighting.Bind(sprite.GetComponent<MeshRenderer>(),transform,true);
             HitArea(new Vector3(0,.46f,0),new Vector3(.49f,.40f,.13f),false);
             HitArea(new Vector3(0,.78f,0),new Vector3(.28f,.22f,.15f),true);
             Redraw(0,false,0);

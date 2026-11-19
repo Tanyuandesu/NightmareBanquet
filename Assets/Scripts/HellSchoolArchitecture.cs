@@ -33,6 +33,8 @@ namespace TaninSokuJigoku
             Root.transform.SetParent(parent,false);
             var shader = Resources.Load<Shader>("HellSchoolArchitecture");
             if (shader == null || !shader.isSupported) throw new InvalidOperationException("SchoolArchitecture shader is missing or unsupported.");
+            var litShader=Resources.Load<Shader>("HellSchoolArchitectureLighting");
+            if(litShader!=null && litShader.isSupported)shader=litShader;
             NewMaterial(shader, "Paint", PaintTexture());
             NewMaterial(shader, "Linoleum", TileTexture(false));
             NewMaterial(shader, "AcousticCeiling", TileTexture(true));
@@ -100,6 +102,7 @@ namespace TaninSokuJigoku
             var material = new Material(shader) { name="School_"+name };
             materials.Add(material);
             material.mainTexture=texture;
+            if(material.HasProperty("_HellPaintSurface"))material.SetFloat("_HellPaintSurface",name=="Paint"?1:0);
         }
 
         private Texture2D PaintTexture()

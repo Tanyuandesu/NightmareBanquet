@@ -104,6 +104,7 @@ namespace TaninSokuJigoku
                 material.renderQueue = (int)RenderQueue.AlphaTest;
             }
             image.AddComponent<MeshRenderer>().sharedMaterial = material;
+            HellSchoolActorLighting.Bind(image.GetComponent<MeshRenderer>(),transform,false);
 
             // Gameplay triggers, independent of the visible pixel silhouette.
             bool heavy = kind == HellEnemyKind.Warden;

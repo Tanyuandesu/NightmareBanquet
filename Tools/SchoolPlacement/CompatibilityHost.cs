@@ -50,12 +50,17 @@ public class BoxCollider:Collider {}
 public class MeshFilter:Component {public Mesh sharedMesh;}
 public class MeshRenderer:Component {public Material sharedMaterial;public bool enabled=true,receiveShadows;public Rendering.ShadowCastingMode shadowCastingMode;}
 public class Mesh:Object {public void Clear(){vertices=null;triangles=null;}public Vector3[] vertices,normals;public Vector2[] uv;public int[] triangles;public void SetVertices(List<Vector3> p){vertices=p.ToArray();}public void SetColors(List<Color32> c){}public void SetTriangles(List<int> t,int index){triangles=t.ToArray();}public void RecalculateBounds(){}public void RecalculateNormals(){}public void UploadMeshData(bool free){}}
-public class Shader:Object {public bool isSupported=>true;static Dictionary<string,Shader> shaders=new Dictionary<string,Shader>();public static Shader Find(string n){if(!shaders.ContainsKey(n))shaders[n]=new Shader{name=n};return shaders[n];}}
+public struct Vector4 {public float x,y,z,w;public Vector4(float x,float y,float z,float w){this.x=x;this.y=y;this.z=z;this.w=w;}}
+public class Shader:Object {
+ public static readonly Dictionary<string,float> Globals=new Dictionary<string,float>();
+ public static void SetGlobalFloat(string n,float f){Globals[n]=f;}public static void SetGlobalVector(string n,Vector4 v){}public static void SetGlobalTexture(string n,Texture2D t){}
+ public static int PropertyToID(string n)=>n.GetHashCode();
+public bool isSupported=>true;static Dictionary<string,Shader> shaders=new Dictionary<string,Shader>();public static Shader Find(string n){if(!shaders.ContainsKey(n))shaders[n]=new Shader{name=n};return shaders[n];}}
 public class Material:Object {public int renderQueue;public void SetTexture(string n,Texture2D t){}public void SetFloat(string n,float f){}public void EnableKeyword(string n){}public Texture2D mainTexture;public Material(Shader s){}public bool HasProperty(string n)=>true;public void SetColor(string n,Color c){}}
 public enum TextureFormat {RGB24,RGBA32}
 public enum TextureWrapMode {Clamp,Repeat}
-public enum FilterMode {Point,Trilinear}
-public class Texture2D:Object {public int width,height;Color32[] pixels;public TextureWrapMode wrapMode;public FilterMode filterMode;public int anisoLevel;public Texture2D(int w,int h,TextureFormat f,bool mip){width=w;height=h;}public Color[] GetPixels(int x,int y,int w,int h){return new Color[w*h];}public void SetPixels(Color[] p){}public void SetPixels32(Color32[] p){pixels=p;}public void Apply(bool mip=true,bool free=false){}public byte[] EncodeToPNG(){using(var s=new MemoryStream()){var head=System.Text.Encoding.ASCII.GetBytes("P6\n"+width+" "+height+"\n255\n");s.Write(head,0,head.Length);for(int y=height-1;y>=0;y--)for(int x=0;x<width;x++){var c=pixels[y*width+x];s.WriteByte(c.r);s.WriteByte(c.g);s.WriteByte(c.b);}return s.ToArray();}}}
+public enum FilterMode {Bilinear,Point,Trilinear}
+public class Texture2D:Object {public int width,height;Color32[] pixels;public TextureWrapMode wrapMode;public FilterMode filterMode;public int anisoLevel;public Texture2D(int w,int h,TextureFormat f,bool mip,bool linear=false){width=w;height=h;}public Color[] GetPixels(int x,int y,int w,int h){return new Color[w*h];}public void SetPixels(Color[] p){}public void SetPixels32(Color32[] p){pixels=p;}public void Apply(bool mip=true,bool free=false){}public byte[] EncodeToPNG(){using(var s=new MemoryStream()){var head=System.Text.Encoding.ASCII.GetBytes("P6\n"+width+" "+height+"\n255\n");s.Write(head,0,head.Length);for(int y=height-1;y>=0;y--)for(int x=0;x<width;x++){var c=pixels[y*width+x];s.WriteByte(c.r);s.WriteByte(c.g);s.WriteByte(c.b);}return s.ToArray();}}}
 public static class ImageConversion {public static bool LoadImage(Texture2D t,byte[] b)=>false;}
 public enum ScaleMode {ScaleToFit}
 public static class GUI {public static void DrawTexture(Rect r,Texture2D t,ScaleMode s){}}

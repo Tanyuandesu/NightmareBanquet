@@ -14,6 +14,7 @@ namespace TaninSokuJigoku
         private readonly List<Material> materials = new List<Material>();
         private HellEnvironmentArt environment;
         private HellSchoolArchitecture architecture;
+        public HellSchoolLighting Lighting {get;private set;}
         public HellSchoolDynamicAnomalyView Dynamic {get;private set;}
         public double DecorationBuildMilliseconds {get;private set;}
         public HellSchoolPropPlacementView Decorations {get;private set;}
@@ -51,6 +52,7 @@ namespace TaninSokuJigoku
 
         public void Release()
         {
+            if(Lighting!=null){Lighting.Dispose();Lighting=null;}
             if(Dynamic!=null){Dynamic.Dispose();Dynamic=null;}
             if(Decorations!=null){Decorations.Dispose();Decorations=null;}
             if (architecture != null)
@@ -144,6 +146,11 @@ namespace TaninSokuJigoku
             // colliders and an RNG stream derived solely from the map seed.
             if (architectureEnabled)
                 architecture = HellSchoolArchitecture.Create(HellSchoolArchitecturePlan.Build(map, previewOnly ? previewProfile : HellRuntimeProportions.Profile), Root.transform);
+            if(architecture!=null && !previewOnly)
+            {
+                try {Lighting=new HellSchoolLighting(map,architecture.Plan);}
+                catch(System.Exception error){Debug.LogError("School lighting retained Baseline: "+error.Message);}
+            }
             if(architecture!=null && !previewOnly && HellSchoolDecorations.Mode!=HellSchoolDecorationMode.Off)
             {
                 try { var timer=System.Diagnostics.Stopwatch.StartNew();Decorations=HellSchoolPropPlacementView.Create(HellSchoolPropPlacementPlanner.Build(map,HellSchoolSpatialAnalyzer.Analyze(map),architecture.Plan,new HellSchoolPlacementSettings{UseLegacy=HellSchoolDecorations.Mode==HellSchoolDecorationMode.LegacyWallOnly}),Root.transform);DecorationBuildMilliseconds=timer.Elapsed.TotalMilliseconds; }
@@ -151,7 +158,7 @@ namespace TaninSokuJigoku
             }
             if(Decorations?.Institution!=null && !map.IsTraining)
             {
-                try {Dynamic=new HellSchoolDynamicAnomalyView(HellSchoolDynamicAnomalyPlan.Build(map,architecture.Plan,Decorations.Plan),Root.transform,architecture.Plan.ScaleProfile.WallHeight);}
+                try {Dynamic=new HellSchoolDynamicAnomalyView(HellSchoolDynamicAnomalyPlan.Build(map,architecture.Plan,Decorations.Plan),Root.transform,architecture.Plan.ScaleProfile.WallHeight);Dynamic.Lighting=Lighting;}
                 catch(System.Exception error){Debug.LogError("Dynamic school layer unavailable: "+error.Message);}
             }
             if(!architectureEnabled)

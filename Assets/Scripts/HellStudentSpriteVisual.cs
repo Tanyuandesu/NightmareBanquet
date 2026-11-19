@@ -417,6 +417,7 @@ namespace TaninSokuJigoku
 
             renderer = child.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
+            HellSchoolActorLighting.Bind(renderer,transform,boss!=null);
         }
 
         private static void ShowCell(Mesh mesh, int row, int col, int rows)

@@ -7,6 +7,7 @@ namespace TaninSokuJigoku
 {
     public sealed class HellSchoolDynamicAnomalyView : IDisposable
     {
+        public HellSchoolLighting Lighting {get;set;}
         public HellSchoolDynamicAnomalyPlan Plan {get;}
         public HellSchoolDynamicClock Clock {get;private set;}
         public bool Enabled {get;private set;}=true;
@@ -60,6 +61,7 @@ namespace TaninSokuJigoku
         public void Reset(){Clock=new HellSchoolDynamicClock(Plan,settings);PreviewFrozen=false;Draw();}
         void Draw()
         {
+            Lighting?.UpdateLamp(Clock.Current,Clock.Strength);
             if(root==null)return;
             var site=Clock.Current;
             if(site==null || Clock.Strength==0){root.SetActive(false);return;}
@@ -90,6 +92,7 @@ namespace TaninSokuJigoku
         }
         public void Dispose()
         {
+            Lighting?.UpdateLamp(null,0);
             if(root!=null){root.SetActive(false);Release(root);root=null;}
             if(mesh!=null){Release(mesh);mesh=null;}
             if(material!=null){Release(material);material=null;}

@@ -16,7 +16,17 @@ class RuntimeChecks
    foreach(var decorationMode in new[]{HellSchoolDecorationMode.OrderedWallOnly,HellSchoolDecorationMode.LegacyWallOnly}) {
     HellSchoolDecorations.Mode=decorationMode;
     Application.isPlaying=true;HellRuntimeProportions.Select(mode);
+    int initialTextures=Resources.FindObjectsOfTypeAll<Texture2D>().Length;
     var geometry=HellSchoolGeometry.Create(map);
+    Check(geometry.Lighting!=null,"formal lighting route");
+    foreach(HellSchoolLightingProfile lighting in Enum.GetValues(typeof(HellSchoolLightingProfile))){
+     geometry.Lighting.Select(lighting);
+     if(geometry.Dynamic!=null){
+      geometry.Dynamic.Force(HellSchoolDynamicKind.Hesitation);
+      geometry.Dynamic.Preview(.5f);geometry.Dynamic.SetEnabled(false);geometry.Dynamic.SetEnabled(true);
+     }
+    }
+    geometry.Lighting.Select(HellSchoolLightingProfile.Baseline);
     Check(geometry.Decorations!=null&&geometry.Decorations.Count>0,"formal geometry did not create decorations");
     Check(geometry.Root.GetComponentsInChildren<Collider>().All(c=>!c.gameObject.name.StartsWith("SchoolProp_")),"prop collider");
     var decor=geometry.Decorations;
@@ -67,7 +77,8 @@ class RuntimeChecks
      csv.AppendFormat(CultureInfo.InvariantCulture,"{0},{1},{2},{3},{4},{5},{6},{7},{8},{9}\n",map.Size,map.Seed,mode,profile.WallHeight,profile.EyeHeight,geometry.Architecture.VertexCount,walls.Length,body.transform.localPosition.y,head.transform.localPosition.y,foot);
      UnityEngine.Object.DestroyImmediate(actor);UnityEngine.Object.DestroyImmediate(atlas);
      runs++;
-    }finally{geometry.Release();geometry.Release();Check(HellSchoolPropInstance.LiveInstances==0&&HellSchoolPropInstance.LiveMaterials==0,"decoration release");}
+    }finally{geometry.Release();geometry.Release();Check(HellSchoolPropInstance.LiveInstances==0&&HellSchoolPropInstance.LiveMaterials==0,"decoration release");
+     Check(Resources.FindObjectsOfTypeAll<Texture2D>().Length==initialTextures && HellSchoolLighting.Current==null,"lighting texture/global release");}
    }
   HellSchoolDecorations.Mode=HellSchoolDecorationMode.Off;
   foreach(var mode in new[]{HellProportionMode.Original,HellProportionMode.A,HellProportionMode.C}){
@@ -84,6 +95,10 @@ class RuntimeChecks
   var dynamicFallback=HellSchoolGeometry.Create(HellMapGenerator.Build(36,672368043));
   Check(dynamicFallback.Dynamic==null && dynamicFallback.Decorations?.Institution!=null,"dynamic shader fallback lost static school");
   dynamicFallback.Release();Resources.HideDynamicShader=false;
+  Resources.HideLightingShader=true;
+  var lightFallback=HellSchoolGeometry.Create(HellMapGenerator.Build(36,672368043));
+  Check(lightFallback.Architecture!=null && lightFallback.Decorations!=null && lightFallback.Lighting==null,"missing lighting shader fallback");
+  lightFallback.Release();Resources.HideLightingShader=false;
   // Native collider objects created through the runtime branch are reaped immediately by this compatibility host.
   Application.isPlaying=false;
   HellSchoolAnalysisExporter.ExportBatch();

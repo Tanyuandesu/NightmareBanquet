@@ -227,7 +227,7 @@ namespace TaninSokuJigoku
             float footerHeight=102f;
             float viewportH=Mathf.Max(70f,height-84f-footerHeight);
             var viewport=new Rect(panel.x+16,scrollTop,innerWidth,viewportH);
-            float contentHeight=Mathf.Ceil(Names.Length/2f)*rowH+134f;
+            float contentHeight=Mathf.Ceil(Names.Length/2f)*rowH+198f;
             scroll=GUI.BeginScrollView(viewport,scroll,
                  new Rect(0,0,innerWidth-12f,contentHeight),false,true);
 
@@ -273,6 +273,14 @@ namespace TaninSokuJigoku
             if(dynamicLayer!=null && GUI.Button(new Rect(0,profileY+88,innerWidth-24,26),
                 "DYNAMIC / "+(dynamicLayer.Enabled?"LOW":"OFF")+" / toggle in place",button))
                 dynamicLayer.SetEnabled(!dynamicLayer.Enabled);
+            var lighting=bootstrap?.CurrentGeometry?.Lighting;
+            if(lighting!=null){
+                GUI.Label(new Rect(0,profileY+118,innerWidth-24,22),"LIGHTING / "+lighting.Profile+" / no battle reset",label);
+                string[] lightingNames={"BASELINE","A Gentle","B Spatial","C Dramatic"};
+                for(int i=0;i<4;i++)
+                    if(GUI.Button(new Rect(i*(innerWidth-24)/4f,profileY+142,(innerWidth-28)/4f,25),lightingNames[i],button))
+                        lighting.Select((HellSchoolLightingProfile)i);
+            }
             GUI.EndScrollView();
             if (requested>=0)
             {

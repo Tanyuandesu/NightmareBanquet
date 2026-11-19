@@ -35,6 +35,8 @@ namespace TaninSokuJigoku
                 if(shared==null){
                     var shader=Resources.Load<Shader>("HellSchoolProps");
                     if(shader==null || !shader.isSupported)throw new InvalidOperationException("Missing/unsupported HellSchoolProps shader.");
+                    var litShader=Resources.Load<Shader>("HellSchoolPropsLighting");
+                    if(litShader!=null && litShader.isSupported)shader=litShader;
                     shared=new Material(shader){name="SchoolProps_Shared"};
                 }
                 instance.acquired=true;LiveInstances++;
