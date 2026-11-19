@@ -169,19 +169,31 @@ class RuntimeChecks
    Check(fixtures.Count>1,"handoff fixture count");
    for(int i=0;i<15;i++)handoff.TickRealtimeShadows(fixtures[0].Center,.1f,HellSchoolShadowMode.Soft);
    var lights=handoff.Root.GetComponentsInChildren<Light>();
-   Check(lights.Count(l=>l.enabled)==1,"single-lamp C1 budget");
-   var fixedOrigin=lights.Single(l=>l.enabled).transform.position;
-   for(int i=0;i<25;i++)handoff.TickRealtimeShadows(fixtures.Last().Center,.1f,HellSchoolShadowMode.Soft);
-   var shifted=lights.Single(l=>l.enabled).transform.position;
-   Check((shifted-fixedOrigin).sqrMagnitude>1,"fixture handoff did not move to a second real lamp");
-   Check(fixtures.Any(l=>(shifted-(l.Center-Vector3.up*.065f)).sqrMagnitude<.000001f),"invented realtime lamp");
+   Func<HellSchoolLampSite,Vector3> lampOrigin=fixture=>fixture.Center-Vector3.up*.065f;
+   Check(lights.Length==2 && lights.Any(l=>l.enabled && (l.transform.position-lampOrigin(fixtures[0])).sqrMagnitude<.000001f),
+    "initial real fixture and pooled C2 budget");
+   for(int i=0;i<32;i++){
+    var previous=lights.Select(l=>l.transform.position).ToArray();
+    var enabled=lights.Select(l=>l.enabled).ToArray();
+    handoff.TickRealtimeShadows(fixtures.Last().Center,.1f,HellSchoolShadowMode.Soft);
+    for(int slot=0;slot<lights.Length;slot++)
+     if(enabled[slot] && lights[slot].enabled)
+      Check((previous[slot]-lights[slot].transform.position).sqrMagnitude<.000001f,"lit fixture moved");
+   }
+   Check(lights.Any(l=>l.enabled && (l.transform.position-lampOrigin(fixtures.Last())).sqrMagnitude<.000001f),
+    "fixture handoff did not reach the second anchor");
+   var picker=new HellSchoolRealtimeLampSelection(handoffMap,fixtures);
+   var overlap=fixtures.First(f=>picker.Find(f.Center,-1,-1,picker.Find(f.Center,-1,-1))>=0);
+   for(int i=0;i<40;i++)handoff.TickRealtimeShadows(overlap.Center,.1f,HellSchoolShadowMode.Soft);
+   Check(lights.Count(l=>l.enabled)==2 && (lights[0].transform.position-lights[1].transform.position).sqrMagnitude>.001f,
+    "two slots must select distinct lamps");
    handoff.StartShadowPilot();
    Check(!lights.Any(l=>l.enabled),"pilot did not suspend C slots");
    handoff.StopShadowPilot();
    handoff.TickRealtimeShadows(fixtures.Last().Center,.1f,HellSchoolShadowMode.Soft);
    Check(lights.Any(l=>l.enabled),"pilot did not restore C slots");
   }finally{handoff.Release();}
-  Console.WriteLine("Realtime school C1 fixed-lamp handoff and pilot isolation checked (host only).");
+  Console.WriteLine("Realtime school C2 paired fixed-lamp handoff, budget and pilot isolation checked (host only).");
   // Native collider objects created through the runtime branch are reaped immediately by this compatibility host.
   Application.isPlaying=false;
   HellSchoolAnalysisExporter.ExportBatch();

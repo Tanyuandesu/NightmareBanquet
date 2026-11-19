@@ -10,7 +10,7 @@ namespace TaninSokuJigoku
     public sealed class HellSchoolRealtimeShadowController : IDisposable
     {
         public const string ReceiverResource = "HellSchoolRealtimeShadowReceiver";
-        public const int Budget = 1;
+        public const int Budget = 2;
         private const uint DirectLightLayer = 2u;
         private const float SelectionInterval = .25f;
         private const float Dwell = .65f;
@@ -144,7 +144,7 @@ namespace TaninSokuJigoku
             }
             if (!receiverInstalled)
             {
-                architecture.SetPilotReceiver(receiver);
+                architecture.SetPilotReceiver(receiver, DirectLightLayer);
                 receiverInstalled = true;
                 root.SetActive(true);
                 Active = this;
@@ -198,9 +198,26 @@ namespace TaninSokuJigoku
 
         private void SelectFixtures(Vector3 position)
         {
-            var slot = slots[0];
-            if (slot.Current >= 0 && (slot.Resident < Dwell || slot.Current != slot.Desired)) return;
-            slot.Desired = selection.Find(position, slot.Current);
+            // Preserve another lit fixture while an occupied slot fades out and reassigns.
+            foreach (var slot in slots)
+                if (slot.Current >= 0 && (slot.Resident < Dwell || slot.Current != slot.Desired)) return;
+
+            int first = selection.Find(position, slots[0].Current, slots[1].Current);
+            int second = selection.Find(position, slots[0].Current, slots[1].Current, first);
+            foreach (var slot in slots)
+            {
+                if (slot.Current >= 0 && (slot.Current == first || slot.Current == second)) continue;
+                slot.Desired = IsReserved(first) ? (IsReserved(second) ? -1 : second) : first;
+                if (slot.Current >= 0 && slot.Current != slot.Desired) break;
+            }
+        }
+
+        private bool IsReserved(int index)
+        {
+            if (index < 0) return true;
+            foreach (var slot in slots)
+                if (slot.Current == index || slot.Desired == index) return true;
+            return false;
         }
 
         private void BuildWalls(Mesh mesh, Vector2Int center)

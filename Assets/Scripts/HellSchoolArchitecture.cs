@@ -152,7 +152,7 @@ namespace TaninSokuJigoku
             return texture;
         }
 
-        internal void SetPilotReceiver(Shader shader)
+        internal void SetPilotReceiver(Shader shader, uint additionalLayer = 0)
         {
             // Prepare all three texture-bound materials before changing any renderer.
             if (shader != null)
@@ -181,6 +181,7 @@ namespace TaninSokuJigoku
                 if (renderer == null) continue;
                 renderer.sharedMaterial = (shader == null ? materials : pilotMaterials)[chunkMaterialSlots[i]];
                 renderer.receiveShadows = shader != null;
+                renderer.renderingLayerMask = 1u | additionalLayer;
             }
             if (shader == null)
             {

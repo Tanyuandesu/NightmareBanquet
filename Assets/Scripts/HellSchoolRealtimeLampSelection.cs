@@ -17,7 +17,7 @@ namespace TaninSokuJigoku
             this.lamps = lamps;
         }
 
-        public int Find(Vector3 position, int current, int excluded = -1)
+        public int Find(Vector3 position, int current, int other, int excluded = -1)
         {
             int best = -1;
             float nearest = float.PositiveInfinity;
@@ -25,12 +25,11 @@ namespace TaninSokuJigoku
             {
                 if (index == excluded) continue;
                 float score = Score(index, position);
+                if (index == current || index == other) score -= SwitchMargin;
                 if (score >= nearest) continue;
                 nearest = score;
                 best = index;
             }
-            if (current >= 0 && current != excluded && Score(current, position) <= nearest + SwitchMargin &&
-                !float.IsPositiveInfinity(Score(current, position))) return current;
             return best;
         }
 
