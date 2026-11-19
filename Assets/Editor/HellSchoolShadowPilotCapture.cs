@@ -180,6 +180,23 @@ namespace TaninSokuJigoku
                 }
                 if (preview != null)
                 {
+                    // Verify mode-switch reproducibility within the same PlayMode run.
+                    // Capture a second HARD/SOFT pair before changing any actor casting flags.
+                    foreach (var repeatMode in new[] { HellSchoolShadowMode.Hard, HellSchoolShadowMode.Soft })
+                    {
+                        pilot.Select(repeatMode);
+                        yield return null;
+                        yield return new WaitForEndOfFrame();
+                        CheckShaders(shaders, errors);
+                        if (boot.CurrentGeometry != geometry || camera.transform.position != position ||
+                            Quaternion.Angle(camera.transform.rotation, rotation) > .01f ||
+                            camera.fieldOfView != fov || Screen.width != width || Screen.height != height ||
+                            (effects?.Clock.Progress ?? 0) != anomalyProgress)
+                            throw new InvalidOperationException("Repeat capture changed GameView pose or anomaly state.");
+                        report.AppendLine(repeatMode + " repeat " + ActorPose(geometry, expectedLayers));
+                        SaveFrame(folder, repeatMode.ToString().ToUpperInvariant() + "-REPEAT");
+                    }
+
                     // Isolate Issue #2: actor occlusion versus the original wall caster.
                     // Keep the same camera, lamp, receiver and wall shadow proxies.
                     // Disable only the alpha actor proxies, then capture HARD and SOFT.
