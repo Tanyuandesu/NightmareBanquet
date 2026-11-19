@@ -10,7 +10,7 @@ class RuntimeChecks
  static void Main(){
   HellSchoolDecorations.Mode=HellSchoolDecorationMode.OrderedWallOnly;
   var csv=new System.Text.StringBuilder("size,seed,mode,wallHeight,eyeHeight,vertices,wallColliders,bodyY,headY,footY\n");
-  int runs=0;
+  int runs=0, realtimeMaps=0;
   foreach(var map in HellSchoolAnalysisExporter.BuildTestMaps())
    foreach(var mode in new[]{HellProportionMode.Original,HellProportionMode.A,HellProportionMode.C})
    foreach(var decorationMode in new[]{HellSchoolDecorationMode.OrderedWallOnly,HellSchoolDecorationMode.LegacyWallOnly}) {
@@ -19,6 +19,25 @@ class RuntimeChecks
     int initialTextures=Resources.FindObjectsOfTypeAll<Texture2D>().Length;
     var geometry=HellSchoolGeometry.Create(map);
     Check(geometry.Lighting!=null,"formal lighting route");
+    if(mode==HellProportionMode.C && decorationMode==HellSchoolDecorationMode.OrderedWallOnly){
+     geometry.Lighting.Select(HellSchoolLightingProfile.C);
+     var fixtures=geometry.Architecture.Plan.Lamps;
+     if(map.IsTraining){
+      geometry.TickRealtimeShadows(Vector3.zero,.1f,HellSchoolShadowMode.Soft);
+      Check(geometry.RealtimeShadows==null,"C lamps leaked into training");
+     }else{
+      realtimeMaps++;
+      foreach(var fixture in new[]{fixtures[0],fixtures[fixtures.Count-1]}){
+       for(int tick=0;tick<44;tick++)geometry.TickRealtimeShadows(fixture.Center,.1f,HellSchoolShadowMode.Soft);
+       var lamps=geometry.Root.GetComponentsInChildren<Light>().Where(l=>l.enabled).ToArray();
+       Check(lamps.Length>0 && lamps.Length<=2 && lamps.Any(l=>(l.transform.position-(fixture.Center-Vector3.up*.065f)).sqrMagnitude<.000001f),
+        "formal lamp coverage at two anchors for seed "+map.Seed);
+      }
+      geometry.TickRealtimeShadows(Vector3.zero,0,HellSchoolShadowMode.Off);
+      Check(geometry.RealtimeShadows.ActiveCount==0 && geometry.Lighting.Profile==HellSchoolLightingProfile.C,
+       "OFF must preserve C Dramatic");
+     }
+    }
     foreach(HellSchoolLightingProfile lighting in Enum.GetValues(typeof(HellSchoolLightingProfile))){
      geometry.Lighting.Select(lighting);
      if(geometry.Dynamic!=null){
@@ -148,6 +167,27 @@ class RuntimeChecks
     try {school.StartShadowPilot();throw new Exception("missing shader accepted");}
     catch(InvalidOperationException){Check(school.ShadowPilot==null,"failed pilot retained");}
     finally {Resources.HidePilotShader=false;}
+    var fixture=school.Architecture.Plan.Lamps[0];
+    for(int tick=0;tick<15;tick++)school.TickRealtimeShadows(fixture.Center,.1f,HellSchoolShadowMode.Soft);
+    Check(school.RealtimeShadows?.ActiveCount>0,"C lifecycle never activated");
+    var pooledActor=new GameObject("C resource actor");
+    var pooledTexture=new Texture2D(8,8,TextureFormat.RGBA32,false);
+    try{
+     pooledActor.transform.position=HellMapGenerator.CellCenter(fixture.Cell.x,fixture.Cell.y);
+     var owner=pooledActor.AddComponent<HellStudentSpriteVisual>();
+     var pooledSource=pooledActor.AddComponent<MeshRenderer>();
+     HellSchoolActorShadowCaster.SubmitFallback(owner,pooledSource,pooledTexture,true,1,1);
+     Check(school.RealtimeShadows.ActorProxyCount>0,"C lifecycle never made a proxy");
+     HellSchoolActorShadowCaster.Forget(pooledSource);
+     Check(school.RealtimeShadows.ActorProxyCount==0,"C lifecycle proxy still active");
+    }finally{
+     UnityEngine.Object.DestroyImmediate(pooledActor);
+     UnityEngine.Object.DestroyImmediate(pooledTexture);
+    }
+    school.StopRealtimeShadows();
+    Check(Resources.FindObjectsOfTypeAll<Light>().Length==oldLights &&
+     !school.Root.GetComponentsInChildren<MeshRenderer>().Any(r=>r.gameObject.name.StartsWith("Actor alpha shadow /")),
+     "stopped C light or proxy remained");
     var wallOnly=school.StartShadowPilot();
     Resources.HideActorShader=true;
     try{
@@ -228,6 +268,8 @@ class RuntimeChecks
    Check(lights.Any(l=>l.enabled),"pilot did not restore C slots");
   }finally{handoff.Release();}
   Console.WriteLine("Realtime school C2 paired handoff and Pilot isolation; C3 shadow layers, proxy reuse and E1 checked (host only).");
+  Check(realtimeMaps==30,"30 realtime batch maps");
+  Console.WriteLine("Realtime checks: 30 formal maps (36/50/72), 60 fixture anchors, training isolation and 20 C resource lifecycles (host only).");
   // Native collider objects created through the runtime branch are reaped immediately by this compatibility host.
   Application.isPlaying=false;
   HellSchoolAnalysisExporter.ExportBatch();

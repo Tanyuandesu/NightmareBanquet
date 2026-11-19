@@ -48,6 +48,10 @@ namespace TaninSokuJigoku
                 geometry?.TickRealtimeShadows(player.transform.position, 0, mode);
         }
         public HellMapGenerator CurrentMap => school;
+        public int CurrentEnemies => run?.AliveCount ?? 0;
+        public int CurrentBosses => run?.BossesAlive ?? 0;
+        public int CurrentEnemyProjectiles => enemyProjectiles?.ActiveCount ?? 0;
+        public int CurrentBossBeams => enemyProjectiles?.ActiveBossBeamCount ?? 0;
         public HellRunDifficulty TrainingDifficulty =>
             training != null && training.Active ?
             training.Difficulty : HellRunDifficulty.Normal;

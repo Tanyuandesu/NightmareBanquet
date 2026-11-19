@@ -354,6 +354,8 @@ namespace TaninSokuJigoku
                     " / ACTIVE LIGHTS " + (realtime?.ActiveCount ?? 0) + "/" + HellSchoolRealtimeShadowController.Budget;
                 GUI.Label(new Rect(0,profileY+174,innerWidth-24,22),
                     "RT SHADOWS: " + bootstrap.RealtimeShadowMode.ToString().ToUpperInvariant() + status,label);
+                GUI.Label(new Rect(0,profileY+222,innerWidth-24,22),
+                    $"SHADOW PROXIES {realtime?.ActorProxyCount ?? 0} / FPS {1f / Mathf.Max(.001f, Time.unscaledDeltaTime):F0}", label);
                 float w = (innerWidth-24)/3;
                 for (int i=0;i<3;i++)
                 {
@@ -363,7 +365,7 @@ namespace TaninSokuJigoku
                 }
             }
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-            DrawShadowPilot(profileY+235,innerWidth-24);
+            DrawShadowPilot(profileY+247,innerWidth-24);
 #endif
             GUI.EndScrollView();
             if (requested>=0)

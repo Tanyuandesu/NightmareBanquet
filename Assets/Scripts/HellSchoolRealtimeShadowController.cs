@@ -264,6 +264,18 @@ namespace TaninSokuJigoku
             indices.Add(n); indices.Add(n+2); indices.Add(n+3);
         }
 
+        public bool TryReadLamp(int index, out Vector2Int cell, out float intensity)
+        {
+            cell = default;
+            intensity = 0;
+            if (!receiverInstalled || index < 0 || index >= slots.Length) return false;
+            var slot = slots[index];
+            if (!slot.Lamp.enabled) return false;
+            cell = architecture.Plan.Lamps[slot.Current].Cell;
+            intensity = slot.Lamp.intensity;
+            return true;
+        }
+
         internal HellSchoolActorShadowCaster CasterAt(int index) => slots[index].Casters;
 
         internal void Suspend()
