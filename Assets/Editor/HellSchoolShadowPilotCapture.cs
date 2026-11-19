@@ -180,6 +180,30 @@ namespace TaninSokuJigoku
                 }
                 if (preview != null)
                 {
+                    // Isolate Issue #2: actor occlusion versus the original wall caster.
+                    // Keep the same camera, lamp, receiver and wall shadow proxies.
+                    // Disable only the alpha actor proxies, then capture HARD and SOFT.
+                    pilot.SetActorCastingEnabled(false);
+                    foreach (var wallMode in new[] { HellSchoolShadowMode.Hard, HellSchoolShadowMode.Soft })
+                    {
+                        pilot.Select(wallMode);
+                        yield return null;
+                        yield return new WaitForEndOfFrame();
+                        CheckShaders(shaders, errors);
+                        if (boot.CurrentGeometry != geometry || camera.transform.position != position ||
+                            Quaternion.Angle(camera.transform.rotation, rotation) > .01f ||
+                            camera.fieldOfView != fov || Screen.width != width || Screen.height != height ||
+                            (effects?.Clock.Progress ?? 0) != anomalyProgress)
+                            throw new InvalidOperationException("Wall-only diagnostic changed the GameView pose or anomaly state.");
+                        report.AppendLine(wallMode + " wall-only " + ActorPose(geometry, 0));
+                        SaveFrame(folder, wallMode.ToString().ToUpperInvariant() + "-WALL-ONLY");
+                    }
+                    pilot.SetActorCastingEnabled(true);
+                    pilot.Select(HellSchoolShadowMode.Soft);
+                    yield return null;
+                    yield return new WaitForEndOfFrame();
+                    ActorPose(geometry, expectedLayers);
+
                     var idlePose = ActorPose(geometry, expectedLayers);
                     // Keep world positions and animation fixed. Only yaw changes during this diagnostic.
                     foreach (int yaw in new[] { 90, 180 })
