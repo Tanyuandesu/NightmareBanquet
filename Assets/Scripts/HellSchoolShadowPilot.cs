@@ -12,6 +12,13 @@ namespace TaninSokuJigoku
     // until the complete preview has been built, and is restored on teardown.
     public sealed class HellSchoolShadowPilot : IDisposable
     {
+        internal static HellSchoolShadowPilot Active { get; private set; }
+        internal HellSchoolActorShadowCaster ActorShadows =>
+            Mode == HellSchoolShadowMode.Off || !ActorCastingEnabled ? null : actorShadows;
+        public bool ActorCastingEnabled { get; private set; } = true;
+        private HellSchoolActorShadowCaster actorShadows;
+        private bool triedActorShader;
+
         public const string ReceiverResource = "HellSchoolShadowPilotReceiver";
         public const string CasterResource = "HellSchoolShadowPilotCaster";
         public HellSchoolShadowPilotPlan Plan { get; }
@@ -57,6 +64,7 @@ namespace TaninSokuJigoku
                 pilot.receiversInstalled = true;
                 pilot.Select(HellSchoolShadowMode.Off);
                 pilot.root.SetActive(true);
+                Active = pilot;
                 return pilot;
             }
             catch { pilot.Dispose(); throw; }
@@ -147,10 +155,49 @@ namespace TaninSokuJigoku
             lamp.shadows = mode == HellSchoolShadowMode.Soft ? LightShadows.Soft :
                            mode == HellSchoolShadowMode.Hard ? LightShadows.Hard : LightShadows.None;
             Mode = mode;
+            UpdateActorCasters();
+        }
+
+        public void SetActorCastingEnabled(bool enabled)
+        {
+            ActorCastingEnabled = enabled;
+            UpdateActorCasters();
+        }
+
+        private void UpdateActorCasters()
+        {
+            if (Mode == HellSchoolShadowMode.Off || !ActorCastingEnabled) actorShadows?.Clear();
+            else if (!triedActorShader) AddActorCasters();
+        }
+
+        private void AddActorCasters()
+        {
+            triedActorShader = true;
+            var shader = Resources.Load<Shader>(HellSchoolActorShadowCaster.ShaderResource);
+            if (shader == null || !shader.isSupported)
+            {
+                Debug.LogWarning("Actor shadow shader unavailable. The wall shadow pilot is still active.");
+                return;
+            }
+            try
+            {
+                actorShadows = root.AddComponent<HellSchoolActorShadowCaster>();
+                actorShadows.Initialize(lamp, shader);
+            }
+            catch (Exception error)
+            {
+                actorShadows?.Release();
+                Release(actorShadows);
+                actorShadows = null;
+                Debug.LogWarning("Actor shadow setup failed: " + error.Message);
+            }
         }
 
         public void Dispose()
         {
+            if (Active == this) Active = null;
+            actorShadows?.Release();
+            actorShadows = null;
             if (root != null) root.SetActive(false);
             if (receiversInstalled)
             {

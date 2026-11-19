@@ -117,7 +117,9 @@ namespace TaninSokuJigoku
             }
 
             image.AddComponent<MeshRenderer>().sharedMaterial = spriteMaterial;
-            HellSchoolActorLighting.Bind(image.GetComponent<MeshRenderer>(),transform,false);
+            shadowSource = image.GetComponent<MeshRenderer>();
+            shadowSource.shadowCastingMode = ShadowCastingMode.Off;
+            HellSchoolActorLighting.Bind(shadowSource,transform,false);
 
             // These two INVISIBLE triggers reproduce the preceding Phase 4
             // hitboxes exactly. The sprite mesh has no collider of its own.
@@ -199,6 +201,8 @@ namespace TaninSokuJigoku
             spriteTexture.Apply(false, false);
         }
 
+        private MeshRenderer shadowSource;
+
         private void LateUpdate()
         {
             if (pivot == null) return;
@@ -248,6 +252,7 @@ namespace TaninSokuJigoku
                 sprite.localPosition = new Vector3(
                     0f, .5f + HtmlHeight * .02f * factor, 0f);
                 if (proportion!=null) proportion.ApplyVisual(sprite);
+                HellSchoolActorShadowCaster.SubmitFallback(this, shadowSource, spriteTexture, health != null && health.Alive, HtmlWidth, HtmlHeight);
             }
         }
 
@@ -356,6 +361,11 @@ namespace TaninSokuJigoku
                 Collider collider = box.GetComponent<Collider>();
                 if (collider != null) collider.enabled = false;
             }
+        }
+
+        private void OnDisable()
+        {
+            HellSchoolActorShadowCaster.Forget(shadowSource);
         }
 
         private void OnDestroy()

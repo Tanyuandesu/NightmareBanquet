@@ -71,6 +71,24 @@ namespace TaninSokuJigoku
         private bool hasWorldPositionSample;
         private bool hasFacingSample;
         private int lastDirection = -1;
+        private int lastLampDirection = -1;
+#if UNITY_EDITOR
+        private int previewWalkFrame = -1;
+        private float previewAttackProgress = -1;
+
+        public void SetShadowPreviewPose(Vector3 facing, int walkFrame, float attackProgress)
+        {
+            // Only the stand-in created without health or combat is eligible.
+            if (health != null || rusher != null || ranged != null || boss != null)
+                throw new System.InvalidOperationException("Shadow preview cannot drive a combat actor.");
+            lastFacing = facing.normalized;
+            hasFacingSample = true;
+            previewWalkFrame = walkFrame;
+            previewAttackProgress = attackProgress;
+        }
+
+        public bool HasShadowPreviewAttack => hasAttackAtlas;
+#endif
         private int lastBodyRow = -1, lastBodyCol = -1;
         private int lastWeaponRow = -1, lastWeaponCol = -1;
         private bool ready;
@@ -417,6 +435,7 @@ namespace TaninSokuJigoku
 
             renderer = child.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
             HellSchoolActorLighting.Bind(renderer,transform,boss!=null);
         }
 
@@ -476,8 +495,7 @@ namespace TaninSokuJigoku
             towardCamera.y = 0f;
             if (towardCamera.sqrMagnitude < .001f) towardCamera = Vector3.back;
             towardCamera.Normalize();
-            Vector3 screenRight = Vector3.Cross(towardCamera, Vector3.up);
-            screenRight.Normalize();
+
 
             // A plain Walk cycle cannot depict strafing or backpedaling.
             // Therefore travel direction wins whenever the actor moves.
@@ -510,20 +528,25 @@ namespace TaninSokuJigoku
                 }
             }
 
-            float angle = Mathf.Atan2(
-                Vector3.Dot(lastFacing, screenRight),
-                Vector3.Dot(lastFacing, towardCamera)) * Mathf.Rad2Deg;
+            return DirectionFrom(lastFacing, towardCamera, ref lastDirection);
+        }
+
+        private static int DirectionFrom(Vector3 facing, Vector3 observer, ref int previous)
+        {
+            Vector3 screenRight = Vector3.Cross(observer, Vector3.up).normalized;
+            float angle = Mathf.Atan2(Vector3.Dot(facing, screenRight),
+                Vector3.Dot(facing, observer)) * Mathf.Rad2Deg;
             int nearest = (Mathf.RoundToInt(angle / 45f) + 8) % 8;
-            if (lastDirection >= 0 && nearest != lastDirection)
+            if (previous >= 0 && nearest != previous)
             {
                 // A 6-degree dead zone prevents 8-direction flicker at
                 // boundaries during tiny navigation/pathfinding corrections.
-                float currentCenter = lastDirection * 45f;
+                float currentCenter = previous * 45f;
                 if (Mathf.Abs(Mathf.DeltaAngle(currentCenter, angle)) <
                     22.5f + DirectionHysteresisDegrees)
-                    return lastDirection;
+                    return previous;
             }
-            lastDirection = nearest;
+            previous = nearest;
             return nearest;
         }
 
@@ -708,6 +731,27 @@ namespace TaninSokuJigoku
                 bodyQuad.localRotation = Quaternion.identity;
                 return;
             }
+            var pose = EvaluateWeaponPose(direction, frame, attacking, useAttackArt, progress, scale, useFrameWeapon);
+            bodyQuad.localRotation = pose.BodyRotation;
+            weaponQuad.localRotation = pose.Rotation;
+            weaponQuad.localPosition = pose.Position;
+        }
+
+        private readonly struct WeaponPose
+        {
+            public readonly Vector3 Position;
+            public readonly Quaternion Rotation, BodyRotation;
+            public WeaponPose(Vector3 position, Quaternion rotation, Quaternion bodyRotation)
+            {
+                Position = position;
+                Rotation = rotation;
+                BodyRotation = bodyRotation;
+            }
+        }
+
+        private WeaponPose EvaluateWeaponPose(int direction, int frame, bool attacking,
+            bool useAttackArt, float progress, float scale, bool useFrameWeapon)
+        {
             // A shared weapon still needs different sockets for walking
             // and the real body attack. Frame 0..8 now tracks the BODY pose,
             // not the idle weapon UV cell. No gameplay hitbox is moved.
@@ -742,32 +786,23 @@ namespace TaninSokuJigoku
                 Quaternion poseRotation = Quaternion.Euler(
                     0f, 0f, batAttackAngles[pose]);
                 Vector3 attackHandShift = targetLocal - poseRotation * sourceLocal;
-                bodyQuad.localRotation = Quaternion.identity;
-                weaponQuad.localRotation = poseRotation;
-                weaponQuad.localPosition =
-                    new Vector3(attackHandShift.x, .5f + attackHandShift.y, .012f);
-                return;
+                return new WeaponPose(new Vector3(attackHandShift.x, .5f + attackHandShift.y, .012f),
+                    poseRotation, Quaternion.identity);
             }
             if (useFrameWeapon)
             {
                 // Both attack images occupy matching 124px cells. The weapon
                 // overlay contains a unique hand-aligned placement per frame:
                 // absolutely no procedural rotation / re-anchoring is needed.
-                bodyQuad.localRotation = Quaternion.identity;
-                weaponQuad.localRotation = Quaternion.identity;
-                weaponQuad.localPosition = new Vector3(0f, .5f, .012f) +
-                    offsetWorld;
-                return;
+                return new WeaponPose(new Vector3(0f, .5f, .012f) + offsetWorld,
+                    Quaternion.identity, Quaternion.identity);
             }
             if (!hasWeaponGrip)
             {
                 // No reliable grip calibration for this character. Do not
                 // rotate Student B's weapon about Student A's hand position.
-                bodyQuad.localRotation = Quaternion.identity;
-                weaponQuad.localRotation = Quaternion.identity;
-                weaponQuad.localPosition = new Vector3(0f, .5f, .012f) +
-                    offsetWorld;
-                return;
+                return new WeaponPose(new Vector3(0f, .5f, .012f) + offsetWorld,
+                    Quaternion.identity, Quaternion.identity);
             }
             float rotation = 0f;
             float bodyTilt = 0f;
@@ -817,8 +852,6 @@ namespace TaninSokuJigoku
                 bodyTilt = 0f;
                 forward = 0f;
             }
-            bodyQuad.localRotation = Quaternion.Euler(0f, 0f, bodyTilt);
-            weaponQuad.localRotation = Quaternion.Euler(0f, 0f, rotation);
 
             // Per-direction weapon overlays remain independent of the body.
             // Rotate about THIS skin's calibrated South hand pivot.
@@ -827,11 +860,13 @@ namespace TaninSokuJigoku
                            / Cell * CanvasWorldHeight;
             Vector2 rotated = Quaternion.Euler(0f, 0f, rotation) * grip;
             Vector2 shift = (grip - rotated) * scale;
-            weaponQuad.localPosition = new Vector3(shift.x,
+            var position = new Vector3(shift.x,
                 .5f + shift.y + forward / Cell * CanvasWorldHeight * scale,
                 direction == 0 || direction == 1 ||
                 direction == 2 || direction == 7 ? .012f : -.012f) +
                 offsetWorld;
+            return new WeaponPose(position, Quaternion.Euler(0f, 0f, rotation),
+                Quaternion.Euler(0f, 0f, bodyTilt));
         }
 
         private void LateUpdate()
@@ -848,6 +883,14 @@ namespace TaninSokuJigoku
             bool walking = motion.sqrMagnitude > .00000625f;
             if (held != HeldWeapon.Megaphone && attacking) walking = false;
             int frame = walking ? Mathf.FloorToInt(Time.time * WalkFps) % 8 + 1 : 0;
+#if UNITY_EDITOR
+            if (previewWalkFrame >= 0)
+            {
+                frame = previewWalkFrame;
+                attacking = previewAttackProgress >= 0f;
+                attackProgress = previewAttackProgress;
+            }
+#endif
             bool useAttackArt = attacking && hasAttackAtlas;
             bool useAttackWeapon = useAttackArt && hasAttackWeaponAtlas;
             Texture2D atlas = useAttackArt
@@ -952,6 +995,55 @@ namespace TaninSokuJigoku
                 bodyRenderer.enabled = false;
                 weaponRenderer.enabled = false;
             }
+
+            SubmitShadows(frame, bodyCol, weaponFrame, attachmentFrame, attacking, useAttackArt, useAttackWeapon, attackProgress);
+        }
+
+        private void SubmitShadows(int frame, int bodyCol, int weaponFrame, int attachmentFrame,
+            bool attacking, bool useAttackArt, bool useAttackWeapon, float attackProgress)
+        {
+            if (!bodyRenderer.enabled || !HellSchoolActorShadowCaster.TryGet(transform.position, out var caster, out var toLamp))
+            {
+                lastLampDirection = -1;
+                return;
+            }
+            var facing = HellSchoolActorShadowCaster.LampRotation(toLamp, lastFacing);
+            int direction = DirectionFrom(lastFacing, facing * Vector3.forward, ref lastLampDirection);
+            int lightBodyRow = useAttackArt || frame == 0 ? 0 :
+                (held == HeldWeapon.Bat || held == HeldWeapon.Fists ? 9 : 1) + direction;
+            int lightBodyCol = useAttackArt || frame != 0 ? bodyCol : direction;
+            float shadowScale = boss != null ? .90f : 1f;
+            Vector3 bodySize = new Vector3(CanvasWorldHeight * shadowScale, CanvasWorldHeight * shadowScale, 1f);
+            Vector3 billboardScale = billboard.lossyScale;
+            caster.Submit(this, bodyRenderer, displayedBodyAtlas,
+                HellSchoolActorShadowCaster.AtlasFrame(lightBodyRow, lightBodyCol, useAttackArt ? 1 : BodyRows, Columns),
+                billboard.position + Vector3.up * (.5f * billboardScale.y), facing * bodyQuad.localRotation,
+                Vector3.Scale(billboardScale, bodySize));
+
+            if (!weaponRenderer.enabled) return;
+            if (held == HeldWeapon.Grimoire)
+            {
+                var bookPosition = new Vector3(.35f * shadowScale, weaponQuad.localPosition.y, .018f);
+                var bookSize = new Vector3(.38f * shadowScale, .38f * shadowScale, 1f);
+                caster.Submit(this, weaponRenderer, bookOpen ? openBook : closedBook, new Vector4(-1, 1, 1, 0),
+                    billboard.position + facing * Vector3.Scale(billboardScale, bookPosition), facing,
+                    Vector3.Scale(billboardScale, bookSize));
+                return;
+            }
+
+            int lightWeaponDirection = useAttackArt ? 0 : direction;
+            var weaponPose = EvaluateWeaponPose(lightWeaponDirection, attachmentFrame, attacking,
+                useAttackArt, attackProgress, shadowScale, useAttackWeapon);
+            caster.Submit(this, weaponRenderer, useAttackWeapon ? attackWeaponAtlas : weaponAtlas,
+                HellSchoolActorShadowCaster.AtlasFrame(lightWeaponDirection, weaponFrame, useAttackWeapon ? 1 : WeaponRows, Columns),
+                billboard.position + facing * Vector3.Scale(billboardScale, weaponPose.Position), facing * weaponPose.Rotation,
+                Vector3.Scale(billboardScale, bodySize));
+        }
+
+        private void OnDisable()
+        {
+            HellSchoolActorShadowCaster.Forget(bodyRenderer);
+            HellSchoolActorShadowCaster.Forget(weaponRenderer);
         }
 
         private void OnDestroy()

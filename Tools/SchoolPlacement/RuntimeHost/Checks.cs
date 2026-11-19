@@ -112,6 +112,34 @@ class RuntimeChecks
     Check(Resources.FindObjectsOfTypeAll<Light>().Length==oldLights+1,"one shadow pilot light");
     var light=school.Root.GetComponentsInChildren<Light>().Single();
     pilot.Select(HellSchoolShadowMode.Hard);Check(light.shadows==LightShadows.Hard,"hard shadows");
+    var actor=new GameObject("Fixture");
+    actor.transform.SetParent(school.Root.transform,false);
+    var visual=actor.AddComponent<HellStudentSpriteVisual>();
+    var source=actor.AddComponent<MeshRenderer>();
+    actor.transform.position=light.transform.position-Vector3.up;
+    var atlas=new Texture2D(18,34,TextureFormat.RGBA32,false);
+    try{
+     Check(HellSchoolActorShadowCaster.TryGet(actor.transform.position,out var caster,out _),"actor inside light");
+     Check(!HellSchoolActorShadowCaster.TryGet(actor.transform.position+Vector3.right*10,out _,out _),"actor outside light");
+     var uv=HellSchoolActorShadowCaster.AtlasFrame(2,3,17,9);
+     Check(uv.x<0 && Math.Abs(uv.z+uv.x-3f/9)<1e-6 &&
+      Math.Abs(uv.w+uv.y-(1-2f/17))<1e-6,"mirrored atlas cell");
+     caster.Submit(visual,source,atlas,uv,actor.transform.position,Quaternion.Euler(0,0,0),new Vector3(1,1,1));
+     caster.Submit(visual,source,atlas,HellSchoolActorShadowCaster.AtlasFrame(2,4,17,9),
+      actor.transform.position,Quaternion.Euler(0,0,0),new Vector3(1,1,1));
+     Check(school.Root.GetComponentsInChildren<MeshRenderer>().Count(x=>x.gameObject.name.StartsWith("Actor alpha shadow /"))==1,
+      "frame update must reuse proxy");
+     HellSchoolActorShadowCaster.Forget(source);
+     Check(!school.Root.GetComponentsInChildren<MeshRenderer>().Any(x=>x.gameObject.name.StartsWith("Actor alpha shadow /")),
+      "disabled visual leaked proxy");
+     caster.Submit(visual,source,atlas,uv,actor.transform.position,Quaternion.Euler(0,0,0),new Vector3(1,1,1));
+     pilot.Select(HellSchoolShadowMode.Off);
+     Check(!school.Root.GetComponentsInChildren<MeshRenderer>().Any(x=>x.gameObject.name.StartsWith("Actor alpha shadow /")),
+      "OFF leaked actor proxy");
+    }finally{
+     UnityEngine.Object.DestroyImmediate(actor);
+     UnityEngine.Object.DestroyImmediate(atlas);
+    }
     pilot.Select(HellSchoolShadowMode.Soft);Check(light.shadows==LightShadows.Soft,"soft shadows");
     pilot.Select(HellSchoolShadowMode.Off);Check(light.shadows==LightShadows.None,"off shadows");
     Check(school.Root.GetComponentsInChildren<Collider>().Length==colliders,"pilot changed collision");
@@ -120,14 +148,20 @@ class RuntimeChecks
     try {school.StartShadowPilot();throw new Exception("missing shader accepted");}
     catch(InvalidOperationException){Check(school.ShadowPilot==null,"failed pilot retained");}
     finally {Resources.HidePilotShader=false;}
-    school.StartShadowPilot();
+    var wallOnly=school.StartShadowPilot();
+    Resources.HideActorShader=true;
+    try{
+     wallOnly.Select(HellSchoolShadowMode.Hard);
+     Check(wallOnly.ActorShadows==null && wallOnly.Mode==HellSchoolShadowMode.Hard,
+      "missing actor shader prevented wall shadows");
+    }finally{Resources.HideActorShader=false;}
    }finally{school.Release();school.Release();}
    Check(Resources.FindObjectsOfTypeAll<Light>().Length==oldLights &&
      Resources.FindObjectsOfTypeAll<Mesh>().Length==oldMeshes &&
      Resources.FindObjectsOfTypeAll<Material>().Length==oldMaterials &&
      Resources.FindObjectsOfTypeAll<Texture2D>().Length==oldTextures,"pilot lifecycle resource leak");
   }
-  Console.WriteLine("20 wall shadow pilot lifecycle loops and shader-missing fallback checked (host only).");
+  Console.WriteLine("20 wall and actor shadow pilot lifecycle loops, UV, culling, and shader fallback checked (host only).");
   // Native collider objects created through the runtime branch are reaped immediately by this compatibility host.
   Application.isPlaying=false;
   HellSchoolAnalysisExporter.ExportBatch();

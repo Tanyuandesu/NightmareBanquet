@@ -67,7 +67,9 @@ namespace TaninSokuJigoku
                 material.renderQueue=(int)RenderQueue.AlphaTest;
             }
             sprite.AddComponent<MeshRenderer>().sharedMaterial=material;
-            HellSchoolActorLighting.Bind(sprite.GetComponent<MeshRenderer>(),transform,true);
+            shadowSource = sprite.GetComponent<MeshRenderer>();
+            shadowSource.shadowCastingMode = ShadowCastingMode.Off;
+            HellSchoolActorLighting.Bind(shadowSource,transform,true);
             HitArea(new Vector3(0,.46f,0),new Vector3(.49f,.40f,.13f),false);
             HitArea(new Vector3(0,.78f,0),new Vector3(.28f,.22f,.15f),true);
             Redraw(0,false,0);
@@ -122,6 +124,8 @@ namespace TaninSokuJigoku
             R(.56f,.11f,.06f,.032f,C(17,17,17));
             texture.SetPixels32(pixels);texture.Apply(false,false);
         }
+        private MeshRenderer shadowSource;
+
         private void LateUpdate()
         {
             if(pivot==null)return;
@@ -155,6 +159,7 @@ namespace TaninSokuJigoku
             image.localScale=new Vector3(Width*factor,Height*factor,1f);
             image.localPosition=new Vector3(0,.5f+Height*.02f*factor,0);
             if (proportion!=null) proportion.ApplyVisual(image);
+            HellSchoolActorShadowCaster.SubmitFallback(this, shadowSource, texture, health != null && health.Alive, Width, Height);
         }
         private void OnGUI()
         {
@@ -250,6 +255,11 @@ namespace TaninSokuJigoku
                 if(c!=null)c.enabled=false;
             }
         }
+        private void OnDisable()
+        {
+            HellSchoolActorShadowCaster.Forget(shadowSource);
+        }
+
         private void OnDestroy()
         {
             if(heavyFxAcquired)

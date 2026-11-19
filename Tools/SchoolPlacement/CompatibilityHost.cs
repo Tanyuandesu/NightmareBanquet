@@ -17,7 +17,7 @@ public class Object {
 }
 public struct Vector2Int {public int x,y;public Vector2Int(int x,int y){this.x=x;this.y=y;}public static Vector2Int operator+(Vector2Int a,Vector2Int b)=>new Vector2Int(a.x+b.x,a.y+b.y);}
 public struct Vector2 {public float x,y;public Vector2(float x,float y){this.x=x;this.y=y;}public float sqrMagnitude=>x*x+y*y;public Vector2 normalized=>sqrMagnitude>1e-10f?new Vector2(x/(float)Math.Sqrt(sqrMagnitude),y/(float)Math.Sqrt(sqrMagnitude)):new Vector2();public string ToString(string f)=>"("+x.ToString(f,CultureInfo.InvariantCulture)+","+y.ToString(f,CultureInfo.InvariantCulture)+")";}
-public struct Vector3 {
+public struct Vector3 {public static Vector3 zero=>default;
  public float x,y,z;public Vector3(float x,float y,float z){this.x=x;this.y=y;this.z=z;}
  public static Vector3 Min(Vector3 a,Vector3 b)=>new Vector3(Math.Min(a.x,b.x),Math.Min(a.y,b.y),Math.Min(a.z,b.z));public static Vector3 Max(Vector3 a,Vector3 b)=>new Vector3(Math.Max(a.x,b.x),Math.Max(a.y,b.y),Math.Max(a.z,b.z));public static Vector3 up=>new Vector3(0,1,0);public static Vector3 down=>-up;public static Vector3 right=>new Vector3(1,0,0);public static Vector3 left=>-right;public static Vector3 forward=>new Vector3(0,0,1);public static Vector3 back=>-forward;
  public static Vector3 operator+(Vector3 a,Vector3 b)=>new Vector3(a.x+b.x,a.y+b.y,a.z+b.z);

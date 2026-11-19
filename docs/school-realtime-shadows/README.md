@@ -2,7 +2,7 @@
 
 实装了可选择启动的 URP 3D 单灯试验。它从现有校舍挑一处真实灯位和可同时看到受光面、遮挡面的 FPS 机位。试验使用实时 Point Light、实体墙和门框的 ShadowCaster 代理，以及地板、墙、门框的 URP 附加光接收材质。正式照明依然从 C Dramatic 启动，实时阴影试验默认未启动。
 
-本提交缺少指定的 Windows Unity 6.0.61f1、URP 17.0.4、D3D11 原生环境。墙体的实际投影、软边和 Shader 编译均待原生确认。任务书要求 A 取得原生证据后才进入 B，本提交停在 A，B 的角色轮廓、C 的移动灯池和 E1 联动、D 的原生性能矩阵均未开展。
+用户已在 Windows Unity 6.0.61f1、URP 17.0.4、D3D11 验收 A。接续的角色投影及截图步骤见 [Milestone B 验收](actor-shadows.md)。
 
 ## 真实渲染路径
 
@@ -27,8 +27,8 @@
 | 30 固定 Seed × Original/A/C 共 90 组 | Mono 宿主通过。90 组均可重复选择到真实灯位和合格机位。墙格射线区分同一画面内的受光点和遮挡点 |
 | 20 轮试验创建、切档、停止、缺 Shader 回退及地图释放 | Unity API 兼容宿主通过。每轮一个 Light，Collider 数一致，Light、Mesh、Material、Texture 数回到基准 |
 | 既有校舍运行入口回归 | 兼容宿主 186 组通过 |
-| A 实际 GPU 证据 | 待 Windows D3D11 原生编译、OFF/HARD/SOFT 截图和帧调试器核对 |
-| B 角色与武器投影 | 待 A 验收后实施。此版本的敌人沿用 Phase 5.2 受光 |
+| A 实际 GPU 证据 | 用户已通过 Windows D3D11 GameView OFF/HARD/SOFT 对照。50 格、Seed 3256626108、灯格 (14,42) |
+| B 角色与武器投影 | 投影路径已接入，待 Windows D3D11 验收 |
 | C 全图局部灯调度与 E1 联动 | 待 B |
 | D Unity GPU/CPU、DrawCalls、显存、GC、FPS 和 1% low | 未实测。单灯资源预算属于设计配置 |
 

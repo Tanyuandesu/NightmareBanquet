@@ -104,7 +104,9 @@ namespace TaninSokuJigoku
                 material.renderQueue = (int)RenderQueue.AlphaTest;
             }
             image.AddComponent<MeshRenderer>().sharedMaterial = material;
-            HellSchoolActorLighting.Bind(image.GetComponent<MeshRenderer>(),transform,false);
+            shadowSource = image.GetComponent<MeshRenderer>();
+            shadowSource.shadowCastingMode = ShadowCastingMode.Off;
+            HellSchoolActorLighting.Bind(shadowSource,transform,false);
 
             // Gameplay triggers, independent of the visible pixel silhouette.
             bool heavy = kind == HellEnemyKind.Warden;
@@ -209,6 +211,8 @@ namespace TaninSokuJigoku
             texture.Apply(false, false);
         }
 
+        private MeshRenderer shadowSource;
+
         private void LateUpdate()
         {
             if (pivot == null) return;
@@ -252,6 +256,7 @@ namespace TaninSokuJigoku
             quad.localScale = new Vector3(width * factor, height * factor, 1f);
             quad.localPosition = new Vector3(0f, .5f + height * .02f * factor, 0f);
             if (proportion!=null) proportion.ApplyVisual(quad);
+            HellSchoolActorShadowCaster.SubmitFallback(this, shadowSource, texture, health != null && health.Alive, width, height);
         }
 
         private void OnGUI()
@@ -383,6 +388,11 @@ namespace TaninSokuJigoku
                 Collider collider = hitbox.GetComponent<Collider>();
                 if (collider != null) collider.enabled = false;
             }
+        }
+
+        private void OnDisable()
+        {
+            HellSchoolActorShadowCaster.Forget(shadowSource);
         }
 
         private void OnDestroy()

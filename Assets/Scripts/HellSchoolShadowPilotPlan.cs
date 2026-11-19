@@ -65,6 +65,46 @@ namespace TaninSokuJigoku
             return best;
         }
 
+        // Find a view of both a student and the floor away from the lamp.
+        // The reference footprint fits the calibrated Proportion C sprite.
+        public bool TryActorView(HellMapGenerator map, out Vector3 actor, out Vector3 next,
+            out Vector3 eye, out Vector3 target)
+        {
+            var floorLamp = new Vector3(LightPosition.x, 0, LightPosition.z);
+            for (int heading = 0; heading < 16; heading++)
+            {
+                double angle = heading * Math.PI / 8;
+                var away = new Vector3((float)Math.Cos(angle), 0, (float)Math.Sin(angle));
+                var start = floorLamp + away * .32f;
+                var moved = floorLamp + away * .55f;
+                float projection = LightPosition.y / Math.Max(.1f, LightPosition.y - .89f);
+                var tail = floorLamp + away * (.55f * projection);
+                if (!CameraClearance(map, start) || !CameraClearance(map, moved) ||
+                    !Walkable(map, tail) || !Clear(map, floorLamp, tail) ||
+                    (tail - floorLamp).magnitude >= Range) continue;
+
+                var focus = (moved + tail) * .5f + Vector3.up * .28f;
+                for (int view = 0; view < 16; view++)
+                {
+                    double bearing = view * Math.PI / 8;
+                    var offset = new Vector3((float)Math.Cos(bearing), 0, (float)Math.Sin(bearing));
+                    if (Math.Abs(Vector3.Dot(away, offset)) > .68f) continue;
+                    var camera = focus + offset * 1.75f;
+                    camera.y = Eye.y;
+                    if (!CameraClearance(map, camera) || !Clear(map, camera, start) ||
+                        !Clear(map, camera, moved) || !Clear(map, camera, tail)) continue;
+
+                    actor = start;
+                    next = moved;
+                    target = focus;
+                    eye = camera;
+                    return true;
+                }
+            }
+            actor = next = eye = target = Vector3.zero;
+            return false;
+        }
+
         public static bool Walkable(HellMapGenerator map, Vector3 world)
         {
             float spacing = HellWorldScale.Cell;
