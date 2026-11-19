@@ -8,7 +8,8 @@ namespace TaninSokuJigoku
     public sealed class HellSchoolLighting : IDisposable
     {
         public static HellSchoolLighting Current {get;private set;}
-        static HellSchoolLightingProfile selected=HellSchoolLightingProfile.Baseline;
+        // User-approved fourth lighting choice: C Dramatic (distinct from proportion C).
+        static HellSchoolLightingProfile selected=HellSchoolLightingProfile.C;
         public HellSchoolLightingProfile Profile {get;private set;}
         public HellSchoolLightingField Field {get;}
         public int TextureCount => disposed?0:1+patches.Count;
