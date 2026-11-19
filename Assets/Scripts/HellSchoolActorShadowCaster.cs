@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 
 namespace TaninSokuJigoku
 {
-    // One mesh and material per pilot. Each active layer only overrides its atlas and UV.
+    // One mesh and material per light slot. Each active layer only overrides its atlas and UV.
     [DefaultExecutionOrder(1000)]
     internal sealed class HellSchoolActorShadowCaster : MonoBehaviour
     {
@@ -12,6 +12,7 @@ namespace TaninSokuJigoku
         private const string LayerName = "Actor alpha shadow";
         private readonly Dictionary<MeshRenderer, Layer> layers = new Dictionary<MeshRenderer, Layer>();
         private readonly List<MeshRenderer> expired = new List<MeshRenderer>();
+        private readonly Stack<Layer> pooled = new Stack<Layer>();
         private Mesh quad;
         private Material material;
         private MaterialPropertyBlock properties;
@@ -97,16 +98,7 @@ namespace TaninSokuJigoku
 
             if (!layers.TryGetValue(source, out Layer layer))
             {
-                var obj = new GameObject(LayerName + " / " + owner.gameObject.name + " / " + source.gameObject.name);
-                obj.transform.SetParent(transform, false);
-                obj.layer = source.gameObject.layer;
-                obj.AddComponent<MeshFilter>().sharedMesh = quad;
-                var proxy = obj.AddComponent<MeshRenderer>();
-                proxy.sharedMaterial = material;
-                proxy.renderingLayerMask = renderingLayer;
-                proxy.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
-                proxy.receiveShadows = false;
-                layer = new Layer { Proxy = proxy, Owner = owner };
+                layer = Rent(owner, source);
                 layers.Add(source, layer);
             }
             if (layer.Atlas != atlas || layer.UV != uv)
@@ -146,7 +138,7 @@ namespace TaninSokuJigoku
                 var caster = HellSchoolShadowPilot.Active != null ? HellSchoolShadowPilot.Active.ActorShadows :
                     HellSchoolRealtimeShadowController.Active?.CasterAt(index);
                 if (caster == null || !caster.layers.TryGetValue(source, out var layer)) continue;
-                Remove(layer);
+                caster.Recycle(layer);
                 caster.layers.Remove(source);
             }
         }
@@ -161,22 +153,54 @@ namespace TaninSokuJigoku
 
             foreach (var source in expired)
             {
-                Remove(layers[source]);
+                Recycle(layers[source]);
                 layers.Remove(source);
             }
             expired.Clear();
         }
 
-        private static void Remove(Layer layer)
+        private Layer Rent(MonoBehaviour owner, MeshRenderer source)
+        {
+            Layer layer;
+            if (pooled.Count > 0) layer = pooled.Pop();
+            else
+            {
+                var obj = new GameObject(LayerName);
+                obj.transform.SetParent(transform, false);
+                obj.AddComponent<MeshFilter>().sharedMesh = quad;
+                var proxy = obj.AddComponent<MeshRenderer>();
+                proxy.sharedMaterial = material;
+                proxy.renderingLayerMask = renderingLayer;
+                proxy.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+                proxy.receiveShadows = false;
+                layer = new Layer { Proxy = proxy };
+            }
+            layer.Owner = owner;
+            var proxyObject = layer.Proxy.gameObject;
+            proxyObject.name = LayerName + " / " + owner.gameObject.name + " / " + source.gameObject.name;
+            proxyObject.layer = source.gameObject.layer;
+            layer.Proxy.enabled = true;
+            return layer;
+        }
+
+        private void Recycle(Layer layer)
         {
             if (layer.Proxy == null) return;
             layer.Proxy.enabled = false;
-            Destroy(layer.Proxy.gameObject);
+            if (renderingLayer == 1u)
+            {
+                Destroy(layer.Proxy.gameObject);
+                return;
+            }
+            layer.Proxy.SetPropertyBlock(null);
+            layer.Owner = null;
+            layer.Atlas = null;
+            pooled.Push(layer);
         }
 
         public void Clear()
         {
-            foreach (var layer in layers.Values) Remove(layer);
+            foreach (var layer in layers.Values) Recycle(layer);
             layers.Clear();
         }
 
@@ -185,6 +209,11 @@ namespace TaninSokuJigoku
         public void Release()
         {
             Clear();
+            while (pooled.Count > 0)
+            {
+                var proxy = pooled.Pop().Proxy;
+                if (proxy != null) Destroy(proxy.gameObject);
+            }
             if (quad != null) Destroy(quad);
             if (material != null) Destroy(material);
             quad = null;

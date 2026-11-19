@@ -187,13 +187,47 @@ class RuntimeChecks
    for(int i=0;i<40;i++)handoff.TickRealtimeShadows(overlap.Center,.1f,HellSchoolShadowMode.Soft);
    Check(lights.Count(l=>l.enabled)==2 && (lights[0].transform.position-lights[1].transform.position).sqrMagnitude>.001f,
     "two slots must select distinct lamps");
+   var actor=new GameObject("C3 overlap actor");
+   var atlas=new Texture2D(18,34,TextureFormat.RGBA32,false);
+   try{
+    actor.transform.position=handoffMap.WalkableCells.Select(c=>HellMapGenerator.CellCenter(c.x,c.y))
+     .First(point=>lights.All(light=>(light.transform.position-point).sqrMagnitude<light.range*light.range));
+    var visual=actor.AddComponent<HellStudentSpriteVisual>();
+    var source=actor.AddComponent<MeshRenderer>();
+    HellSchoolActorShadowCaster.SubmitFallback(visual,source,atlas,true,1,1);
+    var proxies=handoff.Root.GetComponentsInChildren<MeshRenderer>()
+     .Where(r=>r.enabled && r.gameObject.name.StartsWith("Actor alpha shadow /")).ToArray();
+    Check(proxies.Length==2 && proxies[0].renderingLayerMask!=proxies[1].renderingLayerMask &&
+     lights.All(l=>proxies.Any(r=>r.renderingLayerMask==l.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalLightData>().shadowRenderingLayers)),
+     "actor did not supply a separate silhouette for each light shadow layer");
+    HellSchoolActorShadowCaster.Forget(source);
+    Check(proxies.All(r=>!r.enabled),"retired proxy still casts");
+    HellSchoolActorShadowCaster.SubmitFallback(visual,source,atlas,true,1,1);
+    Check(proxies.All(r=>r.enabled),"C caster slots did not reuse their proxies");
+    HellSchoolActorShadowCaster.Forget(source);
+   }finally{
+    UnityEngine.Object.DestroyImmediate(actor);
+    UnityEngine.Object.DestroyImmediate(atlas);
+   }
+   Check(handoff.Dynamic.Force(HellSchoolDynamicKind.Hesitation),"C3 E1 fixture missing");
+   var e1=handoff.Dynamic.Clock.Current;
+   for(int i=0;i<50;i++)handoff.TickRealtimeShadows(e1.Center,.1f,HellSchoolShadowMode.Soft);
+   var dimmed=lights.Single(l=>l.enabled && (l.transform.position-(e1.Center-Vector3.up*.065f)).sqrMagnitude<.000001f);
+   Check(Math.Abs(dimmed.intensity-1.35f*.78f)<.0001f &&
+    lights.All(l=>!l.enabled || l==dimmed || Math.Abs(l.intensity-1.35f)<.0001f),"E1 dimming escaped target fixture");
+   handoff.Dynamic.Preview(.825f);
+   handoff.TickRealtimeShadows(e1.Center,0,HellSchoolShadowMode.Soft);
+   Check(Math.Abs(dimmed.intensity-1.35f*.89f)<.0001f,"E1 recovery did not use the event envelope");
+   handoff.Dynamic.SetEnabled(false);
+   handoff.TickRealtimeShadows(e1.Center,0,HellSchoolShadowMode.Soft);
+   Check(Math.Abs(dimmed.intensity-1.35f)<.0001f,"E1 did not restore intensity");
    handoff.StartShadowPilot();
    Check(!lights.Any(l=>l.enabled),"pilot did not suspend C slots");
    handoff.StopShadowPilot();
    handoff.TickRealtimeShadows(fixtures.Last().Center,.1f,HellSchoolShadowMode.Soft);
    Check(lights.Any(l=>l.enabled),"pilot did not restore C slots");
   }finally{handoff.Release();}
-  Console.WriteLine("Realtime school C2 paired fixed-lamp handoff, budget and pilot isolation checked (host only).");
+  Console.WriteLine("Realtime school C2 paired handoff and Pilot isolation; C3 shadow layers, proxy reuse and E1 checked (host only).");
   // Native collider objects created through the runtime branch are reaped immediately by this compatibility host.
   Application.isPlaying=false;
   HellSchoolAnalysisExporter.ExportBatch();

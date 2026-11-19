@@ -52,6 +52,8 @@ namespace TaninSokuJigoku
             Shader.SetGlobalVector("_HellLightBounds",new Vector4(0,0,Field.Size,Field.Width));
             UpdateLamp(lastSite,strength);
         }
+        internal const float HesitationDim = .22f;
+
         public void UpdateLamp(HellSchoolDynamicSite site,float amount)
         {
             lastSite=site;strength=amount;activePatch=null;
@@ -68,7 +70,7 @@ namespace TaninSokuJigoku
             activePatch=patch;
             Shader.SetGlobalTexture("_HellDynamicField",patch.Texture);
             Shader.SetGlobalVector("_HellDynamicBounds",new Vector4(patch.X,patch.Y,patch.Cells,patch.Cells*2));
-            Shader.SetGlobalFloat("_HellLampDim",.22f*amount);
+            Shader.SetGlobalFloat("_HellLampDim",HesitationDim*amount);
         }
         public float Sample(Vector3 world,bool actor=false,bool boss=false)
         {
@@ -77,7 +79,7 @@ namespace TaninSokuJigoku
             var pixel=HellSchoolLightingField.SamplePixels(Field.PixelData,Field.Size,0,0,world);
             float light=HellSchoolLightingField.Channel(pixel,(int)Profile-1)*8;
             if(activePatch!=null)light-=HellSchoolLightingField.Channel(
-                HellSchoolLightingField.SamplePixels(activePatch.Pixels,activePatch.Cells,activePatch.X,activePatch.Y,world),(int)Profile-1)*8*.22f*strength;
+                HellSchoolLightingField.SamplePixels(activePatch.Pixels,activePatch.Cells,activePatch.X,activePatch.Y,world),(int)Profile-1)*8*HesitationDim*strength;
             float value=(p.Ambient+p.Gain*HellSchoolLightingField.Response(light))*(1-p.Occlusion*pixel.a/255f);
             return actor?HellSchoolLightingField.ProtectActor(value,boss?.88f:p.MinimumEnemyVisibility):value;
         }

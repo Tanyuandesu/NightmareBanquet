@@ -158,6 +158,7 @@ namespace TaninSokuJigoku
                 countdown = SelectionInterval;
             }
 
+            var clock = anomaly?.Clock;
             ActiveCount = 0;
             foreach (var slot in slots)
             {
@@ -190,7 +191,11 @@ namespace TaninSokuJigoku
                     continue;
                 }
                 slot.Lamp.shadows = mode == HellSchoolShadowMode.Hard ? LightShadows.Hard : LightShadows.Soft;
-                slot.Lamp.intensity = LampPower * slot.Weight;
+                float factor = 1f;
+                if (clock?.Current != null && clock.Current.Kind == HellSchoolDynamicKind.Hesitation &&
+                    clock.Current.Cell.Equals(architecture.Plan.Lamps[slot.Current].Cell))
+                    factor -= HellSchoolLighting.HesitationDim * clock.Strength;
+                slot.Lamp.intensity = LampPower * slot.Weight * factor;
                 slot.Lamp.enabled = true;
                 ActiveCount++;
             }
