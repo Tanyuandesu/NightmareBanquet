@@ -16,15 +16,47 @@ namespace TaninSokuJigoku
         public static void Capture()
         {
             if (running) return;
+            if (!Application.isPlaying || EditorApplication.isPaused)
+            {
+                ShowStatus("Press Play and make sure the Unity Editor Pause button is off.");
+                return;
+            }
+
             var boot = UnityEngine.Object.FindFirstObjectByType<HellGameBootstrap>();
-            if (!Application.isPlaying || boot == null || HellGameFlow.IsTitle || HellTunePanel.IsOpen)
-                throw new InvalidOperationException("Enter a non-training game and close F3 before capturing.");
+            if (boot == null || HellGameFlow.IsTitle)
+            {
+                ShowStatus("In SampleScene, start a battle with BEGIN. Then run this command again.");
+                return;
+            }
+            if (boot.CurrentMap == null || boot.CurrentMap.IsTraining)
+            {
+                ShowStatus("Return to the title and start a regular battle with BEGIN. The training map has no wall shadow pilot.");
+                return;
+            }
+            if (!HellGameFlow.IsPlaying)
+            {
+                ShowStatus("Resume the battle, or start a new one from the results screen.");
+                return;
+            }
             if (SystemInfo.graphicsDeviceType != GraphicsDeviceType.Direct3D11)
-                throw new InvalidOperationException("The pilot acceptance capture requires the Windows Editor using Direct3D11.");
+            {
+                ShowStatus("This capture requires the Windows Editor using Direct3D11. The current graphics API is " +
+                    SystemInfo.graphicsDeviceType + ".");
+                return;
+            }
             var player = UnityEngine.Object.FindFirstObjectByType<HellPlayerMotor>();
-            if (player == null) throw new InvalidOperationException("No live FPS camera.");
+            if (player == null || player.View == null || boot.CurrentGeometry?.Lighting == null)
+            {
+                ShowStatus("The current run has no FPS camera or school lighting field. Start a fresh battle in SampleScene.");
+                return;
+            }
             EditorApplication.ExecuteMenuItem("Window/General/Game");
             boot.StartCoroutine(Capture(boot, player));
+        }
+
+        static void ShowStatus(string message)
+        {
+            EditorUtility.DisplayDialog("Wall shadow capture", message, "OK");
         }
 
         static IEnumerator Capture(HellGameBootstrap boot, HellPlayerMotor player)
@@ -36,10 +68,10 @@ namespace TaninSokuJigoku
             var originalPilot = geometry.ShadowPilot;
             var originalMode = originalPilot?.Mode ?? HellSchoolShadowMode.Off;
             var lighting = geometry.Lighting;
-            if (lighting == null) throw new InvalidOperationException("The school lighting field is unavailable.");
             var originalProfile = lighting.Profile;
             var effects = geometry.Dynamic;
             float timeScale = Time.timeScale;
+            bool originalPanelSuppression = HellTunePanel.SuppressForGameViewCapture;
             var folder = Path.GetFullPath(Path.Combine(Application.dataPath, "../Artifacts/SchoolShadowPilot",
                 $"{boot.CurrentMap.Size}-{boot.CurrentSeed}-{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}"));
             var errors = new StringBuilder();
@@ -53,6 +85,8 @@ namespace TaninSokuJigoku
             Application.logMessageReceived += callback;
             try
             {
+                // Leave the panel logically open so pending settings and pause state survive.
+                HellTunePanel.SuppressForGameViewCapture = true;
                 Time.timeScale = 0;
                 Directory.CreateDirectory(folder);
                 lighting.Select(HellSchoolLightingProfile.C);
@@ -115,6 +149,7 @@ namespace TaninSokuJigoku
             finally
             {
                 Application.logMessageReceived -= callback;
+                HellTunePanel.SuppressForGameViewCapture = originalPanelSuppression;
                 Time.timeScale = timeScale;
                 running = false;
                 if (boot != null && boot.CurrentGeometry == geometry)

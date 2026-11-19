@@ -15,7 +15,7 @@
 ## 原生验收步骤
 
 1. 在 Windows 以 D3D11 启动本项目的 Unity 6.0.61f1，打开 SampleScene。运行非训练战斗，保持 Proportion C 和 Lighting C Dramatic。F3 可用 36 格与 Seed 672368043 作为首个核对点。GameView 建议使用 640×360。
-2. 关闭 F3，在 GameView 不移动鼠标，从编辑器菜单运行 **Tools → Haunted School → Phase 5.3 Capture wall shadow pilot**。该命令自动设置测试机位和灯位，冻结模拟，依次渲染 OFF、HARD、SOFT。它检查三帧的机位、地图、FOV、分辨率与异常进度一致，并检查新 Shader 的已报告编译错误和捕获期间的错误日志。
+2. 在正式战斗中从编辑器菜单运行 **Tools → Haunted School → Phase 5.3 Capture wall shadow pilot**。该命令自动设置测试机位和灯位，冻结模拟，依次渲染 OFF、HARD、SOFT。F3 已打开也可运行，工具会暂时隐藏面板，完成后还原并保留待应用参数。捕图期间保持 GameView 活跃，鼠标静止。它检查三帧的机位、地图、FOV、分辨率与异常进度一致，并检查新 Shader 的已报告编译错误和捕获期间的错误日志。
 3. 输出位于 **Artifacts/SchoolShadowPilot/地图大小-Seed-时间**，包含 OFF.png、HARD.png、SOFT.png 与 pose.txt。pose.txt 记录 Unity 版本、图形后端、管线、实际摄像机数据、灯位、墙体代理面数和两处地面取样。取样用于辅助定位，敌人、HUD 或其他遮挡可能影响单像素数值。出现错误时检查 console.txt 和 Unity Console。捕获结束恢复设置与玩家机位。
 4. 检查 OFF 下转角两侧的实时受光，HARD 下实体墙在地面切出的阴影，SOFT 下同一边缘的过滤差异。在 Frame Debugger 的 Additional Lights Shadowmap 中定位 School fixture realtime point light 和 Local grid and doorframe shadow casters。若只见旧光场的明暗差，A 尚未通过。
 5. 在 Windows Development Build 用 D3D11 运行相同 Seed。F3 底部依次选择 **START WALL SHADOW PILOT** 和 **MOVE TO WALL SHADOW TEST VIEW**，再用同一排 OFF、HARD、SOFT 切换。关闭 F3 后持同一机位观察。**END PILOT** 可恢复原画面。核对 Player.log 和 Player Frame Debugger，尤其检查硬／软 Shader variant 和 ShadowCaster 绘制。

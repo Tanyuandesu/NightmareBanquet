@@ -42,6 +42,9 @@ namespace TaninSokuJigoku
         private GUIStyle heading, label, field, button, hint;
         public static bool IsOpen { get; private set; }
         public bool Visible => open;
+#if UNITY_EDITOR
+        public static bool SuppressForGameViewCapture { get; set; }
+#endif
 
         public void Initialize(HellGameBootstrap owner)
         {
@@ -51,6 +54,9 @@ namespace TaninSokuJigoku
 
         private void Update()
         {
+#if UNITY_EDITOR
+            if (SuppressForGameViewCapture) return;
+#endif
             Keyboard k=Keyboard.current;
             if(k==null || HellGameFlow.IsResults)return;
             if(k.f3Key.wasPressedThisFrame)
@@ -248,6 +254,9 @@ namespace TaninSokuJigoku
 
         private void OnGUI()
         {
+#if UNITY_EDITOR
+            if (SuppressForGameViewCapture) return;
+#endif
             if(!open)return;
             EnsureStyles();
             int oldDepth=GUI.depth;
