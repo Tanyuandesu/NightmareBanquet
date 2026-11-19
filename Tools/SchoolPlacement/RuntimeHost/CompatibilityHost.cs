@@ -49,6 +49,15 @@ public class GameObject:Object {
  public void SetActive(bool active){activeSelf=active;}
  public static GameObject CreatePrimitive(PrimitiveType t){var g=new GameObject(t.ToString());g.AddComponent<BoxCollider>();g.AddComponent<MeshFilter>();g.AddComponent<MeshRenderer>();return g;}
 }
+public enum LightType { Point }
+public enum LightShadows { None, Hard, Soft }
+public class Light:Component
+{
+ public LightType type;
+ public LightShadows shadows;
+ public Color color;
+ public float range,intensity,shadowStrength,shadowNearPlane,shadowBias,shadowNormalBias;
+}
 public class Collider:Component {public bool enabled=true;}
 public class BoxCollider:Collider {public Vector3 size=new Vector3(1,1,1);public bool isTrigger;}
 public class MeshFilter:Component {public Mesh sharedMesh;}
@@ -63,7 +72,7 @@ public class Shader:Object {
  public static void SetGlobalFloat(string n,float f){Globals[n]=f;}public static void SetGlobalVector(string n,Vector4 v){}public static void SetGlobalTexture(string n,Texture2D t){}
  public static int PropertyToID(string n)=>n.GetHashCode();
 public bool isSupported=>true;static Dictionary<string,Shader> shaders=new Dictionary<string,Shader>();public static Shader Find(string n){if(!shaders.ContainsKey(n))shaders[n]=new Shader{name=n};return shaders[n];}}
-public class Material:Object {public bool HasProperty(int n)=>true;public Color GetColor(int n)=>Color.white;public int renderQueue;public void SetTexture(string n,Texture2D t){}public void SetFloat(string n,float f){}public void EnableKeyword(string n){}public Texture2D mainTexture;public Material(Shader s){}public bool HasProperty(string n)=>true;public void SetColor(string n,Color c){}}
+public class Material:Object {public int FindPass(string n)=>n=="ShadowCaster"?0:-1;public bool HasProperty(int n)=>true;public Color GetColor(int n)=>Color.white;public int renderQueue;public void SetTexture(string n,Texture2D t){}public void SetFloat(string n,float f){}public void EnableKeyword(string n){}public Texture2D mainTexture;public Material(Shader s){}public bool HasProperty(string n)=>true;public void SetColor(string n,Color c){}}
 public enum TextureFormat {RGB24,RGBA32}
 public enum TextureWrapMode {Clamp,Repeat}
 public enum FilterMode {Bilinear,Point,Trilinear}
@@ -75,7 +84,7 @@ public class Texture2D:Object {public int width,height;public bool isReadable=tr
 public static class ImageConversion {public static bool LoadImage(Texture2D t,byte[] b)=>false;}
 public enum ScaleMode {ScaleToFit}
 public static class GUI {public static void DrawTexture(Rect r,Texture2D t,ScaleMode s){}}
-public static class Resources {public static bool HidePropsShader,HideDynamicShader,HideLightingShader;public static T[] FindObjectsOfTypeAll<T>() where T:Object=>Object.registry.OfType<T>().Where(o=>!o.destroyed).ToArray();public static T Load<T>(string name) where T:Object {if(HideLightingShader&&name.EndsWith("Lighting"))return null;if(HideDynamicShader&&name=="HellSchoolDynamic")return null;if(HidePropsShader&&name=="HellSchoolProps")return null;return Shader.Find(name) as T;}}
+public static class Resources {public static bool HidePilotShader,HidePropsShader,HideDynamicShader,HideLightingShader;public static T[] FindObjectsOfTypeAll<T>() where T:Object=>Object.registry.OfType<T>().Where(o=>!o.destroyed).ToArray();public static T Load<T>(string name) where T:Object {if(HidePilotShader&&name.StartsWith("HellSchoolShadowPilot"))return null;if(HideLightingShader&&name.EndsWith("Lighting"))return null;if(HideDynamicShader&&name=="HellSchoolDynamic")return null;if(HidePropsShader&&name=="HellSchoolProps")return null;return Shader.Find(name) as T;}}
 public static class Debug {public static void Log(string s){Console.WriteLine(s);}public static void LogError(string s){Console.WriteLine(s);}public static void LogWarning(string s){Console.WriteLine(s);}}
 public static class Time {public static int frameCount=>0;public static float unscaledDeltaTime=>0;}
 public static class Application {public static bool isPlaying=false;public static string dataPath=>Path.GetFullPath("Assets");public static string unityVersion=>"NOT UNITY - Mono compatibility host";}
@@ -84,7 +93,32 @@ public struct Rect {public Rect(float x,float y,float w,float h){}}
 public enum CameraClearFlags {SolidColor}
 public class Camera:Component {public CameraClearFlags clearFlags;public Color backgroundColor;public float nearClipPlane,farClipPlane,aspect,fieldOfView;public static float HorizontalToVerticalFieldOfView(float f,float a)=>f;}
 }
-namespace UnityEngine.Rendering {public enum ShadowCastingMode {Off}public enum GraphicsDeviceType {Null}public enum RenderQueue {AlphaTest=2450}}
+namespace UnityEngine.Rendering {public enum ShadowCastingMode {Off,ShadowsOnly}public enum GraphicsDeviceType {Null}public enum RenderQueue {AlphaTest=2450}}
+namespace UnityEngine.Rendering
+{
+ public static class GraphicsSettings
+ {
+  public static Object currentRenderPipeline=new Universal.UniversalRenderPipelineAsset();
+ }
+}
+namespace UnityEngine.Rendering.Universal
+{
+ public enum LightRenderingMode { PerPixel }
+ public class UniversalRenderPipelineAsset:Object
+ {
+  public LightRenderingMode additionalLightsRenderingMode=LightRenderingMode.PerPixel;
+  public bool supportsAdditionalLightShadows=true,supportsSoftShadows=true;
+ }
+ public class UniversalAdditionalLightData:Component
+ {
+  public bool usePipelineSettings;
+ }
+ public static class LightExtensions
+ {
+  public static UniversalAdditionalLightData GetUniversalAdditionalLightData(this Light light)
+  { return light.gameObject.AddComponent<UniversalAdditionalLightData>(); }
+ }
+}
 namespace UnityEditor {
 public static class EditorApplication {public static Action update;}
 public static class UnityStats {public static int drawCalls=>0;}

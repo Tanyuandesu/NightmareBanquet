@@ -327,6 +327,7 @@ namespace TaninSokuJigoku
 
         private void SilenceForTitle()
         {
+            geometry?.StopShadowPilot();
             geometry?.Decorations?.SetAnomalous(false);
             geometry?.Dynamic?.Reset();
             if (player != null) player.SetAlive(false);

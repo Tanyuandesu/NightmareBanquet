@@ -193,6 +193,59 @@ namespace TaninSokuJigoku
             hint.normal.textColor=new Color32(180,155,143,255);
         }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private string shadowPilotStatus;
+
+        private void DrawShadowPilot(float y, float width)
+        {
+            var geometry = bootstrap?.CurrentGeometry;
+            if (geometry?.Lighting == null || bootstrap.CurrentMap == null ||
+                bootstrap.CurrentMap.IsTraining || HellGameFlow.IsTitle) return;
+
+            var pilot = geometry.ShadowPilot;
+            if (pilot == null)
+            {
+                if (GUI.Button(new Rect(0, y, width, 25), "START WALL SHADOW PILOT (one lamp)", button))
+                {
+                    try
+                    {
+                        geometry.StartShadowPilot();
+                        shadowPilotStatus = null;
+                    }
+                    catch (System.Exception exception)
+                    {
+                        geometry.StopShadowPilot();
+                        shadowPilotStatus = exception.Message;
+                        Debug.LogWarning(shadowPilotStatus);
+                    }
+                }
+                if (!string.IsNullOrEmpty(shadowPilotStatus))
+                    GUI.Label(new Rect(0, y+28, width, 38), shadowPilotStatus, hint);
+                return;
+            }
+
+            GUI.Label(new Rect(0, y, width, 22),
+                "REALTIME WALL SHADOWS / " + pilot.Mode + " / lamp " + pilot.Plan.Lamp.Cell, label);
+            float w = width / 4;
+            for (int index = 0; index < 3; index++)
+            {
+                var mode = (HellSchoolShadowMode)index;
+                if (GUI.Button(new Rect(index*w, y+24, w-3, 25), mode.ToString().ToUpperInvariant(), button))
+                    pilot.Select(mode);
+            }
+            if (GUI.Button(new Rect(3*w, y+24, w-3, 25), "END PILOT", button)) geometry.StopShadowPilot();
+            if (GUI.Button(new Rect(0, y+52, width, 25), "MOVE TO WALL SHADOW TEST VIEW", button))
+            {
+                var actor = UnityEngine.Object.FindFirstObjectByType<HellPlayerMotor>();
+                if (actor == null) return;
+                var pose = pilot.Plan;
+                var aim = Quaternion.LookRotation(pose.Target-pose.Eye).eulerAngles;
+                actor.RestoreProportionTestPose(pose.Eye-Vector3.up*HellRuntimeProportions.Profile.EyeHeight,
+                    aim.y, -Mathf.DeltaAngle(0, aim.x));
+            }
+        }
+#endif
+
         private void OnGUI()
         {
             if(!open)return;
@@ -228,6 +281,9 @@ namespace TaninSokuJigoku
             float viewportH=Mathf.Max(70f,height-84f-footerHeight);
             var viewport=new Rect(panel.x+16,scrollTop,innerWidth,viewportH);
             float contentHeight=Mathf.Ceil(Names.Length/2f)*rowH+198f;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            contentHeight += 85f;
+#endif
             scroll=GUI.BeginScrollView(viewport,scroll,
                  new Rect(0,0,innerWidth-12f,contentHeight),false,true);
 
@@ -281,6 +337,9 @@ namespace TaninSokuJigoku
                     if(GUI.Button(new Rect(i*(innerWidth-24)/4f,profileY+142,(innerWidth-28)/4f,25),lightingNames[i],button))
                         lighting.Select((HellSchoolLightingProfile)i);
             }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            DrawShadowPilot(profileY+176,innerWidth-24);
+#endif
             GUI.EndScrollView();
             if (requested>=0)
             {

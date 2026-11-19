@@ -14,6 +14,22 @@ namespace TaninSokuJigoku
         private readonly List<Material> materials = new List<Material>();
         private HellEnvironmentArt environment;
         private HellSchoolArchitecture architecture;
+        public HellSchoolShadowPilot ShadowPilot { get; private set; }
+
+        public HellSchoolShadowPilot StartShadowPilot()
+        {
+            if (architecture == null || Lighting == null || previewOnly || Root == null)
+                throw new System.InvalidOperationException("The shadow pilot needs a live school using the lighting field.");
+            if (ShadowPilot == null) ShadowPilot = HellSchoolShadowPilot.Create(map, architecture, Root.transform);
+            return ShadowPilot;
+        }
+
+        public void StopShadowPilot()
+        {
+            ShadowPilot?.Dispose();
+            ShadowPilot = null;
+        }
+
         public HellSchoolLighting Lighting {get;private set;}
         public HellSchoolDynamicAnomalyView Dynamic {get;private set;}
         public double DecorationBuildMilliseconds {get;private set;}
@@ -52,6 +68,7 @@ namespace TaninSokuJigoku
 
         public void Release()
         {
+            StopShadowPilot();
             if(Lighting!=null){Lighting.Dispose();Lighting=null;}
             if(Dynamic!=null){Dynamic.Dispose();Dynamic=null;}
             if(Decorations!=null){Decorations.Dispose();Decorations=null;}

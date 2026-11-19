@@ -99,6 +99,35 @@ class RuntimeChecks
   var lightFallback=HellSchoolGeometry.Create(HellMapGenerator.Build(36,672368043));
   Check(lightFallback.Architecture!=null && lightFallback.Decorations!=null && lightFallback.Lighting==null,"missing lighting shader fallback");
   lightFallback.Release();Resources.HideLightingShader=false;
+  // Rebuild and dispose the real owner on the compatibility API, then test failed entry.
+  Application.isPlaying=true;
+  for(int cycle=0;cycle<20;cycle++){
+   int oldLights=Resources.FindObjectsOfTypeAll<Light>().Length,oldMeshes=Resources.FindObjectsOfTypeAll<Mesh>().Length;
+   int oldMaterials=Resources.FindObjectsOfTypeAll<Material>().Length,oldTextures=Resources.FindObjectsOfTypeAll<Texture2D>().Length;
+   var school=HellSchoolGeometry.Create(HellMapGenerator.Build(36,672368043));
+   try {
+    int colliders=school.Root.GetComponentsInChildren<Collider>().Length;
+    var pilot=school.StartShadowPilot();
+    Check(pilot==school.StartShadowPilot() && pilot.ProxyQuads>0,"pilot reused");
+    Check(Resources.FindObjectsOfTypeAll<Light>().Length==oldLights+1,"one shadow pilot light");
+    var light=school.Root.GetComponentsInChildren<Light>().Single();
+    pilot.Select(HellSchoolShadowMode.Hard);Check(light.shadows==LightShadows.Hard,"hard shadows");
+    pilot.Select(HellSchoolShadowMode.Soft);Check(light.shadows==LightShadows.Soft,"soft shadows");
+    pilot.Select(HellSchoolShadowMode.Off);Check(light.shadows==LightShadows.None,"off shadows");
+    Check(school.Root.GetComponentsInChildren<Collider>().Length==colliders,"pilot changed collision");
+    school.StopShadowPilot();Check(Resources.FindObjectsOfTypeAll<Light>().Length==oldLights,"stopped pilot light");
+    Resources.HidePilotShader=true;
+    try {school.StartShadowPilot();throw new Exception("missing shader accepted");}
+    catch(InvalidOperationException){Check(school.ShadowPilot==null,"failed pilot retained");}
+    finally {Resources.HidePilotShader=false;}
+    school.StartShadowPilot();
+   }finally{school.Release();school.Release();}
+   Check(Resources.FindObjectsOfTypeAll<Light>().Length==oldLights &&
+     Resources.FindObjectsOfTypeAll<Mesh>().Length==oldMeshes &&
+     Resources.FindObjectsOfTypeAll<Material>().Length==oldMaterials &&
+     Resources.FindObjectsOfTypeAll<Texture2D>().Length==oldTextures,"pilot lifecycle resource leak");
+  }
+  Console.WriteLine("20 wall shadow pilot lifecycle loops and shader-missing fallback checked (host only).");
   // Native collider objects created through the runtime branch are reaped immediately by this compatibility host.
   Application.isPlaying=false;
   HellSchoolAnalysisExporter.ExportBatch();

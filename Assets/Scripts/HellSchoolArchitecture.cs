@@ -15,6 +15,9 @@ namespace TaninSokuJigoku
         public int TextureCount => textures.Count;
         public int VertexCount { get; private set; }
 
+        private readonly List<MeshRenderer> chunkRenderers = new List<MeshRenderer>();
+        private readonly List<int> chunkMaterialSlots = new List<int>();
+        private readonly List<Material> pilotMaterials = new List<Material>();
         private readonly List<Mesh> meshes = new List<Mesh>();
         private readonly List<Material> materials = new List<Material>();
         private readonly List<Texture2D> textures = new List<Texture2D>();
@@ -94,6 +97,8 @@ namespace TaninSokuJigoku
             renderer.sharedMaterial=materials[material];
             renderer.shadowCastingMode=ShadowCastingMode.Off;
             renderer.receiveShadows=false;
+            chunkRenderers.Add(renderer);
+            chunkMaterialSlots.Add(material);
             VertexCount += positions.Length;
         }
 
@@ -147,8 +152,48 @@ namespace TaninSokuJigoku
             return texture;
         }
 
+        internal void SetPilotReceiver(Shader shader)
+        {
+            // Prepare all three texture-bound materials before changing any renderer.
+            if (shader != null)
+            {
+                if (pilotMaterials.Count != 0) throw new InvalidOperationException("Shadow pilot already installed.");
+                try
+                {
+                    for (int slot = 0; slot < materials.Count; slot++)
+                    {
+                        var material = new Material(shader) { name = "School shadow pilot " + slot };
+                        pilotMaterials.Add(material);
+                        material.mainTexture = materials[slot].mainTexture;
+                        material.SetFloat("_HellPaintSurface", slot == 0 ? 1 : 0);
+                    }
+                }
+                catch
+                {
+                    foreach (var material in pilotMaterials) Dispose(material);
+                    pilotMaterials.Clear();
+                    throw;
+                }
+            }
+            for (int i = 0; i < chunkRenderers.Count; i++)
+            {
+                var renderer = chunkRenderers[i];
+                if (renderer == null) continue;
+                renderer.sharedMaterial = (shader == null ? materials : pilotMaterials)[chunkMaterialSlots[i]];
+                renderer.receiveShadows = shader != null;
+            }
+            if (shader == null)
+            {
+                foreach (var material in pilotMaterials) Dispose(material);
+                pilotMaterials.Clear();
+            }
+        }
+
         public void Release()
         {
+            if (pilotMaterials.Count != 0) SetPilotReceiver(null);
+            chunkRenderers.Clear();
+            chunkMaterialSlots.Clear();
             if (Root != null)
             {
                 Root.SetActive(false);
