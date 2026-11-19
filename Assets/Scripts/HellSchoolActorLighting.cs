@@ -9,7 +9,12 @@ namespace TaninSokuJigoku
         Renderer target;
         Transform actor;
         bool boss;
-        readonly MaterialPropertyBlock block=new MaterialPropertyBlock();
+        MaterialPropertyBlock block;
+        // Unity native objects must be created after MonoBehaviour construction.
+        void Awake()
+        {
+            block=new MaterialPropertyBlock();
+        }
         static readonly int BaseColor=Shader.PropertyToID("_BaseColor"),ColorId=Shader.PropertyToID("_Color");
         public static void Bind(Renderer target,Transform actor,bool boss=false)
         {
