@@ -1,5 +1,7 @@
 # 《他人即地狱》Phase 6：校舍 V1 全系统收尾、性能与 Windows Build 验收
 
+> **执行顺序修订（2026-11-19）：本任务已暂缓。用户明确要求先完成 Phase 5.3 的真实投射阴影、2D 角色地面阴影、URP 实时灯光和软阴影。请先执行 `docs/haunted-school-phase5-3-real-time-shadows.md` 并完成 Unity 实机验收，之后才回到 Phase 6。不得跳过 Phase 5.3。**
+
 > 建议执行：**ChatGPT Work / GPT-6.1 Sol High（高）**。
 >
 > 唯一工作分支：`feat/procedural-haunted-school-v1`，GitHub `Tanyuandesu/TaninSokuJigoku`；开始前读取分支最新 HEAD 和 `AGENTS.md`。
