@@ -289,7 +289,7 @@ namespace TaninSokuJigoku
             float footerHeight=102f;
             float viewportH=Mathf.Max(70f,height-84f-footerHeight);
             var viewport=new Rect(panel.x+16,scrollTop,innerWidth,viewportH);
-            float contentHeight=Mathf.Ceil(Names.Length/2f)*rowH+198f;
+            float contentHeight=Mathf.Ceil(Names.Length/2f)*rowH+260f;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             contentHeight += 85f;
 #endif
@@ -346,8 +346,24 @@ namespace TaninSokuJigoku
                     if(GUI.Button(new Rect(i*(innerWidth-24)/4f,profileY+142,(innerWidth-28)/4f,25),lightingNames[i],button))
                         lighting.Select((HellSchoolLightingProfile)i);
             }
+            if (bootstrap != null && bootstrap.HasRealtimeShadowRun)
+            {
+                var realtime = bootstrap.CurrentGeometry?.RealtimeShadows;
+                bool pilot = bootstrap.CurrentGeometry?.ShadowPilot != null;
+                string status = pilot ? " / PILOT ACTIVE" :
+                    " / ACTIVE LIGHTS " + (realtime?.ActiveCount ?? 0) + "/" + HellSchoolRealtimeShadowController.Budget;
+                GUI.Label(new Rect(0,profileY+174,innerWidth-24,22),
+                    "RT SHADOWS: " + bootstrap.RealtimeShadowMode.ToString().ToUpperInvariant() + status,label);
+                float w = (innerWidth-24)/3;
+                for (int i=0;i<3;i++)
+                {
+                    var mode = (HellSchoolShadowMode)i;
+                    if (GUI.Button(new Rect(i*w,profileY+199,w-3,25),mode.ToString().ToUpperInvariant(),button))
+                        bootstrap.SelectRealtimeShadows(mode);
+                }
+            }
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-            DrawShadowPilot(profileY+176,innerWidth-24);
+            DrawShadowPilot(profileY+235,innerWidth-24);
 #endif
             GUI.EndScrollView();
             if (requested>=0)

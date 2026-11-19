@@ -71,7 +71,7 @@ namespace TaninSokuJigoku
         private bool hasWorldPositionSample;
         private bool hasFacingSample;
         private int lastDirection = -1;
-        private int lastLampDirection = -1;
+        private readonly int[] lastLampDirections = { -1, -1 };
 #if UNITY_EDITOR
         private int previewWalkFrame = -1;
         private float previewAttackProgress = -1;
@@ -1002,13 +1002,25 @@ namespace TaninSokuJigoku
         private void SubmitShadows(int frame, int bodyCol, int weaponFrame, int attachmentFrame,
             bool attacking, bool useAttackArt, bool useAttackWeapon, float attackProgress)
         {
-            if (!bodyRenderer.enabled || !HellSchoolActorShadowCaster.TryGet(transform.position, out var caster, out var toLamp))
+            if (!bodyRenderer.enabled) return;
+            for (int index = 0; index < HellSchoolActorShadowCaster.SourceCount; index++)
             {
-                lastLampDirection = -1;
-                return;
+                if (!HellSchoolActorShadowCaster.TryGet(index, transform.position, out var caster, out var toLamp))
+                {
+                    lastLampDirections[index] = -1;
+                    continue;
+                }
+                var facing = HellSchoolActorShadowCaster.LampRotation(toLamp, lastFacing);
+                int direction = DirectionFrom(lastFacing, facing * Vector3.forward, ref lastLampDirections[index]);
+                SubmitShadowFrame(caster, facing, direction, frame, bodyCol, weaponFrame, attachmentFrame,
+                    attacking, useAttackArt, useAttackWeapon, attackProgress);
             }
-            var facing = HellSchoolActorShadowCaster.LampRotation(toLamp, lastFacing);
-            int direction = DirectionFrom(lastFacing, facing * Vector3.forward, ref lastLampDirection);
+        }
+
+        private void SubmitShadowFrame(HellSchoolActorShadowCaster caster, Quaternion facing, int direction,
+            int frame, int bodyCol, int weaponFrame, int attachmentFrame,
+            bool attacking, bool useAttackArt, bool useAttackWeapon, float attackProgress)
+        {
             int lightBodyRow = useAttackArt || frame == 0 ? 0 :
                 (held == HeldWeapon.Bat || held == HeldWeapon.Fists ? 9 : 1) + direction;
             int lightBodyCol = useAttackArt || frame != 0 ? bodyCol : direction;

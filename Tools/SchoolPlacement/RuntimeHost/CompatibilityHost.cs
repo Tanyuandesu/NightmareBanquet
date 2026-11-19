@@ -53,7 +53,8 @@ public enum LightType { Point }
 public enum LightShadows { None, Hard, Soft }
 public class Light:Component
 {
- public bool isActiveAndEnabled=>gameObject.activeInHierarchy;
+ public bool enabled=true;
+ public bool isActiveAndEnabled=>enabled && gameObject.activeInHierarchy;
  public LightType type;
  public LightShadows shadows;
  public Color color;
@@ -65,7 +66,7 @@ public class MeshFilter:Component {public Mesh sharedMesh;}
 public class MaterialPropertyBlock {public void SetTexture(int id,Texture value){} public void SetVector(int id,Vector4 value){}public void SetColor(int i,Color c){}}
  public class DefaultExecutionOrder:Attribute {public DefaultExecutionOrder(int order){}}
  public class Renderer:Component {public Material sharedMaterial;public void GetPropertyBlock(MaterialPropertyBlock b){}public void SetPropertyBlock(MaterialPropertyBlock b){}}
- public class MeshRenderer:Renderer {public bool enabled=true,receiveShadows;public Rendering.ShadowCastingMode shadowCastingMode;}
+ public class MeshRenderer:Renderer {public uint renderingLayerMask=1u;public bool enabled=true,receiveShadows;public Rendering.ShadowCastingMode shadowCastingMode;}
 public class Mesh:Object {public void Clear(){vertices=null;triangles=null;}public void SetVertices(List<Vector3> p){vertices=p.ToArray();}public void SetColors(List<Color32> c){}public void SetTriangles(List<int> t,int i){triangles=t.ToArray();}public Vector3[] vertices,normals;public Vector2[] uv;public int[] triangles;public void RecalculateBounds(){}public void RecalculateNormals(){}public void UploadMeshData(bool free){}}
 public struct Vector4 {public static bool operator ==(Vector4 a,Vector4 b)=>a.Equals(b);public static bool operator !=(Vector4 a,Vector4 b)=>!a.Equals(b);public override bool Equals(object o)=>o is Vector4 v && x==v.x&&y==v.y&&z==v.z&&w==v.w;public override int GetHashCode()=>x.GetHashCode();public float x,y,z,w;public Vector4(float x,float y,float z,float w){this.x=x;this.y=y;this.z=z;this.w=w;}}
 public class Shader:Object {
@@ -109,11 +110,12 @@ namespace UnityEngine.Rendering.Universal
  public class UniversalRenderPipelineAsset:Object
  {
   public LightRenderingMode additionalLightsRenderingMode=LightRenderingMode.PerPixel;
-  public bool supportsAdditionalLightShadows=true,supportsSoftShadows=true;
+  public bool supportsAdditionalLightShadows=true,supportsSoftShadows=true,useRenderingLayers=true;
  }
  public class UniversalAdditionalLightData:Component
  {
-  public bool usePipelineSettings;
+  public bool usePipelineSettings, customShadowLayers;
+  public uint renderingLayers, shadowRenderingLayers;
  }
  public static class LightExtensions
  {

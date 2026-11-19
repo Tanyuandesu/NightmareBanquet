@@ -15,12 +15,46 @@ namespace TaninSokuJigoku
         private HellEnvironmentArt environment;
         private HellSchoolArchitecture architecture;
         public HellSchoolShadowPilot ShadowPilot { get; private set; }
+        public HellSchoolRealtimeShadowController RealtimeShadows { get; private set; }
+        private bool realtimeUnavailable;
+        private static string lastRealtimeWarning;
+
+        public void TickRealtimeShadows(Vector3 position, float dt, HellSchoolShadowMode mode)
+        {
+            if (ShadowPilot != null || realtimeUnavailable || map.IsTraining || previewOnly ||
+                Root == null || architecture == null || Lighting == null) return;
+            if (mode == HellSchoolShadowMode.Off && RealtimeShadows == null) return;
+            try
+            {
+                if (RealtimeShadows == null)
+                    RealtimeShadows = new HellSchoolRealtimeShadowController(map, architecture, Root.transform);
+                RealtimeShadows.Tick(position, dt, mode, Dynamic);
+            }
+            catch (System.Exception error)
+            {
+                StopRealtimeShadows();
+                realtimeUnavailable = true;
+                if (lastRealtimeWarning != error.Message)
+                    Debug.LogWarning("School realtime shadows unavailable. Using the school light field. " + error.Message);
+                lastRealtimeWarning = error.Message;
+            }
+        }
+
+        public void StopRealtimeShadows()
+        {
+            RealtimeShadows?.Dispose();
+            RealtimeShadows = null;
+        }
 
         public HellSchoolShadowPilot StartShadowPilot()
         {
             if (architecture == null || Lighting == null || previewOnly || Root == null)
                 throw new System.InvalidOperationException("The shadow pilot needs a live school using the lighting field.");
-            if (ShadowPilot == null) ShadowPilot = HellSchoolShadowPilot.Create(map, architecture, Root.transform);
+            if (ShadowPilot == null)
+            {
+                RealtimeShadows?.Suspend();
+                ShadowPilot = HellSchoolShadowPilot.Create(map, architecture, Root.transform);
+            }
             return ShadowPilot;
         }
 
@@ -68,6 +102,7 @@ namespace TaninSokuJigoku
 
         public void Release()
         {
+            StopRealtimeShadows();
             StopShadowPilot();
             if(Lighting!=null){Lighting.Dispose();Lighting=null;}
             if(Dynamic!=null){Dynamic.Dispose();Dynamic=null;}

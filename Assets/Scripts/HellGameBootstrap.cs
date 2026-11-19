@@ -37,6 +37,16 @@ namespace TaninSokuJigoku
 
         public uint CurrentSeed => seed;
         public HellSchoolGeometry CurrentGeometry => geometry;
+        public HellSchoolShadowMode RealtimeShadowMode { get; private set; } = HellSchoolShadowMode.Soft;
+        public bool HasRealtimeShadowRun => run != null && run.IsRunning && school != null && !school.IsTraining &&
+            (HellGameFlow.IsPlaying || HellGameFlow.IsPaused);
+
+        public void SelectRealtimeShadows(HellSchoolShadowMode mode)
+        {
+            RealtimeShadowMode = mode;
+            if (HasRealtimeShadowRun && player != null)
+                geometry?.TickRealtimeShadows(player.transform.position, 0, mode);
+        }
         public HellMapGenerator CurrentMap => school;
         public HellRunDifficulty TrainingDifficulty =>
             training != null && training.Active ?
@@ -138,6 +148,8 @@ namespace TaninSokuJigoku
                 if(Mouse.current!=null && Mouse.current.leftButton.isPressed)calm=false;
                 geometry.Dynamic.Tick(formal?Time.deltaTime:0,calm,player.View.transform.position,player.View.transform.forward);
             }
+            if (HasRealtimeShadowRun && player != null)
+                geometry?.TickRealtimeShadows(player.transform.position, Time.deltaTime, RealtimeShadowMode);
             Keyboard keyboard = Keyboard.current;
             if (!HellGameFlow.IsPlaying || Time.frameCount <= suppressHotkeysFrame ||
                 HellTunePanel.IsOpen || keyboard == null || school == null) return;
@@ -327,6 +339,7 @@ namespace TaninSokuJigoku
 
         private void SilenceForTitle()
         {
+            geometry?.StopRealtimeShadows();
             geometry?.StopShadowPilot();
             geometry?.Decorations?.SetAnomalous(false);
             geometry?.Dynamic?.Reset();
@@ -386,6 +399,8 @@ namespace TaninSokuJigoku
 
         private void OnRunFinished(bool won)
         {
+            geometry?.StopRealtimeShadows();
+            geometry?.StopShadowPilot();
             geometry?.Dynamic?.Reset();
             // HTML finish() freezes player control for BOTH win and loss.
             if (won && player != null) player.SetAlive(false);

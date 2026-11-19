@@ -162,6 +162,26 @@ class RuntimeChecks
      Resources.FindObjectsOfTypeAll<Texture2D>().Length==oldTextures,"pilot lifecycle resource leak");
   }
   Console.WriteLine("20 wall and actor shadow pilot lifecycle loops, UV, culling, and shader fallback checked (host only).");
+  var handoffMap=HellMapGenerator.Build(50,3256626108u);
+  var handoff=HellSchoolGeometry.Create(handoffMap);
+  try{
+   var fixtures=handoff.Architecture.Plan.Lamps;
+   Check(fixtures.Count>1,"handoff fixture count");
+   for(int i=0;i<15;i++)handoff.TickRealtimeShadows(fixtures[0].Center,.1f,HellSchoolShadowMode.Soft);
+   var lights=handoff.Root.GetComponentsInChildren<Light>();
+   Check(lights.Count(l=>l.enabled)==1,"single-lamp C1 budget");
+   var fixedOrigin=lights.Single(l=>l.enabled).transform.position;
+   for(int i=0;i<25;i++)handoff.TickRealtimeShadows(fixtures.Last().Center,.1f,HellSchoolShadowMode.Soft);
+   var shifted=lights.Single(l=>l.enabled).transform.position;
+   Check((shifted-fixedOrigin).sqrMagnitude>1,"fixture handoff did not move to a second real lamp");
+   Check(fixtures.Any(l=>(shifted-(l.Center-Vector3.up*.065f)).sqrMagnitude<.000001f),"invented realtime lamp");
+   handoff.StartShadowPilot();
+   Check(!lights.Any(l=>l.enabled),"pilot did not suspend C slots");
+   handoff.StopShadowPilot();
+   handoff.TickRealtimeShadows(fixtures.Last().Center,.1f,HellSchoolShadowMode.Soft);
+   Check(lights.Any(l=>l.enabled),"pilot did not restore C slots");
+  }finally{handoff.Release();}
+  Console.WriteLine("Realtime school C1 fixed-lamp handoff and pilot isolation checked (host only).");
   // Native collider objects created through the runtime branch are reaped immediately by this compatibility host.
   Application.isPlaying=false;
   HellSchoolAnalysisExporter.ExportBatch();

@@ -17,6 +17,10 @@ namespace TaninSokuJigoku
         private MaterialPropertyBlock properties;
         private Light lamp;
         private int atlasId, uvId;
+        private uint renderingLayer;
+        public int ProxyCount => layers.Count;
+        private static int CasterCount => HellSchoolShadowPilot.Active != null
+            ? 1 : HellSchoolRealtimeShadowController.Active != null ? HellSchoolRealtimeShadowController.Budget : 0;
 
         private sealed class Layer
         {
@@ -27,9 +31,10 @@ namespace TaninSokuJigoku
             public int Frame;
         }
 
-        public void Initialize(Light source, Shader shader)
+        public void Initialize(Light source, Shader shader, uint renderingLayer = 1u)
         {
             lamp = source;
+            this.renderingLayer = renderingLayer;
             properties = new MaterialPropertyBlock();
             atlasId = Shader.PropertyToID("_Silhouette");
             uvId = Shader.PropertyToID("_SilhouetteUV");
@@ -48,6 +53,20 @@ namespace TaninSokuJigoku
         public static bool TryGet(Vector3 anchor, out HellSchoolActorShadowCaster caster, out Vector3 toLamp)
         {
             caster = HellSchoolShadowPilot.Active?.ActorShadows;
+            return InRange(anchor, caster, out toLamp);
+        }
+
+        public static int SourceCount => CasterCount;
+
+        public static bool TryGet(int index, Vector3 anchor, out HellSchoolActorShadowCaster caster, out Vector3 toLamp)
+        {
+            caster = HellSchoolShadowPilot.Active != null ? HellSchoolShadowPilot.Active.ActorShadows :
+                HellSchoolRealtimeShadowController.Active?.CasterAt(index);
+            return InRange(anchor, caster, out toLamp);
+        }
+
+        private static bool InRange(Vector3 anchor, HellSchoolActorShadowCaster caster, out Vector3 toLamp)
+        {
             toLamp = Vector3.zero;
             if (caster == null || caster.lamp == null || !caster.lamp.isActiveAndEnabled) return false;
             toLamp = caster.lamp.transform.position - anchor;
@@ -84,6 +103,7 @@ namespace TaninSokuJigoku
                 obj.AddComponent<MeshFilter>().sharedMesh = quad;
                 var proxy = obj.AddComponent<MeshRenderer>();
                 proxy.sharedMaterial = material;
+                proxy.renderingLayerMask = renderingLayer;
                 proxy.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
                 proxy.receiveShadows = false;
                 layer = new Layer { Proxy = proxy, Owner = owner };
@@ -106,22 +126,29 @@ namespace TaninSokuJigoku
         public static void SubmitFallback(MonoBehaviour owner, MeshRenderer source, Texture atlas, bool alive,
             float width, float height)
         {
-            if (!alive || source == null || !TryGet(owner.transform.position, out var caster, out var toLamp)) return;
+            if (!alive || source == null) return;
             var shape = source.transform;
             // The legacy close-up clamp is a camera effect, so use native world dimensions there.
             bool scaled = HellRuntimeProportions.AdjustActors;
             Vector3 position = scaled ? shape.position : owner.transform.position + Vector3.up * (.5f + height * .02f);
             Vector3 scale = scaled ? shape.lossyScale : new Vector3(width, height, 1f);
-            caster.Submit(owner, source, atlas, new Vector4(1,1,0,0), position,
-                LampRotation(toLamp, Vector3.forward), scale);
+            for (int index = 0; index < SourceCount; index++)
+                if (TryGet(index, owner.transform.position, out var caster, out var toLamp))
+                    caster.Submit(owner, source, atlas, new Vector4(1,1,0,0), position,
+                        LampRotation(toLamp, Vector3.forward), scale);
         }
 
         public static void Forget(MeshRenderer source)
         {
-            var caster = HellSchoolShadowPilot.Active?.ActorShadows;
-            if (caster == null || source == null || !caster.layers.TryGetValue(source, out var layer)) return;
-            Remove(layer);
-            caster.layers.Remove(source);
+            if (source == null) return;
+            for (int index = 0; index < SourceCount; index++)
+            {
+                var caster = HellSchoolShadowPilot.Active != null ? HellSchoolShadowPilot.Active.ActorShadows :
+                    HellSchoolRealtimeShadowController.Active?.CasterAt(index);
+                if (caster == null || !caster.layers.TryGetValue(source, out var layer)) continue;
+                Remove(layer);
+                caster.layers.Remove(source);
+            }
         }
 
         private void LateUpdate()
