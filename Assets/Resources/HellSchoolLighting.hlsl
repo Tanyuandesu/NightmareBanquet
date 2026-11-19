@@ -15,9 +15,9 @@ float4 HellField(float3 world, float4 bounds, bool dynamicField)
     if(dynamicField)return SAMPLE_TEXTURE2D(_HellDynamicField,sampler_HellDynamicField,uv);
     return SAMPLE_TEXTURE2D(_HellLightField,sampler_HellLightField,uv);
 }
-float HellChannel(float4 sample)
+float HellChannel(float4 fieldValue)
 {
-    return _HellLightingChannel<.5?sample.r:_HellLightingChannel<1.5?sample.g:sample.b;
+    return _HellLightingChannel < 0.5 ? fieldValue.r : (_HellLightingChannel < 1.5 ? fieldValue.g : fieldValue.b);
 }
 float HellSchoolLight(float3 world,float3 normal)
 {
