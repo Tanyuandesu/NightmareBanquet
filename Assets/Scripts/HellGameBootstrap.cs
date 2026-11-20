@@ -45,7 +45,7 @@ namespace TaninSokuJigoku
         {
             RealtimeShadowMode = mode;
             if (HasRealtimeShadowRun && player != null)
-                geometry?.TickRealtimeShadows(player.transform.position, 0, mode);
+                geometry?.TickRealtimeShadows(player.transform.position, 0, mode, player.View != null ? player.View.transform.forward : player.transform.forward);
         }
         public HellMapGenerator CurrentMap => school;
         public int CurrentEnemies => run?.AliveCount ?? 0;
@@ -153,7 +153,7 @@ namespace TaninSokuJigoku
                 geometry.Dynamic.Tick(formal?Time.deltaTime:0,calm,player.View.transform.position,player.View.transform.forward);
             }
             if (HasRealtimeShadowRun && player != null)
-                geometry?.TickRealtimeShadows(player.transform.position, Time.deltaTime, RealtimeShadowMode);
+                geometry?.TickRealtimeShadows(player.transform.position, Time.deltaTime, RealtimeShadowMode, player.View != null ? player.View.transform.forward : player.transform.forward);
             Keyboard keyboard = Keyboard.current;
             if (!HellGameFlow.IsPlaying || Time.frameCount <= suppressHotkeysFrame ||
                 HellTunePanel.IsOpen || keyboard == null || school == null) return;
