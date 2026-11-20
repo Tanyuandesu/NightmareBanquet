@@ -19,7 +19,7 @@ namespace TaninSokuJigoku
         private bool realtimeUnavailable;
         private static string lastRealtimeWarning;
 
-        public void TickRealtimeShadows(Vector3 position, float dt, HellSchoolShadowMode mode)
+        public void TickRealtimeShadows(Vector3 position, float dt, HellSchoolShadowMode mode, Vector3 viewForward = default(Vector3))
         {
             if (ShadowPilot != null || realtimeUnavailable || map.IsTraining || previewOnly ||
                 Root == null || architecture == null || Lighting == null) return;
@@ -28,7 +28,7 @@ namespace TaninSokuJigoku
             {
                 if (RealtimeShadows == null)
                     RealtimeShadows = new HellSchoolRealtimeShadowController(map, architecture, Root.transform);
-                RealtimeShadows.Tick(position, dt, mode, Dynamic);
+                RealtimeShadows.Tick(position, dt, mode, Dynamic, viewForward);
             }
             catch (System.Exception error)
             {
