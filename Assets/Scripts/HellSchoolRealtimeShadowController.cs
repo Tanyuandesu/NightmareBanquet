@@ -15,7 +15,9 @@ namespace TaninSokuJigoku
         private const float SelectionInterval = .25f;
         private const float Dwell = .65f;
         private const float FadeTime = .42f;
-        private const float LampPower = 1.35f;
+        // Stronger than the prior C mode (1.35), approaching the visibly validated single-lamp pilot (2.4).
+        // Receiver clamps overlapping lights to preserve C Dramatic without clipping.
+        private const float LampPower = 2.0f;
 
         internal static HellSchoolRealtimeShadowController Active { get; private set; }
         public int ActiveCount { get; private set; }
@@ -135,7 +137,7 @@ namespace TaninSokuJigoku
             wallRenderer.receiveShadows = false;
         }
 
-        internal void Tick(Vector3 position, float dt, HellSchoolShadowMode mode, HellSchoolDynamicAnomalyView anomaly)
+        internal void Tick(Vector3 position, float dt, HellSchoolShadowMode mode, HellSchoolDynamicAnomalyView anomaly, Vector3 viewForward = default(Vector3))
         {
             if (mode == HellSchoolShadowMode.Off)
             {
@@ -154,7 +156,7 @@ namespace TaninSokuJigoku
             countdown -= dt;
             if (countdown <= 0)
             {
-                SelectFixtures(position);
+                SelectFixtures(position, viewForward);
                 countdown = SelectionInterval;
             }
 
@@ -201,14 +203,14 @@ namespace TaninSokuJigoku
             }
         }
 
-        private void SelectFixtures(Vector3 position)
+        private void SelectFixtures(Vector3 position, Vector3 viewForward)
         {
             // Preserve another lit fixture while an occupied slot fades out and reassigns.
             foreach (var slot in slots)
                 if (slot.Current >= 0 && (slot.Resident < Dwell || slot.Current != slot.Desired)) return;
 
-            int first = selection.Find(position, slots[0].Current, slots[1].Current);
-            int second = selection.Find(position, slots[0].Current, slots[1].Current, first);
+            int first = selection.Find(position, slots[0].Current, slots[1].Current, viewForward: viewForward);
+            int second = selection.Find(position, slots[0].Current, slots[1].Current, first, viewForward);
             foreach (var slot in slots)
             {
                 if (slot.Current >= 0 && (slot.Current == first || slot.Current == second)) continue;
