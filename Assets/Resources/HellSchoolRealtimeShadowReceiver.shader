@@ -69,14 +69,17 @@ Shader "Hell/SchoolRealtimeShadowReceiver"
                             if (!IsMatchingLightLayer(schoolLight.layerMask, 2u)) continue;
                         #endif
                         float diffuse = saturate(dot(surfaceNormal, schoolLight.direction));
-                        float strength = saturate(diffuse * schoolLight.distanceAttenuation * 2.5);
+                        float strength = saturate(diffuse * schoolLight.distanceAttenuation * 3.1);
                         float lampFade = saturate(max(schoolLight.color.r, max(schoolLight.color.g, schoolLight.color.b)) / 1.35);
                         directCoverage += strength * lampFade;
                         directColor += schoolLight.color * (strength * schoolLight.shadowAttenuation);
                     LIGHT_LOOP_END
                     // Substitute part of the local baked contribution. The shadow map gates only direct light.
-                    return styledColor * (1.0 - .50 * saturate(directCoverage)) +
-                        surfaceColor * min(directColor / max(1, directCoverage), 1.25h);
+                    // Keep a readable C Dramatic ambient floor, but give actual shadow maps
+                    // enough local contrast to remain visible during normal FPS movement.
+                    // The overlap clamp prevents two active fixtures from washing the image out.
+                    return styledColor * (1.0 - .68 * saturate(directCoverage)) +
+                        surfaceColor * min(directColor / max(1, directCoverage), 1.12h);
                 #else
                     return styledColor;
                 #endif
