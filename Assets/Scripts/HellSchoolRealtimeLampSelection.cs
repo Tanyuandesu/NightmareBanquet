@@ -46,9 +46,9 @@ namespace TaninSokuJigoku
             viewForward.y = 0f;
             if (distance > .001f && viewForward.sqrMagnitude > .001f)
             {
-                float alignment = Vector3.Dot(offset / distance, viewForward.normalized);
-                distance -= 1.5f * Mathf.Max(0f, alignment);
-                distance += .75f * Mathf.Max(0f, -alignment);
+                float alignment = Vector3.Dot(offset * (1f / distance), viewForward.normalized);
+                distance -= 1.5f * (alignment > 0f ? alignment : 0f);
+                distance += .75f * (alignment < 0f ? -alignment : 0f);
             }
             return distance;
         }
