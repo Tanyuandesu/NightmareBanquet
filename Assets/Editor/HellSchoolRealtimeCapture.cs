@@ -117,7 +117,7 @@ namespace TaninSokuJigoku
                     for (int frame = 0; frame < settleFrames; frame++)
                     {
                         RequireRun(boot, geometry);
-                        geometry.TickRealtimeShadows(position, .1f, HellSchoolShadowMode.Soft);
+                        geometry.TickRealtimeShadows(position, .1f, HellSchoolShadowMode.Soft, camera.transform.forward);
                         yield return null;
                     }
                     if (!compare)
