@@ -13,7 +13,7 @@
 | English trailer line | **FACE YOUR NIGHTMARE.** |
 | Japanese trailer line / in-game slogan | **心の闇を撃ち抜け。** |
 
-在正式宣傳、新影片與作品集封面中，統一使用 `退魔盛宴` / `Nightmare Banquet`。`他人即地獄` / `Hell Is Other People` 是原型舊名；`破魘` / `Break the Nightmare` 是短暫使用過的過渡名稱，僅保留於開發歷史。C# 命名空间 `TaninSokuJigoku`、源码文件名和 Unity GUID 不需要为了视觉品牌改动。
+在正式宣傳、新影片與作品集封面中，統一使用 `退魔盛宴` / `Nightmare Banquet`。內部代碼、素材識別符與 Unity GUID 繼續沿用既有穩定值，以保留專案引用。
 
 ## 玩家向作品简介
 
@@ -23,11 +23,11 @@
 
 ### 日本語（作品集與影片說明）
 
-『退魔の饗宴（Nightmare Banquet）』は、プロシージャル生成された異常な校舎を舞台にしたレトロスタイルのFPSです。敵は生徒ではなく、姿の定まらない黒い人影や悪夢の象徴として描かれます。プレイヤーは限られた手段で恐怖と向き合い、戦い続けます。個人作品集「Far East Madhouse」の一作品です。
+『退魔の饗宴（Nightmare Banquet）』は、プロシージャル生成された異常な校舎を舞台にしたレトロスタイルのFPSです。敵は姿の定まらない黒い人影や、悪夢の化身として描かれます。プレイヤーは限られた手段で恐怖と向き合い、戦い続けます。個人作品集「Far East Madhouse」の一作品です。
 
 ### English
 
-**Nightmare Banquet** is a retro first-person shooter set inside an anomalous, procedurally generated school. Its enemies are faceless shadow apparitions, not students. Face a relentless banquet of fear and resistance as you fight through shifting corridors and confront your inner nightmares. Part of **Far East Madhouse**.
+**Nightmare Banquet** is a retro first-person shooter set inside an anomalous, procedurally generated school. Its enemies are faceless shadow apparitions and embodiments of nightmares. Face a relentless banquet of fear and resistance as you fight through shifting corridors and confront your inner nightmares. Part of **Far East Madhouse**.
 
 ## 游戏 UI 和技术边界
 
