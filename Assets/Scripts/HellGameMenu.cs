@@ -36,7 +36,8 @@ namespace TaninSokuJigoku
         private HellRunDirector run;
         private HellTunePanel tune;
         private Texture2D backdrop;
-        private GUIStyle heading, brandTitle, subtitle, caption, body, action, footer, result;
+        private GUIStyle heading, brandTitle, japaneseTagline, subtitle, caption, body, action, footer, result;
+        private Font japaneseFont;
         private HellRunDifficulty selected = HellRunDifficulty.Normal;
         private bool debugSession;
         private bool trainingSession;
@@ -186,10 +187,10 @@ namespace TaninSokuJigoku
             Fill(new Rect(296,49,1,255),new Color(.52f,.17f,.20f,.83f));
             GUI.color = Color.white;
             GUI.Label(new Rect(26,34,256,20),"FAR EAST MADHOUSE // 03",caption);
-            GUI.Label(new Rect(26,85,270,52),"退魔盛宴",brandTitle);
+            GUI.Label(new Rect(26,85,270,52),japaneseFont != null ? "退魔の饗宴" : "NIGHTMARE BANQUET",brandTitle);
             GUI.Label(new Rect(26,141,267,40),"NIGHTMARE BANQUET",subtitle);
             Fill(new Rect(26,191,45,2),new Color(.80f,.19f,.24f));
-            GUI.Label(new Rect(26,206,252,28),"向心魔開火。",subtitle);
+            GUI.Label(new Rect(26,206,252,28),japaneseFont != null ? "心の闇を撃ち抜け。" : "FACE YOUR INNER DARKNESS.",japaneseTagline);
             GUI.Label(new Rect(26,243,252,70),
                 "NO SAFE CORRIDORS.\nNO CERTAIN ENEMIES.\nONLY SHADOWS TO FACE.",body);
             GUI.Label(new Rect(26,329,260,18),"PROCEDURAL NIGHTMARE · RETRO FPS",footer);
@@ -314,7 +315,19 @@ namespace TaninSokuJigoku
                 alignment=TextAnchor.MiddleLeft
             };
             heading.normal.textColor=new Color32(240,230,223,255);
-            brandTitle=new GUIStyle(heading) { fontSize=37 };
+            japaneseFont=LoadJapaneseFont();
+            // Native Windows fonts avoid square placeholders for Japanese kanji.
+            brandTitle=new GUIStyle(heading)
+            {
+                font=japaneseFont,
+                fontSize=japaneseFont != null ? 32 : 17,
+                clipping=TextClipping.Clip
+            };
+            japaneseTagline=new GUIStyle(subtitle)
+            {
+                font=japaneseFont,
+                fontSize=japaneseFont != null ? 15 : 13
+            };
             subtitle=new GUIStyle(GUI.skin.label)
             {
                 fontSize=16,fontStyle=FontStyle.Bold,
@@ -352,6 +365,42 @@ namespace TaninSokuJigoku
                 fontSize=30,wordWrap=false,clipping=TextClipping.Clip,
                 padding=new RectOffset(0,0,0,0)
             };
+        }
+
+        private static Font LoadJapaneseFont()
+        {
+            const string required="退魔の饗宴心の闇を撃ち抜け。";
+            string[] preferred=
+            {
+                "Yu Gothic UI", "Yu Gothic", "Meiryo", "MS Gothic",
+                "Noto Sans CJK JP", "Noto Sans JP", "Hiragino Sans",
+                "Hiragino Kaku Gothic ProN", "IPAexGothic"
+            };
+            string[] installed=Font.GetOSInstalledFontNames();
+            foreach (string family in preferred)
+            {
+                if (System.Array.FindIndex(installed,
+                    name=>string.Equals(name,family,System.StringComparison.OrdinalIgnoreCase))<0)
+                    continue;
+                Font candidate=null;
+                try
+                {
+                    candidate=Font.CreateDynamicFontFromOSFont(family,32);
+                    if (candidate==null) continue;
+                    candidate.RequestCharactersInTexture(required,32,FontStyle.Normal);
+                    bool complete=true;
+                    foreach (char glyph in required)
+                        if (!candidate.HasCharacter(glyph)) { complete=false; break; }
+                    if (complete) return candidate;
+                }
+                catch (System.Exception error)
+                {
+                    Debug.LogWarning("Japanese menu font "+family+" unavailable: "+error.Message);
+                }
+                if (candidate!=null) Destroy(candidate);
+            }
+            Debug.LogWarning("No Japanese menu font with the required kanji was found. Using an English title instead of square glyphs.");
+            return null;
         }
 
         private static void Fill(Rect bounds,Color color)
@@ -415,6 +464,7 @@ namespace TaninSokuJigoku
         private void OnDestroy()
         {
             if(backdrop!=null)Destroy(backdrop);
+            if(japaneseFont!=null)Destroy(japaneseFont);
             // Never leave a frozen editor scene after exiting Play mode.
             Time.timeScale=1f;
             HellGameFlow.Set(HellScreen.Title);
