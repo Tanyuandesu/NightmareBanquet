@@ -11,6 +11,7 @@ namespace TaninSokuJigoku
     /// </summary>
     public sealed class HellBossVisual : MonoBehaviour
     {
+        private HellEnemyScaleAnchor proportion;
         private const int W=45, H=100;
         private const float Height=.86f*.90f;
         private const float Width=Height*.45f;
@@ -51,10 +52,11 @@ namespace TaninSokuJigoku
             {name="HTML Boss generated 45x100",filterMode=FilterMode.Point,
                 wrapMode=TextureWrapMode.Clamp};
             pixels=new Color32[W*H];
-            Shader shader=Shader.Find("Universal Render Pipeline/Unlit");
+            Shader shader = HellNightmareEnemyLook.FindShader() ?? Shader.Find("Universal Render Pipeline/Unlit");
             if(shader==null) shader=Shader.Find("Unlit/Transparent");
             if(shader==null) shader=Shader.Find("Sprites/Default");
             material=new Material(shader){name="HTML Boss pixel cutout"};
+            HellNightmareEnemyLook.Configure(material, HellNightmareEnemyLook.Style.Boss);
             if(material.HasProperty("_BaseMap"))material.SetTexture("_BaseMap",texture);
             if(material.HasProperty("_MainTex"))material.SetTexture("_MainTex",texture);
             if(material.HasProperty("_BaseColor"))material.SetColor("_BaseColor",Color.white);
@@ -66,9 +68,23 @@ namespace TaninSokuJigoku
                 material.renderQueue=(int)RenderQueue.AlphaTest;
             }
             sprite.AddComponent<MeshRenderer>().sharedMaterial=material;
+            shadowSource = sprite.GetComponent<MeshRenderer>();
+            shadowSource.shadowCastingMode = ShadowCastingMode.Off;
+            HellSchoolActorLighting.Bind(shadowSource,transform,true);
             HitArea(new Vector3(0,.46f,0),new Vector3(.49f,.40f,.13f),false);
             HitArea(new Vector3(0,.78f,0),new Vector3(.28f,.22f,.15f),true);
             Redraw(0,false,0);
+            proportion=HellEnemyScaleAnchor.For(gameObject);
+            proportion.ConfigureFallback(pixels,W, H,Height,.5f+Height*.02f);
+            proportion.ApplyVisual(image);
+        }
+
+        public bool TryGetAnomalyFrame(out Texture2D atlas, out Transform quad,
+                                       out Vector4 rect, out Vector2 pixels)
+        {
+            atlas = texture; quad = image; rect = new Vector4(0, 0, 1, 1);
+            pixels = new Vector2(W, H);
+            return texture != null && image != null;
         }
 
         private void HitArea(Vector3 center,Vector3 size,bool head)
@@ -107,8 +123,11 @@ namespace TaninSokuJigoku
             if(retreat)R(.26f,.08f,.48f,.05f,C(224,164,255));
             R(.40f,.11f,.06f,.032f,C(17,17,17));
             R(.56f,.11f,.06f,.032f,C(17,17,17));
+            HellNightmareEnemyLook.SetReaction(material, tint == 1, blink: tint == 3);
             texture.SetPixels32(pixels);texture.Apply(false,false);
         }
+        private MeshRenderer shadowSource;
+
         private void LateUpdate()
         {
             if(pivot==null)return;
@@ -138,8 +157,11 @@ namespace TaninSokuJigoku
                 if(projected>cameraView.pixelHeight*1.8f)
                     factor=cameraView.pixelHeight*1.8f/projected;
             }
+            if (HellRuntimeProportions.AdjustActors) factor=1f;
             image.localScale=new Vector3(Width*factor,Height*factor,1f);
             image.localPosition=new Vector3(0,.5f+Height*.02f*factor,0);
+            if (proportion!=null) proportion.ApplyVisual(image);
+            HellSchoolActorShadowCaster.SubmitFallback(this, shadowSource, texture, health != null && health.Alive, Width, Height);
         }
         private void OnGUI()
         {
@@ -181,7 +203,7 @@ namespace TaninSokuJigoku
             {
                 // Long visible firing lane, clamped to the wall calculated
                 // at lock start. The Boss cannot silently redirect it later.
-                Vector3 startWorld=transform.position+Vector3.up*.50f;
+                Vector3 startWorld=transform.position+Vector3.up*HellRuntimeProportions.BeamHeight(transform);
                 Vector3 endWorld=startWorld+boss.CannonAimDirection*
                                   boss.CannonAimDistance;
                 Vector3 startScreen=cameraView.WorldToScreenPoint(startWorld);
@@ -235,6 +257,11 @@ namespace TaninSokuJigoku
                 if(c!=null)c.enabled=false;
             }
         }
+        private void OnDisable()
+        {
+            HellSchoolActorShadowCaster.Forget(shadowSource);
+        }
+
         private void OnDestroy()
         {
             if(heavyFxAcquired)
@@ -248,3 +275,4 @@ namespace TaninSokuJigoku
         }
     }
 }
+

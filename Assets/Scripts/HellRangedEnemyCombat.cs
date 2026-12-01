@@ -10,6 +10,8 @@ namespace TaninSokuJigoku
     /// </summary>
     public sealed class HellRangedEnemyCombat : MonoBehaviour
     {
+        public bool SingleAttackOnly { get; set; }
+        public int ResolvedAttacks { get; private set; }
         private HellEnemyKind kind;
         private HellEnemyPerception perception;
         private HellEnemyMovement movement;
@@ -48,6 +50,11 @@ namespace TaninSokuJigoku
         public float MeleeProgress => IsMeleeWarning
             ? 1f - meleeRemaining / meleeMax : 0;
         public float ShotFlash { get; private set; }
+        // Cosmetic-only release window. Does not gate AI, shots or damage.
+        public const float WardenCastRecovery = .28f;
+        public static float WardenCastDuration =>
+            HellEnemyArchetypes.AmberMaxDelay + WardenCastRecovery;
+        public float WardenCastRemaining { get; private set; }
         public bool BlocksMovement => IsAiming || IsMeleeWarning;
         public Vector3 LockedDirection => lockedDirection;
 
@@ -64,10 +71,12 @@ namespace TaninSokuJigoku
             player = target;
             map = school;
             rng = new System.Random(seed);
+            ResolvedAttacks = 0;
             previousPlayerPosition = player.position;
             smoothedPlayerVelocity = Vector3.zero;
             cooldown = (.4f + (float)rng.NextDouble() * 1.2f);
             aimRemaining = meleeRemaining = swingRemaining = ShotFlash = 0f;
+            WardenCastRemaining = 0f;
         }
 
         public void SetDecoyCooldown(float seconds)
@@ -78,6 +87,7 @@ namespace TaninSokuJigoku
         public void Cancel()
         {
             aimRemaining = meleeRemaining = swingRemaining = ShotFlash = 0f;
+            WardenCastRemaining = 0f;
         }
 
         public void Tick(float dt, float distance)
@@ -93,6 +103,7 @@ namespace TaninSokuJigoku
             }
             cooldown -= dt;
             ShotFlash = Mathf.Max(0, ShotFlash - dt);
+            WardenCastRemaining = Mathf.Max(0f, WardenCastRemaining - dt);
             swingRemaining = Mathf.Max(0, swingRemaining - dt);
 
             // Windups continue even if the player steps behind a wall, matching
@@ -109,6 +120,7 @@ namespace TaninSokuJigoku
                 if (aimRemaining <= 0) ShootRail();
                 return;
             }
+            if (SingleAttackOnly && ResolvedAttacks > 0) return;
             if (playerHealth == null || playerHealth.IsDead || player == null ||
                 projectiles == null || !perception.Pursuing)
                 return;
@@ -132,6 +144,7 @@ namespace TaninSokuJigoku
                     cooldown = (1.65f + (float)rng.NextDouble() * .55f) *
                                Cadence * HellEnemyArchetypes.BlueOrbCooldownMultiplier;
                     ShotFlash = .12f;
+                    ResolvedAttacks++;
                 }
             }
             else if (kind == HellEnemyKind.Prefect)
@@ -156,6 +169,10 @@ namespace TaninSokuJigoku
                 else if (visible && cooldown <= 0 && distance > 3f)
                 {
                     Vector3 angle = HorizontalDirection(transform.position, player.position);
+                    float? castHeight=null;
+                    var art=GetComponent<HellStudentSpriteVisual>();
+                    if (HellRuntimeProportions.AdjustActors && art!=null && art.TryGetBookOrigin(out var cast))
+                        castHeight=cast.y;
                     float damage = 27f * profile.Damage * (profile.PressureEnabled ? .42f : .58f);
                     // Give every lane a distinct launch beat; independent
                     // random delays previously clustered and looked instant.
@@ -170,7 +187,7 @@ namespace TaninSokuJigoku
                                 (i == 2 ? 2.18f : 2.05f) *
                                 profile.ProjectileFactor(Pressure), damage,
                                 StaggeredAmberDelay(i, spread.Length, reverseRelease),
-                                angle, i, spread.Length);
+                                angle, i, spread.Length,visualHeight:castHeight);
                     }
                     else
                     {
@@ -181,11 +198,13 @@ namespace TaninSokuJigoku
                                 (i == 1 ? 2.18f : 2.05f) *
                                 profile.ProjectileFactor(Pressure), damage,
                                 StaggeredAmberDelay(i, spread.Length, reverseRelease),
-                                angle, i, spread.Length);
+                                angle, i, spread.Length,visualHeight:castHeight);
                     }
                     cooldown = (3.1f + (float)rng.NextDouble() * .65f) *
                                Cadence * HellEnemyArchetypes.AmberCooldownMultiplier;
+                    WardenCastRemaining = WardenCastDuration;
                     ShotFlash = .12f;
+                    ResolvedAttacks++;
                 }
             }
         }
@@ -230,6 +249,7 @@ namespace TaninSokuJigoku
             if (playerHealth == null || playerHealth.IsDead || player == null) return;
             movement.Lunge(lockedTarget, .18f);
             swingRemaining = .24f;
+            ResolvedAttacks++;
             HellCombatAudio.Play(HellSfx.Slash);
             Vector3 delta = player.position - transform.position;
             delta.y = 0;
@@ -241,10 +261,15 @@ namespace TaninSokuJigoku
         private void ShootRail()
         {
             if (playerHealth == null || playerHealth.IsDead || projectiles == null) return;
+            Vector3? source=null;
+            var art=GetComponent<HellStudentSpriteVisual>();
+            if (HellRuntimeProportions.Mode!=HellProportionMode.Original && art!=null &&
+                art.TryGetPrefectFingertip(out var tip)) source=tip;
             projectiles.Fire(transform.position, lockedDirection, profile.RailSpeed,
                              30f * profile.Damage,
-                             HellEnemyProjectileField.HellShotKind.Rail);
+                             HellEnemyProjectileField.HellShotKind.Rail,visualOrigin:source);
             ShotFlash = .12f;
+            ResolvedAttacks++;
         }
 
         private static Vector3 HorizontalDirection(Vector3 from, Vector3 to)
@@ -263,3 +288,6 @@ namespace TaninSokuJigoku
         }
     }
 }
+
+
+

@@ -32,6 +32,8 @@ namespace TaninSokuJigoku
         private const int RetreatAvoidancePriority = 80;
         private static readonly List<HellEnemyMovement> Movers = new List<HellEnemyMovement>();
 
+        internal static IReadOnlyList<HellEnemyMovement> ActiveMovers => Movers;
+
         private NavMeshAgent agent;
         private HellEnemyHealth health;
         private bool isBoss;
@@ -131,6 +133,9 @@ namespace TaninSokuJigoku
             map = school;
             nav = navigation;
             random = new System.Random(randomSeed);
+            burstSide = (randomSeed & 1) == 0 ? 1 : -1;
+            nextSlide = nextBurst = Time.time + 1f + (randomSeed & 7) * .2f;
+            CancelBurst();
             // Separate RNG preserves earlier wandering and panic sequences.
             crowdRandom = new System.Random(randomSeed ^ 0x35CA81D);
             crowdAction = CrowdAction.None;
@@ -635,6 +640,89 @@ namespace TaninSokuJigoku
             Pursue(wanderTarget, patrolSpeed, .25f);
         }
 
+        private float nextBurst, nextSlide, burstWindup, burstLeft;
+        private Vector3 burstDirection;
+        private int burstSide;
+
+        public void CancelBurst()
+        {
+            burstLeft = burstWindup = 0f;
+        }
+
+        public bool BurstActive => burstLeft > 0f;
+
+        public bool BeginBurst(Vector3 playerPosition, bool sideways, bool escaping = false, bool longApproach = false)
+        {
+            if (!Ready || BurstActive || Time.time < (sideways ? nextSlide : nextBurst)) return false;
+            Vector3 forward = playerPosition - transform.position;
+            forward.y = 0f;
+            float distance = forward.magnitude;
+            if (distance < .001f || (!escaping && (distance < (sideways ? 1.3f : 2.1f) ||
+                distance > (longApproach ? 26f : sideways ? 4.5f : 5.2f)))) return false;
+            forward /= distance;
+            Vector3 direction = sideways
+                ? (Vector3.Cross(Vector3.up, forward) * burstSide - forward * .35f).normalized
+                : (escaping ? -forward : forward);
+            float length = sideways ? 1.65f : (escaping ? 2.7f : Mathf.Min(2.7f, distance - .85f));
+            if (sideways) nextSlide = Time.time + .45f;
+            else nextBurst = Time.time + .45f;
+            if (!BurstLaneClear(direction, length))
+            {
+                if (!sideways) return false;
+                direction = (-Vector3.Cross(Vector3.up, forward) * burstSide - forward * .35f).normalized;
+                if (!BurstLaneClear(direction, length)) return false;
+            }
+            burstDirection = direction;
+            burstLeft = length;
+            burstWindup = sideways ? .18f : .30f;
+            if (sideways) nextSlide = Time.time + 5.5f;
+            else nextBurst = Time.time + 6f;
+            burstSide = -burstSide;
+            Stop();
+            HellCombatAudio.Play(HellSfx.Melee);
+            return true;
+        }
+
+        private bool BurstLaneClear(Vector3 direction, float length)
+        {
+            Vector3 start = agent.nextPosition;
+            if (agent.Raycast(start + direction * length, out _)) return false;
+            foreach (var ally in Movers)
+            {
+                if (ally == this || ally == null || !ally.Ready) continue;
+                Vector3 delta = ally.transform.position - start;
+                delta.y = 0f;
+                float along = Vector3.Dot(delta, direction);
+                if (along <= 0f) continue;
+                float gap = agent.radius + ally.agent.radius;
+                if ((delta - direction * Mathf.Min(length, along)).sqrMagnitude < gap * gap)
+                    return false;
+            }
+            return true;
+        }
+
+        public bool TickBurst(float dt, Transform target)
+        {
+            if (burstLeft <= 0f) return false;
+            if (!Ready) { CancelBurst(); return false; }
+            float wait = Mathf.Min(dt, burstWindup);
+            burstWindup -= wait;
+            float step = Mathf.Min(burstLeft, (dt - wait) * 9f);
+            if (step <= 0f) return true;
+            Vector3 delta = target.position - transform.position;
+            delta.y = 0f;
+            float nearest = Mathf.Clamp(Vector3.Dot(delta, burstDirection), 0f, step);
+            if ((nearest > 0f && (delta - burstDirection * nearest).sqrMagnitude < .55f * .55f)
+                || !BurstLaneClear(burstDirection, step))
+            {
+                CancelBurst();
+                return true;
+            }
+            Lunge(transform.position + burstDirection, step);
+            burstLeft -= step;
+            return true;
+        }
+
         public void Stop()
         {
             if (!Ready) return;
@@ -658,6 +746,7 @@ namespace TaninSokuJigoku
 
         public void Disable()
         {
+            CancelBurst();
             CancelLocalCrowdResponse();
             if (agent == null) return;
             if (agent.enabled)

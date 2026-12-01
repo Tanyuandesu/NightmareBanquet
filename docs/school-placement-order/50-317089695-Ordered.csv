@@ -1,0 +1,15 @@
+kind,variant,region,x,y,z,yaw,reason,zone,zoneRole,anchor,anchorRole
+Blackboard,2,42,2.007,0.58,-29.5,-90,TeachingBoard: One teaching front per reliable classroom,32,Classroom,1,TeachingBoard
+Blackboard,2,85,26.007,0.58,-43.5,-90,TeachingBoard: One teaching front per reliable classroom,63,Classroom,2,TeachingBoard
+Clock,2,59,6.993,0.58,-32.5,90,PublicLandmark: Shared public time landmark,44,Common,4,PublicLandmark
+Clock,1,69,42.007,0.58,-33.5,-90,PublicLandmark: Shared public time landmark,48,Common,5,PublicLandmark
+Noticeboard,0,67,28.007,0.58,-33.5,-90,PublicLandmark: Public information at a separate merged node,50,Common,8,PublicLandmark
+Noticeboard,2,10,36.993,0.58,-15.5,90,CorridorInformation: Single information station for a continuous directional passage,5,CorridorSegment,10,CorridorInformation
+Noticeboard,0,44,37.993,0.58,-27.5,90,CorridorInformation: Single information station for a continuous directional passage,33,CorridorSegment,11,CorridorInformation
+Noticeboard,2,73,14.5,0.58,-34.993,180,CorridorInformation: Single information station for a continuous directional passage,55,CorridorSegment,12,CorridorInformation
+Noticeboard,0,52,14.5,0.58,-30.007,0,CorridorInformation: Single information station for a continuous directional passage,39,CorridorSegment,13,CorridorInformation
+Noticeboard,2,62,32.5,0.58,-32.007,0,CorridorInformation: Single information station for a continuous directional passage,47,CorridorSegment,14,CorridorInformation
+Noticeboard,1,71,8.5,0.58,-34.993,180,CorridorInformation: Single information station for a continuous directional passage,53,CorridorSegment,15,CorridorInformation
+Noticeboard,2,77,32.5,0.58,-34.993,180,CorridorInformation: Single information station for a continuous directional passage,58,CorridorSegment,16,CorridorInformation
+Speaker,0,10,36.993,0.58,-12.5,90,Broadcast: One shared school broadcast point on the primary short passage,5,CorridorSegment,17,Broadcast
+Noticeboard,1,12,28.007,0.58,-22.5,-90,QuietInformation: Single neutral information marker; remainder stays unassigned,7,Quiet,19,QuietInformation

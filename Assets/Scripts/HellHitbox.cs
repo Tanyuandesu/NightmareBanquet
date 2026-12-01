@@ -25,6 +25,9 @@ namespace TaninSokuJigoku
         {
             receiver = damageReceiver;
             isHead = head;
+            var owner=damageReceiver as HellEnemyHealth;
+            var box=GetComponent<BoxCollider>();
+            if (owner!=null && box!=null) HellEnemyScaleAnchor.For(owner.gameObject).Register(box);
         }
 
         public bool ApplyShot(float baseDamage, Vector3 point, out float appliedDamage)

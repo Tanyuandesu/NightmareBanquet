@@ -31,7 +31,43 @@ namespace TaninSokuJigoku
         private float closeHealRadius = HellCloseRangeLifesteal.EasyRadius;
         private HellMapGenerator map;
         private HellShotRandom random;
+        private readonly System.Collections.Generic.HashSet<int> deflections = new System.Collections.Generic.HashSet<int>();
+        private readonly Vector3[] sparkPoints = new Vector3[16];
+        private readonly float[] sparkEnds = new float[16];
+        private int nextSpark;
+        private int shotSequence;
+
+        private void DeflectSpark(HellEnemyHealth enemy, Vector3 point)
+        {
+            if (!deflections.Add(enemy.GetInstanceID())) return;
+            HellCombatAudio.Play(HellSfx.Deflect);
+            sparkPoints[nextSpark] = point;
+            sparkEnds[nextSpark] = Time.time + .11f;
+            nextSpark = (nextSpark + 1) % sparkEnds.Length;
+        }
+
+        private void OnGUI()
+        {
+            if (Event.current.type != EventType.Repaint || !active || motor == null ||
+                motor.View == null || HellGameFlow.BlocksGameplay || HellTunePanel.IsOpen) return;
+            Color previous = GUI.color;
+            float pixel = Mathf.Max(1f, Screen.height / 360f);
+            for (int i = 0; i < sparkEnds.Length; i++)
+            {
+                if (sparkEnds[i] <= Time.time) continue;
+                Vector3 p = motor.View.WorldToScreenPoint(sparkPoints[i]);
+                if (p.z <= 0f) continue;
+                float y = Screen.height - p.y;
+                GUI.color = new Color(1f,.86f,.46f,1f);
+                GUI.DrawTexture(new Rect(p.x-3*pixel,y-pixel,6*pixel,pixel),Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(p.x-pixel,y-3*pixel,pixel,6*pixel),Texture2D.whiteTexture);
+            }
+            GUI.color = previous;
+        }
         private float lastRevolver = -1000f;
+        private float lastSwitch = -1000f;
+        public bool RecentRusherOpening => Time.time - lastSwitch < .45f ||
+                                           Time.time - lastShotgun < .55f;
         private float lastShotgun = -1000f;
         private bool suppressedUntilRelease;
         private bool lockedLastFrame;
@@ -81,9 +117,10 @@ namespace TaninSokuJigoku
 
         public void ResetForRun(HellMapGenerator world)
         {
+            Array.Clear(sparkEnds, 0, sparkEnds.Length);
             map = world;
             random = new HellShotRandom(world.Seed);
-            lastRevolver = lastShotgun = -1000f;
+            lastSwitch = lastRevolver = lastShotgun = -1000f;
             capacity = HellTuning.Current.ShotgunCapacity;
             shells = capacity;
             shellRecharge = 0f;
@@ -107,6 +144,7 @@ namespace TaninSokuJigoku
         {
             if (!active || SelectedWeapon == weapon) return;
             SelectedWeapon = weapon;
+            lastSwitch = Time.time;
             WeaponChanged?.Invoke(weapon);
         }
 
@@ -216,6 +254,8 @@ namespace TaninSokuJigoku
 
         private void FireRevolver(bool manual)
         {
+            deflections.Clear();
+            shotSequence++;
             HellCombatAudio.Play(HellSfx.Revolver);
             motor.ApplyRevolverKick();
             Transform view = motor.View.transform;
@@ -243,6 +283,8 @@ namespace TaninSokuJigoku
 
         private void FireShotgun(bool manual)
         {
+            deflections.Clear();
+            shotSequence++;
             HellCombatAudio.Play(HellSfx.Shotgun);
             motor.ApplyShotgunKick(); // HTML +.045 rad BEFORE tracing.
             Transform view = motor.View.transform;
@@ -309,16 +351,27 @@ namespace TaninSokuJigoku
                 applied *= HellShotgunBallistics.Falloff(displacement.magnitude);
             }
 
+            // Sample before damage callbacks can push the target away.
+            Vector3 separation = enemy != null ? enemy.transform.position - motor.transform.position : Vector3.zero;
+            separation.y = 0f;
+            float hitDistance = separation.magnitude;
+            bool closeHit = hitDistance <= closeHealRadius;
+            float multiplier = 1f;
+            if (enemy != null && enemy.TryGetComponent<HellRusherCombat>(out var rusher))
+                multiplier = rusher.IncomingShotMultiplier(shotgun, shotSequence, closeHit);
+            else if (enemy != null && enemy.TryGetComponent<HellBossBrain>(out var boss))
+                multiplier = boss.IncomingShotMultiplier(shotgun, shotSequence, closeHit);
+
+            if (multiplier > 0f && multiplier < 1f && enemyHpBefore > 0f) DeflectSpark(enemy, hit.point);
+            applied *= multiplier;
             if (!hitbox.ApplyShot(applied, hit.point, out float damage)) return;
 
             if (enemy != null && enemyHpBefore > enemy.Hp &&
                 playerHealth != null && !playerHealth.IsDead)
             {
-                Vector3 separation = enemy.transform.position - motor.transform.position;
-                separation.y = 0f;
                 float healing = HellCloseRangeLifesteal.Calculate(
                     enemyHpBefore - enemy.Hp, enemy.MaxHp,
-                    separation.magnitude, closeHealRadius);
+                    hitDistance, closeHealRadius);
                 if (healing > 0f)
                 {
                     float playerHpBefore = playerHealth.CurrentHp;

@@ -1,0 +1,6 @@
+kind,variant,region,x,y,z,yaw,reason,zone,zoneRole,anchor,anchorRole
+Noticeboard,0,6,12.5,0.58,-10.993,180,CorridorInformation: Single information station for a continuous directional passage,6,CorridorSegment,2,CorridorInformation
+Noticeboard,1,35,22.5,0.58,-28.007,0,CorridorInformation: Single information station for a continuous directional passage,27,CorridorSegment,3,CorridorInformation
+Speaker,1,7,15.5,0.58,-10.993,180,Broadcast: One shared school broadcast point on the primary short passage,6,CorridorSegment,4,Broadcast
+FireCabinet,0,5,10.5,0.58,-9.007,0,FireService: One shared fire-service station for this school network,5,Common,5,FireService
+Noticeboard,0,2,25.993,0.58,-7.5,90,QuietInformation: Single neutral information marker; remainder stays unassigned,2,Quiet,6,QuietInformation

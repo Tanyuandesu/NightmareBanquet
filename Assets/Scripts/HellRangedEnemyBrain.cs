@@ -37,6 +37,21 @@ namespace TaninSokuJigoku
         private System.Random rng;
         private bool firstHit;
         private int side;
+        private float nextCoverScan;
+        private HellEnemyMovement coverAlly;
+        private float coverClaimUntil;
+
+        private bool AlreadyCovered(HellEnemyMovement candidate)
+        {
+            foreach (var mover in HellEnemyMovement.ActiveMovers)
+                if (mover != movement && mover != null && mover.Ready &&
+                    mover.TryGetComponent<HellRangedEnemyBrain>(out var other) &&
+                    other.coverAlly == candidate && other.Alive && !other.Fleeing &&
+                    other.coverClaimUntil > Time.time) return true;
+            return false;
+        }
+        private float cornerPatience;
+        private float cornerHold;
         private float strafe;
         // One independent seeded roll per enemy. Do not consume combat, movement
         // or cowardice random streams: old seeds must retain old attack timings.
@@ -89,6 +104,7 @@ namespace TaninSokuJigoku
             strafe = 0;
             firstHit = false;
             ConfigurePersonalRange(seed);
+            cornerPatience = .45f + (float)new System.Random(seed ^ 0x26AAC).NextDouble() * .8f;
 
             health = GetComponent<HellEnemyHealth>();
             health.Initialize(HellEnemyArchetypes.Hp(kind));
@@ -103,6 +119,29 @@ namespace TaninSokuJigoku
                                           movement, nav, seed);
             visual = gameObject.AddComponent<HellEnemyPixelVisual>();
             visual.Initialize(kind, health, combat, player, map);
+            // Training 2/3/4: Shooter, unarmed Prefect and grimoire Warden.
+            // These adapters read combat timers; formal runs keep legacy art.
+            if ((HellTrainingArena.IsActive ||
+                 GetComponent<HellStudentSkinTag>() != null) &&
+                (kind == HellEnemyKind.Shooter || kind == HellEnemyKind.Prefect ||
+                 kind == HellEnemyKind.Warden))
+            {
+                var art = gameObject.AddComponent<HellStudentSpriteVisual>();
+                HellStudentSpriteVisual.HeldWeapon weapon =
+                    kind == HellEnemyKind.Prefect
+                    ? HellStudentSpriteVisual.HeldWeapon.RedPen
+                    : kind == HellEnemyKind.Warden
+                    ? HellStudentSpriteVisual.HeldWeapon.Grimoire
+                    : HellStudentSpriteVisual.HeldWeapon.Megaphone;
+                if (art.Initialize(health, player, weapon, null, combat))
+                {
+                    string oldRendererName = "drawEnemy(" + kind + ") rectangles";
+                    foreach (MeshRenderer mr in GetComponentsInChildren<MeshRenderer>(true))
+                        if (mr != null && mr.gameObject.name == oldRendererName)
+                            mr.enabled = false;
+                }
+                else Destroy(art);
+            }
 
             health.Damaged += OnDamaged;
             health.Died += OnDied;
@@ -157,7 +196,16 @@ namespace TaninSokuJigoku
 
             float dt = Time.deltaTime;
             perception.Observe();
+            if (movement.TickBurst(dt, player)) return;
+            if (cowardice != null && cowardice.Fleeing && !combat.SingleAttackOnly &&
+                !combat.BlocksMovement && movement.BeginBurst(player.position, true, true)) return;
             float distance = perception.DistanceToPlayer;
+            if (kind == HellEnemyKind.Prefect)
+            {
+                if (perception.PlayerVisible)
+                    cornerHold = distance > 3.5f && distance < 16.5f ? cornerPatience : 0f;
+                else cornerHold = Mathf.Max(0f, cornerHold - dt);
+            }
             bool charging = combat.BlocksMovement;
             bool wasAttacking = combat.ShotFlash > 0f || combat.IsSwinging;
             combat.Tick(dt, distance);
@@ -177,6 +225,8 @@ namespace TaninSokuJigoku
                 movement.CancelLocalCrowdResponse();
                 return;
             }
+            if (kind == HellEnemyKind.Warden && !cowardice.FearfulPersonality &&
+                !combat.SingleAttackOnly && TryCoverAlly(speed, distance)) return;
             if (!perception.Pursuing)
             {
                 movement.CancelLocalCrowdResponse();
@@ -194,6 +244,18 @@ namespace TaninSokuJigoku
             if (movement.TryLocalCrowdResponse(player.position, speed,
                                                canHoldAndFire, distance > 3f))
                 return;
+
+            if (perception.PlayerVisible && !combat.SingleAttackOnly && combat.ShotFlash <= 0f && !combat.IsSwinging &&
+                movement.BeginBurst(player.position, true)) return;
+
+            // Cover a nearby Rusher from the current firing lane.
+            if (canHoldAndFire && distance >= PreferredNear &&
+                (kind == HellEnemyKind.Prefect || kind == HellEnemyKind.Warden) &&
+                HellRusherBrain.Pressuring(player, transform.position))
+            {
+                movement.Stop();
+                return;
+            }
 
             if (strafe > 0 && distance > 1.1f)
             {
@@ -217,6 +279,11 @@ namespace TaninSokuJigoku
                     break;
 
                 case HellEnemyKind.Prefect:
+                    if (!visible && cornerHold > 0f)
+                    {
+                        movement.Stop();
+                        break;
+                    }
                     // Stay inside existing valid rail-lock distance (3..17).
                     if (visible && distance < PreferredNear)
                         Retreat(speed, .8f);
@@ -249,6 +316,53 @@ namespace TaninSokuJigoku
                     }
                     break;
             }
+        }
+
+        private bool TryCoverAlly(float speed, float distance)
+        {
+            if (Time.time >= nextCoverScan)
+            {
+                nextCoverScan = Time.time + .15f;
+                coverAlly = null;
+                float nearest = 10f * 10f;
+                foreach (var ally in HellEnemyMovement.ActiveMovers)
+                {
+                    if (ally == null || ally == movement || !ally.Ready ||
+                        ally.gameObject.scene != gameObject.scene) continue;
+                    float separation = (ally.transform.position - transform.position).sqrMagnitude;
+                    if (separation >= nearest) continue;
+                    bool needsCover;
+                    if (ally.TryGetComponent<HellRangedEnemyBrain>(out var ranged))
+                        needsCover = ranged.Alive && (ranged.Fleeing ||
+                            (ranged.Kind == HellEnemyKind.Prefect &&
+                             (ranged.combat.IsAiming || ranged.combat.ShotFlash > 0f)));
+                    else if (ally.TryGetComponent<HellRusherBrain>(out var rusher))
+                        needsCover = rusher.Alive && rusher.Fleeing;
+                    else
+                        needsCover = ally.TryGetComponent<HellBossBrain>(out var boss) &&
+                                     boss.Alive && boss.Retreating;
+                    if (!needsCover || AlreadyCovered(ally)) continue;
+                    coverClaimUntil = Time.time + .3f;
+                    nearest = separation;
+                    coverAlly = ally;
+                }
+            }
+            if (coverAlly == null || !coverAlly.Ready) return false;
+
+            // Existing combat owns volleys, line of sight, and close melee.
+            if (!perception.PlayerVisible)
+                movement.Pursue(coverAlly.transform.position, speed, 1.6f);
+            else if (distance < 1.12f)
+                movement.Stop();
+            else if (distance < 3.8f)
+            {
+                if (!movement.BeginBurst(player.position, true)) Retreat(speed, 1f);
+            }
+            else if (distance <= 12f)
+                movement.Stop();
+            else
+                movement.Pursue(player.position, speed);
+            return true;
         }
 
         private void ConfigurePersonalRange(int seed)
@@ -299,3 +413,4 @@ namespace TaninSokuJigoku
         }
     }
 }
+

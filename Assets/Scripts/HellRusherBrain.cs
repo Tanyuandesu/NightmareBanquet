@@ -25,7 +25,24 @@ namespace TaninSokuJigoku
         private HellPlayerHealth playerHealth;
         private Transform player;
         private System.Random random;
+        private HellWeaponController playerWeapon;
+        private bool bold;
         private bool firstHit;
+        private static readonly System.Collections.Generic.List<HellRusherBrain> activeRushers =
+            new System.Collections.Generic.List<HellRusherBrain>();
+
+        private void OnEnable() => activeRushers.Add(this);
+        private void OnDisable() => activeRushers.Remove(this);
+
+        internal static bool Pressuring(Transform target, Vector3 ally)
+        {
+            foreach (var unit in activeRushers)
+                if (unit.Alive && !unit.Fleeing && unit.player == target &&
+                    unit.perception.PlayerVisible && unit.perception.DistanceToPlayer < 3f &&
+                    (unit.transform.position - ally).sqrMagnitude < 144f)
+                    return true;
+            return false;
+        }
         private int side;
         private float strafeRemaining;
         private HellRunProfile profile = HellRunProfile.Easy;
@@ -54,6 +71,8 @@ namespace TaninSokuJigoku
                                HellPlayerMotor motor, HellPlayerHealth hp, int seed)
         {
             player = motor.transform;
+            playerWeapon = motor.GetComponent<HellWeaponController>();
+            bold = new System.Random(seed ^ 0x751CC).NextDouble() < .5;
             playerHealth = hp;
             random = new System.Random(seed);
             side = random.Next(2) == 0 ? -1 : 1;
@@ -72,6 +91,29 @@ namespace TaninSokuJigoku
                                           movement, navigation, seed);
             visual = gameObject.AddComponent<HellRusherVisual>();
             visual.Initialize(health, combat, player);
+            // Reuse the same visual adapter in training and tagged formal runs.
+            // Legacy visual still owns the ORIGINAL hitboxes / warnings.
+            if (HellTrainingArena.IsActive ||
+                GetComponent<HellStudentSkinTag>() != null)
+            {
+                // Skin decides only the melee PRESENTATION. The existing
+                // Rusher attack, speed, windup, hurtbox and damage stay intact.
+                var skinTag = GetComponent<HellStudentSkinTag>();
+                bool fists = skinTag != null &&
+                    HellStudentSkinCatalog.Resolve(skinTag.SkinId).UsesFistMelee;
+                var art = gameObject.AddComponent<HellStudentSpriteVisual>();
+                var poseWeapon = fists
+                    ? HellStudentSpriteVisual.HeldWeapon.Fists
+                    : HellStudentSpriteVisual.HeldWeapon.Bat;
+                if (art.Initialize(health, player, poseWeapon, combat))
+                {
+                    foreach (MeshRenderer mr in GetComponentsInChildren<MeshRenderer>(true))
+                        if (mr != null && mr.gameObject.name ==
+                            "Original drawEnemy(rusher) pixel rectangles")
+                            mr.enabled = false;
+                }
+                else Destroy(art); // No imported PNGs: retain legacy renderer.
+            }
 
             health.Damaged += OnDamaged;
             health.Died += OnDied;
@@ -125,6 +167,9 @@ namespace TaninSokuJigoku
 
             float dt = Time.deltaTime;
             perception.Observe();
+            if (movement.TickBurst(dt, player)) return;
+            if (cowardice != null && cowardice.Fleeing && !combat.SingleAttackOnly &&
+                !combat.WindingUp && movement.BeginBurst(player.position, false, true)) return;
             float distance = perception.DistanceToPlayer;
             bool wasWinding = combat.WindingUp;
             bool wasSwinging = combat.Swinging;
@@ -151,6 +196,16 @@ namespace TaninSokuJigoku
                 if (movement.TryLocalCrowdResponse(player.position, speed,
                                                   false, distance > 3f))
                     return;
+            if (perception.PlayerVisible && !combat.SingleAttackOnly && !combat.Swinging &&
+                movement.BeginBurst(player.position, false)) return;
+
+                // A bold pursuer can trade its usual sidestep for a short approach.
+                if (bold && playerWeapon != null && playerWeapon.RecentRusherOpening &&
+                    perception.PlayerVisible && distance > 1.1f && distance < 4f)
+                {
+                    movement.Pursue(player.position, speed * HellEnemyTuning.RusherVisibleBurstMultiplier);
+                    return;
+                }
                 if (strafeRemaining > 0 && distance > 1.1f)
                 {
                     strafeRemaining -= dt;

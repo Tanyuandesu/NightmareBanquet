@@ -1,0 +1,3 @@
+# StudentD Shooter only: shared Megaphone Overlay; unarmed Rusher needs no socket.
+# Role, direction, frame, image dx, image dy
+Megaphone,*,*,0,0

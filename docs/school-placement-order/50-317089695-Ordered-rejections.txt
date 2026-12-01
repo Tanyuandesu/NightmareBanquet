@@ -1,0 +1,5 @@
+Architecture occupied: 20
+Door adjacency: 17
+No compatible wall: 5
+Continuous wall/corner clearance: 5
+Prop spacing: 11

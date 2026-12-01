@@ -1,0 +1,2 @@
+# StudentE: shared megaphone only; Rusher is bare-handed
+Megaphone,*,*,0,0

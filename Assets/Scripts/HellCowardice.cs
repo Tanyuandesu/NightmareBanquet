@@ -41,6 +41,8 @@ namespace TaninSokuJigoku
         private float nextPanicAllowed;
         private Vector3 fleeDestination;
 
+        public bool FearfulPersonality => fearMultiplier > 1f;
+
         public bool Fleeing => Enabled && health != null && health.Alive &&
                                Time.time < fleeUntil;
 
@@ -129,6 +131,7 @@ namespace TaninSokuJigoku
             if (random.NextDouble() >= Mathf.Clamp01(probability)) return;
             if (!FindRetreatDestination(out Vector3 destination)) return;
 
+            movement.CancelBurst();
             fleeDestination = destination;
             float duration = critical
                 ? 5f + (float)random.NextDouble() * 3f

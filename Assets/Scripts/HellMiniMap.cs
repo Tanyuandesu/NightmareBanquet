@@ -65,10 +65,10 @@ namespace TaninSokuJigoku
             ResetForRun(school);
         }
 
-        public void ResetForRun(HellMapGenerator school)
+        public void ResetForRun(HellMapGenerator school, bool showMap = false)
         {
             map = school;
-            visible = false; // HTML restart(): showMap=false, even same seed.
+            visible = showMap;
             visitedCount = 0;
             sampledEnemies = Array.Empty<HellEnemyHealth>();
             nextEnemySample = 0f;

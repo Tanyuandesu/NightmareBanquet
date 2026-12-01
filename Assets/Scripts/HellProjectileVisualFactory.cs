@@ -36,7 +36,7 @@ namespace TaninSokuJigoku
             }
         }
 
-        private const float ProjectileHeight = .5f;
+        private static float ProjectileHeight => HellRuntimeProportions.ProjectileHeight;
         private const float RailTrailLength = 1.20f;
         private readonly List<Texture2D> textures = new List<Texture2D>();
         private readonly List<Material> materials = new List<Material>();
@@ -169,7 +169,7 @@ namespace TaninSokuJigoku
                           float releaseFlash = 0f)
         {
             if (visual == null || visual.Root == null) return;
-            Vector3 head = new Vector3(planarPosition.x, ProjectileHeight, planarPosition.z);
+            Vector3 head = new Vector3(planarPosition.x, ProjectileHeight + planarPosition.y, planarPosition.z);
             if (visual.ArcTrail != null)
             {
                 // No spurious segment connecting origin to initial spawn.
@@ -405,3 +405,4 @@ namespace TaninSokuJigoku
         }
     }
 }
+

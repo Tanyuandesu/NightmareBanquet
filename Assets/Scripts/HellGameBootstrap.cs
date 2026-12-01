@@ -36,12 +36,30 @@ namespace TaninSokuJigoku
         private HellTrainingArena training;
 
         public uint CurrentSeed => seed;
+        public HellSchoolGeometry CurrentGeometry => geometry;
+        public HellSchoolShadowMode RealtimeShadowMode { get; private set; } = HellSchoolShadowMode.Soft;
+        public bool HasRealtimeShadowRun => run != null && run.IsRunning && school != null && !school.IsTraining &&
+            (HellGameFlow.IsPlaying || HellGameFlow.IsPaused);
+
+        public void SelectRealtimeShadows(HellSchoolShadowMode mode)
+        {
+            RealtimeShadowMode = mode;
+            if (HasRealtimeShadowRun && player != null)
+                geometry?.TickRealtimeShadows(player.transform.position, 0, mode, player.View != null ? player.View.transform.forward : player.transform.forward);
+        }
+        public HellMapGenerator CurrentMap => school;
+        public int CurrentEnemies => run?.AliveCount ?? 0;
+        public int CurrentBosses => run?.BossesAlive ?? 0;
+        public int CurrentEnemyProjectiles => enemyProjectiles?.ActiveCount ?? 0;
+        public int CurrentBossBeams => enemyProjectiles?.ActiveBossBeamCount ?? 0;
         public HellRunDifficulty TrainingDifficulty =>
             training != null && training.Active ?
             training.Difficulty : HellRunDifficulty.Normal;
         private uint seed;
         private bool dead;
         private int suppressHotkeysFrame = -1;
+        private Vector3? proportionTestPosition;
+        private float proportionTestYaw, proportionTestPitch;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Install()
@@ -126,6 +144,16 @@ namespace TaninSokuJigoku
 
         private void Update()
         {
+            if(geometry?.Dynamic!=null && player!=null)
+            {
+                bool formal=run!=null && run.IsRunning && !school.IsTraining && HellGameFlow.IsPlaying && !HellTunePanel.IsOpen;
+                bool calm=formal && run.BossesAlive==0 && run.AliveCount<=2 &&
+                    (enemyProjectiles==null || enemyProjectiles.ActiveCount<4 && enemyProjectiles.ActiveBossBeamCount==0);
+                if(Mouse.current!=null && Mouse.current.leftButton.isPressed)calm=false;
+                geometry.Dynamic.Tick(formal?Time.deltaTime:0,calm,player.View.transform.position,player.View.transform.forward);
+            }
+            if (HasRealtimeShadowRun && player != null)
+                geometry?.TickRealtimeShadows(player.transform.position, Time.deltaTime, RealtimeShadowMode, player.View != null ? player.View.transform.forward : player.transform.forward);
             Keyboard keyboard = Keyboard.current;
             if (!HellGameFlow.IsPlaying || Time.frameCount <= suppressHotkeysFrame ||
                 HellTunePanel.IsOpen || keyboard == null || school == null) return;
@@ -146,6 +174,13 @@ namespace TaninSokuJigoku
             else if (keyboard.f9Key.wasPressedThisFrame) StartFullRun(HellRunDifficulty.Hard);
         }
 
+        private void ActivateSchoolAnomalies()
+        {
+            if(school==null || school.IsTraining)return;
+            geometry?.Decorations?.SetAnomalous(true);
+            geometry?.Dynamic?.Reset();
+        }
+
         private void StartFullRun(HellRunDifficulty mode)
         {
             if (run == null) return;
@@ -153,9 +188,10 @@ namespace TaninSokuJigoku
             if (cameraShake != null) cameraShake.ResetForRun();
             dead = false;
             run.StartRun(mode);
+            ActivateSchoolAnomalies();
             // A formal run begins a new exploration record from spawn even
             // when the debug playground used this exact generated map.
-            if (miniMap != null) miniMap.ResetForRun(school);
+            if (miniMap != null) miniMap.ResetForRun(school, true);
         }
 
         /// <summary>F3 APPLY / SAME or APPLY / NEW.
@@ -169,6 +205,60 @@ namespace TaninSokuJigoku
             }
             Restart(sameSeed, specifiedSeed);
             if (HellGameFlow.IsTitle) SilenceForTitle();
+        }
+
+        /// <summary>Restart a comparable session; never mix old attacks with a new coordinate mapping.</summary>
+        public void ApplyProportionTest(HellProportionMode mode)
+        {
+            if (school==null || player==null) return;
+            var oldMode=HellRuntimeProportions.Mode;
+            var position=player.transform.position;
+            float yaw=player.transform.eulerAngles.y;
+            float pitch=player.View!=null ? -Mathf.DeltaAngle(0,player.View.transform.localEulerAngles.x) : 0;
+            proportionTestPosition=position;
+            proportionTestYaw=yaw;
+            proportionTestPitch=pitch;
+            // Clear old damage triggers immediately, before deferred actor destruction.
+            foreach (var hit in FindObjectsByType<HellHitbox>(FindObjectsSortMode.None))
+            {
+                var collider=hit.GetComponent<Collider>();
+                if (collider!=null) collider.enabled=false;
+            }
+            HellRuntimeProportions.Select(mode);
+            try { ApplyTuning(true,seed); }
+            catch
+            {
+                HellRuntimeProportions.Select(oldMode);
+                ApplyTuning(true,seed);
+                throw;
+            }
+            finally { proportionTestPosition=null; }
+            if (cameraShake!=null) cameraShake.ResetForRun();
+            if (HellGameFlow.IsTitle) SilenceForTitle();
+            suppressHotkeysFrame=Time.frameCount;
+        }
+
+        private void ResetPlayerForMap()
+        {
+            if (proportionTestPosition.HasValue)
+                player.RestoreProportionTestPose(proportionTestPosition.Value,proportionTestYaw,proportionTestPitch);
+            else
+                player.ResetAt(school.PlayerSpawn,school.PlayerYaw);
+        }
+
+        private void OnGUI()
+        {
+            if (!Application.isPlaying) return;
+            if(GUI.Button(new Rect(8,Screen.height-82,400,23),"DECOR "+HellSchoolDecorations.Mode+" ("+(geometry?.Decorations?.Count??0)+") | SAME SEED: RESET BATTLE")){
+                HellSchoolDecorations.Mode=HellSchoolDecorations.Mode==HellSchoolDecorationMode.Off?HellSchoolDecorationMode.OrderedWallOnly:HellSchoolDecorations.Mode==HellSchoolDecorationMode.OrderedWallOnly?HellSchoolDecorationMode.LegacyWallOnly:HellSchoolDecorationMode.Off;
+                ApplyProportionTest(HellRuntimeProportions.Mode);
+            }
+            var profile=HellRuntimeProportions.Profile;
+            var box=new Rect(Mathf.Max(8,Screen.width-356),Screen.height-28,348,23);
+            GUI.Box(box,"SCALE TEST "+HellRuntimeProportions.Mode+
+                " | H "+profile.WallHeight.ToString("0.00")+
+                " | V "+(profile.CharacterScale*100).ToString("0")+
+                "% | E "+profile.EyeHeight.ToString("0.00")+" | F3");
         }
 
         /// <summary>Start a complete fresh battle from title, result or pause.
@@ -208,7 +298,7 @@ namespace TaninSokuJigoku
                 difficulty == HellRunDifficulty.Hard ? HellRunProfile.Hard :
                 difficulty == HellRunDifficulty.Normal ? HellRunProfile.Normal :
                 HellRunProfile.Easy);
-            player.ResetAt(school.PlayerSpawn,school.PlayerYaw);
+            ResetPlayerForMap();
             health.ResetHealth(profile.PlayerHp);
             dash.Configure(profile);
             dash.ResetForRun();
@@ -244,7 +334,7 @@ namespace TaninSokuJigoku
             if (killFx != null) killFx.Clear();
             if (cameraShake != null) cameraShake.ResetForRun();
             if (player != null && school != null)
-                player.ResetAt(school.PlayerSpawn, school.PlayerYaw);
+                ResetPlayerForMap();
             if (miniMap != null && school != null) miniMap.ResetForRun(school);
             SilenceForTitle();
             dead = false;
@@ -253,6 +343,10 @@ namespace TaninSokuJigoku
 
         private void SilenceForTitle()
         {
+            geometry?.StopRealtimeShadows();
+            geometry?.StopShadowPilot();
+            geometry?.Decorations?.SetAnomalous(false);
+            geometry?.Dynamic?.Reset();
             if (player != null) player.SetAlive(false);
             if (weapon != null) weapon.SetActive(false);
             if (dash != null) dash.Stop();
@@ -285,7 +379,7 @@ namespace TaninSokuJigoku
                 HellMapGenerator.Build(HellTuning.Current.MapSize, seed);
             geometry = HellSchoolGeometry.Create(school);
             navigation = HellRuntimeNavigation.Build(school);
-            player.ResetAt(school.PlayerSpawn, school.PlayerYaw);
+            ResetPlayerForMap();
             health.ResetHealth(HellTuning.Current.EasyHp);
             if (dash != null) dash.ResetForRun();
             if (weapon != null) weapon.ResetForRun(school);
@@ -293,13 +387,13 @@ namespace TaninSokuJigoku
             if (rushers != null) rushers.ResetForRun(school, navigation);
             if (enemyProjectiles != null) enemyProjectiles.ResetForRun(school);
             if (rangedTrial != null) rangedTrial.ResetForRun(school, navigation);
-            if (miniMap != null) miniMap.ResetForRun(school);
+            if (miniMap != null) miniMap.ResetForRun(school, wasFormalRun && !trainingMap);
             if (run != null)
             {
                 // Critical: director's previous map/NavMesh was released above.
                 // ResetForMap replaces those references before re-queuing.
                 run.ResetForMap(school, navigation);
-                if (wasFormalRun) run.StartRun(formalDifficulty);
+                if (wasFormalRun) {run.StartRun(formalDifficulty);ActivateSchoolAnomalies();}
             }
             if (revolverView != null) revolverView.ResetView();
             if (cameraShake != null) cameraShake.ResetForRun();
@@ -309,6 +403,9 @@ namespace TaninSokuJigoku
 
         private void OnRunFinished(bool won)
         {
+            geometry?.StopRealtimeShadows();
+            geometry?.StopShadowPilot();
+            geometry?.Dynamic?.Reset();
             // HTML finish() freezes player control for BOTH win and loss.
             if (won && player != null) player.SetAlive(false);
             if (won && cameraShake != null) cameraShake.ResetForRun();
@@ -350,3 +447,4 @@ namespace TaninSokuJigoku
         }
     }
 }
+

@@ -12,33 +12,124 @@ namespace TaninSokuJigoku
     {
         private readonly HellMapGenerator map;
         private readonly List<Material> materials = new List<Material>();
-        public GameObject Root { get; private set; }
+        private HellEnvironmentArt environment;
+        private HellSchoolArchitecture architecture;
+        public HellSchoolShadowPilot ShadowPilot { get; private set; }
+        public HellSchoolRealtimeShadowController RealtimeShadows { get; private set; }
+        private bool realtimeUnavailable;
+        private static string lastRealtimeWarning;
 
-        private HellSchoolGeometry(HellMapGenerator map)
+        public void TickRealtimeShadows(Vector3 position, float dt, HellSchoolShadowMode mode, Vector3 viewForward = default(Vector3))
         {
-            this.map = map;
+            if (ShadowPilot != null || realtimeUnavailable || map.IsTraining || previewOnly ||
+                Root == null || architecture == null || Lighting == null) return;
+            if (mode == HellSchoolShadowMode.Off && RealtimeShadows == null) return;
+            try
+            {
+                if (RealtimeShadows == null)
+                    RealtimeShadows = new HellSchoolRealtimeShadowController(map, architecture, Root.transform);
+                RealtimeShadows.Tick(position, dt, mode, Dynamic, viewForward);
+            }
+            catch (System.Exception error)
+            {
+                StopRealtimeShadows();
+                realtimeUnavailable = true;
+                if (lastRealtimeWarning != error.Message)
+                    Debug.LogWarning("School realtime shadows unavailable. Using the school light field. " + error.Message);
+                lastRealtimeWarning = error.Message;
+            }
         }
 
-        public static HellSchoolGeometry Create(HellMapGenerator map)
+        public void StopRealtimeShadows()
         {
-            var geometry = new HellSchoolGeometry(map);
-            geometry.Build();
+            RealtimeShadows?.Dispose();
+            RealtimeShadows = null;
+        }
+
+        public HellSchoolShadowPilot StartShadowPilot()
+        {
+            if (architecture == null || Lighting == null || previewOnly || Root == null)
+                throw new System.InvalidOperationException("The shadow pilot needs a live school using the lighting field.");
+            if (ShadowPilot == null)
+            {
+                RealtimeShadows?.Suspend();
+                ShadowPilot = HellSchoolShadowPilot.Create(map, architecture, Root.transform);
+            }
+            return ShadowPilot;
+        }
+
+        public void StopShadowPilot()
+        {
+            ShadowPilot?.Dispose();
+            ShadowPilot = null;
+        }
+
+        public HellSchoolLighting Lighting {get;private set;}
+        public HellSchoolDynamicAnomalyView Dynamic {get;private set;}
+        public double DecorationBuildMilliseconds {get;private set;}
+        public HellSchoolPropPlacementView Decorations {get;private set;}
+        private readonly bool architectureEnabled;
+        private readonly HellSchoolScaleProfile previewProfile;
+        private readonly bool previewOnly;
+        public HellSchoolArchitecture Architecture => architecture;
+        public GameObject Root { get; private set; }
+
+        private HellSchoolGeometry(HellMapGenerator map, bool architectureEnabled,
+            HellSchoolScaleProfile previewProfile = null, bool previewOnly = false)
+        {
+            this.map = map;
+            this.architectureEnabled = architectureEnabled;
+            this.previewProfile = previewProfile;
+            this.previewOnly = previewOnly;
+        }
+
+        public static HellSchoolGeometry Create(HellMapGenerator map, bool architectureEnabled = true)
+        {
+            var geometry = new HellSchoolGeometry(map, architectureEnabled);
+            try { geometry.Build(); }
+            catch { geometry.Release(); throw; }
+            return geometry;
+        }
+
+        /// <summary>Isolated art preview with all primitive colliders immediately disabled.</summary>
+        public static HellSchoolGeometry CreateProportionPreview(HellMapGenerator map,HellSchoolScaleProfile profile)
+        {
+            var geometry=new HellSchoolGeometry(map,true,profile,true);
+            try { geometry.Build(); }
+            catch { geometry.Release(); throw; }
             return geometry;
         }
 
         public void Release()
         {
+            StopRealtimeShadows();
+            StopShadowPilot();
+            if(Lighting!=null){Lighting.Dispose();Lighting=null;}
+            if(Dynamic!=null){Dynamic.Dispose();Dynamic=null;}
+            if(Decorations!=null){Decorations.Dispose();Decorations=null;}
+            if (architecture != null)
+            {
+                architecture.Release();
+                architecture = null;
+            }
+
+            if (environment != null)
+            {
+                environment.Release();
+                environment = null;
+            }
+
             if (Root != null)
             {
                 // Disable immediately to prevent old colliders interfering with
                 // the new map while Unity defers Destroy() until frame end.
                 Root.SetActive(false);
-                Object.Destroy(Root);
+                Dispose(Root);
                 Root = null;
             }
 
             foreach (Material material in materials)
-                if (material != null) Object.Destroy(material);
+                if (material != null) Dispose(material);
             materials.Clear();
         }
 
@@ -46,14 +137,11 @@ namespace TaninSokuJigoku
         {
             Root = new GameObject("GeneratedSchool_Seed_" + map.Seed);
 
-            Material floor = NewMaterial("Floor", new Color32(37, 31, 29, 255));
-            Material ceiling = NewMaterial("Ceiling", new Color32(20, 24, 28, 255));
-            Color32[] colors =
-            {
-                new Color32(91, 91, 85, 255), new Color32(72, 82, 80, 255),
-                new Color32(91, 75, 69, 255), new Color32(65, 73, 83, 255),
-                new Color32(82, 68, 71, 255), new Color32(79, 76, 64, 255)
-            };
+            float wallHeight=previewOnly ? HellWorldScale.WallHeight : HellRuntimeProportions.Profile.WallHeight;
+            HellEnvironmentArt.Palette palette = HellEnvironmentArt.PaletteFor(map.Seed);
+            Material floor = NewMaterial("Floor_" + palette.Name, palette.Floor);
+            Material ceiling = NewMaterial("Ceiling_" + palette.Name, palette.Ceiling);
+            Color32[] colors = palette.Walls;
             Material[] walls = new Material[colors.Length];
             for (int i = 0; i < walls.Length; i++)
                 walls[i] = NewMaterial("Wall_" + i, colors[i]);
@@ -79,9 +167,9 @@ namespace TaninSokuJigoku
                     {
                         int index = (int)(Hash(start, y, map.Seed) % (uint)walls.Length);
                         Box("Wall",
-                            center + Vector3.up * (HellWorldScale.WallHeight * .5f),
+                            center + Vector3.up * (wallHeight * .5f),
                             new Vector3(length * HellWorldScale.Cell,
-                                HellWorldScale.WallHeight, HellWorldScale.Cell),
+                                wallHeight, HellWorldScale.Cell),
                             walls[index], true);
                     }
                     else
@@ -96,7 +184,7 @@ namespace TaninSokuJigoku
                         // ceiling maintains that impression without introducing
                         // a 3x taller corridor and wall projection.
                         Box("Ceiling",
-                            center + Vector3.up * (HellWorldScale.WallHeight +
+                            center + Vector3.up * (wallHeight +
                                 HellWorldScale.CeilingThickness * .5f),
                             new Vector3(length * HellWorldScale.Cell,
                                 HellWorldScale.CeilingThickness, HellWorldScale.Cell),
@@ -104,6 +192,29 @@ namespace TaninSokuJigoku
                     }
                 }
             }
+
+            // Decorative environment is generated only after authoritative
+            // collision geometry exists. It is a child visual layer with no
+            // colliders and an RNG stream derived solely from the map seed.
+            if (architectureEnabled)
+                architecture = HellSchoolArchitecture.Create(HellSchoolArchitecturePlan.Build(map, previewOnly ? previewProfile : HellRuntimeProportions.Profile), Root.transform);
+            if(architecture!=null && !previewOnly)
+            {
+                try {Lighting=new HellSchoolLighting(map,architecture.Plan);}
+                catch(System.Exception error){Debug.LogError("School lighting retained Baseline: "+error.Message);}
+            }
+            if(architecture!=null && !previewOnly && HellSchoolDecorations.Mode!=HellSchoolDecorationMode.Off)
+            {
+                try { var timer=System.Diagnostics.Stopwatch.StartNew();Decorations=HellSchoolPropPlacementView.Create(HellSchoolPropPlacementPlanner.Build(map,HellSchoolSpatialAnalyzer.Analyze(map),architecture.Plan,new HellSchoolPlacementSettings{UseLegacy=HellSchoolDecorations.Mode==HellSchoolDecorationMode.LegacyWallOnly}),Root.transform);DecorationBuildMilliseconds=timer.Elapsed.TotalMilliseconds; }
+                catch(System.Exception error){Debug.LogError("School decorations disabled after failure: "+error);}
+            }
+            if(Decorations?.Institution!=null && !map.IsTraining)
+            {
+                try {Dynamic=new HellSchoolDynamicAnomalyView(HellSchoolDynamicAnomalyPlan.Build(map,architecture.Plan,Decorations.Plan),Root.transform,architecture.Plan.ScaleProfile.WallHeight);Dynamic.Lighting=Lighting;}
+                catch(System.Exception error){Debug.LogError("Dynamic school layer unavailable: "+error.Message);}
+            }
+            if(!architectureEnabled)
+                environment = HellEnvironmentArt.Create(map, Root.transform, palette);
         }
 
         private void Box(string name, Vector3 position, Vector3 scale,
@@ -114,9 +225,21 @@ namespace TaninSokuJigoku
             go.transform.SetParent(Root.transform, false);
             go.transform.position = position;
             go.transform.localScale = scale;
-            go.GetComponent<MeshRenderer>().sharedMaterial = material;
-            if (!collision)
-                Object.Destroy(go.GetComponent<BoxCollider>());
+            var renderer = go.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.enabled = !architectureEnabled;
+            if (!collision || previewOnly)
+            {
+                var collider = go.GetComponent<BoxCollider>();
+                collider.enabled = false;
+                Dispose(collider);
+            }
+        }
+
+        private static void Dispose(Object resource)
+        {
+            if (Application.isPlaying) Object.Destroy(resource);
+            else Object.DestroyImmediate(resource);
         }
 
         private Material NewMaterial(string name, Color color)
@@ -141,3 +264,4 @@ namespace TaninSokuJigoku
         }
     }
 }
+

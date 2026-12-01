@@ -16,20 +16,20 @@ namespace TaninSokuJigoku
     {
         private static readonly string[] Names =
         {
-            "Easy HP", "Normal HP", "Hard HP", "Move speed",
+            "Easy max HP", "Normal max HP", "Hard max HP", "Move speed",
             "Mouse sensitivity", "Revolver damage",
             "Revolver spread start", "Revolver spread / unit",
             "Revolver maximum spread", "Shotgun pellet damage",
             "Shotgun capacity", "Easy enemies", "Normal enemies",
             "Hard enemies (fixed)", "Enemy speed multiplier",
             "Enemy damage multiplier", "Regeneration delay",
-            "Regeneration / HP / sec", "Map size"
+            "Regeneration / HP / sec", "Map size", "Max active enemies (6-20)"
         };
 
         private static readonly float[] Steps =
         {
             1f,1f,1f,.1f,.05f,1f,.5f,.01f,.1f,1f,1f,1f,1f,1f,
-            .05f,.05f,1f,.005f,1f
+            .05f,.05f,1f,.005f,1f,1f
         };
 
         private HellGameBootstrap bootstrap;
@@ -42,6 +42,9 @@ namespace TaninSokuJigoku
         private GUIStyle heading, label, field, button, hint;
         public static bool IsOpen { get; private set; }
         public bool Visible => open;
+#if UNITY_EDITOR
+        public static bool SuppressForGameViewCapture { get; set; }
+#endif
 
         public void Initialize(HellGameBootstrap owner)
         {
@@ -51,6 +54,9 @@ namespace TaninSokuJigoku
 
         private void Update()
         {
+#if UNITY_EDITOR
+            if (SuppressForGameViewCapture) return;
+#endif
             Keyboard k=Keyboard.current;
             if(k==null || HellGameFlow.IsResults)return;
             if(k.f3Key.wasPressedThisFrame)
@@ -110,7 +116,7 @@ namespace TaninSokuJigoku
                 draft.ShotgunCapacity,draft.EnemyCountEasy,
                 draft.EnemyCountNormal,draft.EnemyCountHard,
                 draft.EnemySpeedMul,draft.EnemyDamageMul,
-                draft.RegenDelay,draft.RegenRate,draft.MapSize
+                draft.RegenDelay,draft.RegenRate,draft.MapSize,draft.MaxActiveEnemies
             };
         }
 
@@ -140,6 +146,7 @@ namespace TaninSokuJigoku
                 case 15: draft.EnemyDamageMul=v;break;
                 case 16: draft.RegenDelay=v;break;
                 case 17: draft.RegenRate=v;break;
+                case 19: draft.MaxActiveEnemies=Mathf.RoundToInt(Mathf.Clamp(v,6f,20f));break;
                 case 18: draft.MapSize=Mathf.RoundToInt(v);break;
             }
         }
@@ -192,8 +199,64 @@ namespace TaninSokuJigoku
             hint.normal.textColor=new Color32(180,155,143,255);
         }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private string shadowPilotStatus;
+
+        private void DrawShadowPilot(float y, float width)
+        {
+            var geometry = bootstrap?.CurrentGeometry;
+            if (geometry?.Lighting == null || bootstrap.CurrentMap == null ||
+                bootstrap.CurrentMap.IsTraining || HellGameFlow.IsTitle) return;
+
+            var pilot = geometry.ShadowPilot;
+            if (pilot == null)
+            {
+                if (GUI.Button(new Rect(0, y, width, 25), "START WALL SHADOW PILOT (one lamp)", button))
+                {
+                    try
+                    {
+                        geometry.StartShadowPilot();
+                        shadowPilotStatus = null;
+                    }
+                    catch (System.Exception exception)
+                    {
+                        geometry.StopShadowPilot();
+                        shadowPilotStatus = exception.Message;
+                        Debug.LogWarning(shadowPilotStatus);
+                    }
+                }
+                if (!string.IsNullOrEmpty(shadowPilotStatus))
+                    GUI.Label(new Rect(0, y+28, width, 38), shadowPilotStatus, hint);
+                return;
+            }
+
+            GUI.Label(new Rect(0, y, width, 22),
+                "REALTIME WALL SHADOWS / " + pilot.Mode + " / lamp " + pilot.Plan.Lamp.Cell, label);
+            float w = width / 4;
+            for (int index = 0; index < 3; index++)
+            {
+                var mode = (HellSchoolShadowMode)index;
+                if (GUI.Button(new Rect(index*w, y+24, w-3, 25), mode.ToString().ToUpperInvariant(), button))
+                    pilot.Select(mode);
+            }
+            if (GUI.Button(new Rect(3*w, y+24, w-3, 25), "END PILOT", button)) geometry.StopShadowPilot();
+            if (GUI.Button(new Rect(0, y+52, width, 25), "MOVE TO WALL SHADOW TEST VIEW", button))
+            {
+                var actor = UnityEngine.Object.FindFirstObjectByType<HellPlayerMotor>();
+                if (actor == null) return;
+                var pose = pilot.Plan;
+                var aim = Quaternion.LookRotation(pose.Target-pose.Eye).eulerAngles;
+                actor.RestoreProportionTestPose(pose.Eye-Vector3.up*HellRuntimeProportions.Profile.EyeHeight,
+                    aim.y, -Mathf.DeltaAngle(0, aim.x));
+            }
+        }
+#endif
+
         private void OnGUI()
         {
+#if UNITY_EDITOR
+            if (SuppressForGameViewCapture) return;
+#endif
             if(!open)return;
             EnsureStyles();
             int oldDepth=GUI.depth;
@@ -226,7 +289,10 @@ namespace TaninSokuJigoku
             float footerHeight=102f;
             float viewportH=Mathf.Max(70f,height-84f-footerHeight);
             var viewport=new Rect(panel.x+16,scrollTop,innerWidth,viewportH);
-            float contentHeight=Mathf.Ceil(Names.Length/2f)*rowH+12f;
+            float contentHeight=Mathf.Ceil(Names.Length/2f)*rowH+260f;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            contentHeight += 85f;
+#endif
             scroll=GUI.BeginScrollView(viewport,scroll,
                  new Rect(0,0,innerWidth-12f,contentHeight),false,true);
 
@@ -256,7 +322,60 @@ namespace TaninSokuJigoku
                         SetField(i,newSens);
                 }
             }
+            float profileY=Mathf.Ceil(Names.Length/2f)*rowH+6f;
+            GUI.Label(new Rect(0,profileY,innerWidth-20,22),
+                "SCALE TEST "+HellRuntimeProportions.Mode+" / restart same Seed, reset battle",label);
+            int requested=-1;
+            string[] profileNames={"ORIGINAL","A / BUILDING","C / COMBINED"};
+            for (int i=0; i<3; i++)
+                if (GUI.Button(new Rect(i*(innerWidth-20)/3f,profileY+26,(innerWidth-28)/3f,27),
+                    profileNames[i],button)) requested=i;
+            var decor=bootstrap?.CurrentGeometry?.Decorations;
+            if (decor?.Institution!=null && GUI.Button(new Rect(0,profileY+58,innerWidth-24,26),
+                "SCHOOL INFO / "+(decor.IsAnomalous?"ANOMALOUS":"NORMAL")+" / toggle in place",button))
+                decor.SetAnomalous(!decor.IsAnomalous);
+            var dynamicLayer=bootstrap?.CurrentGeometry?.Dynamic;
+            if(dynamicLayer!=null && GUI.Button(new Rect(0,profileY+88,innerWidth-24,26),
+                "DYNAMIC / "+(dynamicLayer.Enabled?"LOW":"OFF")+" / toggle in place",button))
+                dynamicLayer.SetEnabled(!dynamicLayer.Enabled);
+            var lighting=bootstrap?.CurrentGeometry?.Lighting;
+            if(lighting!=null){
+                GUI.Label(new Rect(0,profileY+118,innerWidth-24,22),"LIGHTING / "+lighting.Profile+" / no battle reset",label);
+                string[] lightingNames={"BASELINE","A Gentle","B Spatial","C Dramatic"};
+                for(int i=0;i<4;i++)
+                    if(GUI.Button(new Rect(i*(innerWidth-24)/4f,profileY+142,(innerWidth-28)/4f,25),lightingNames[i],button))
+                        lighting.Select((HellSchoolLightingProfile)i);
+            }
+            if (bootstrap != null && bootstrap.HasRealtimeShadowRun)
+            {
+                var realtime = bootstrap.CurrentGeometry?.RealtimeShadows;
+                bool pilot = bootstrap.CurrentGeometry?.ShadowPilot != null;
+                string status = pilot ? " / PILOT ACTIVE" :
+                    " / ACTIVE LIGHTS " + (realtime?.ActiveCount ?? 0) + "/" + HellSchoolRealtimeShadowController.Budget;
+                GUI.Label(new Rect(0,profileY+174,innerWidth-24,22),
+                    "RT SHADOWS: " + bootstrap.RealtimeShadowMode.ToString().ToUpperInvariant() + status,label);
+                GUI.Label(new Rect(0,profileY+222,innerWidth-24,22),
+                    $"SHADOW PROXIES {realtime?.ActorProxyCount ?? 0} / FPS {1f / Mathf.Max(.001f, Time.unscaledDeltaTime):F0}", label);
+                float w = (innerWidth-24)/3;
+                for (int i=0;i<3;i++)
+                {
+                    var mode = (HellSchoolShadowMode)i;
+                    if (GUI.Button(new Rect(i*w,profileY+199,w-3,25),mode.ToString().ToUpperInvariant(),button))
+                        bootstrap.SelectRealtimeShadows(mode);
+                }
+            }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            DrawShadowPilot(profileY+247,innerWidth-24);
+#endif
             GUI.EndScrollView();
+            if (requested>=0)
+            {
+                Close();
+                if (bootstrap!=null) bootstrap.ApplyProportionTest((HellProportionMode)requested);
+                GUI.color=oldColor;
+                GUI.depth=oldDepth;
+                return;
+            }
 
             float footer=panel.y+height-94f;
             // A large slider complements precise numerical sensitivity entry.

@@ -1,0 +1,37 @@
+kind,variant,region,x,y,z,yaw,reason
+Blackboard,1,28,32.5,0.58,-26.007,0,Reliable classroom wall
+Speaker,0,2,21.007,0.58,-24.5,-90,Public school landmark
+Noticeboard,0,26,6.5,0.58,-25.007,0,Public school landmark
+Speaker,1,26,9.993,0.58,-27.5,90,Public school landmark
+Speaker,1,24,14.5,0.58,-24.007,0,Public school landmark
+Speaker,0,6,26.5,0.58,-9.993,180,Public school landmark
+Clock,2,1,29.993,0.58,-5.5,90,Public school landmark
+Clock,1,26,2.007,0.58,-27.5,-90,Public school landmark
+Speaker,2,31,15.5,0.58,-28.993,180,Local narrow elongated passage
+Noticeboard,1,16,29.007,0.58,-18.5,-90,Local narrow elongated passage
+FireCabinet,1,2,14.993,0.58,-19.5,90,Public school landmark
+Speaker,0,21,8.993,0.58,-22.5,90,Local narrow elongated passage
+Speaker,2,18,11.5,0.58,-19.993,180,Local narrow elongated passage
+Speaker,2,2,26.993,0.58,-32.5,90,Public school landmark
+Clock,0,26,5.993,0.58,-31.5,90,Public school landmark
+Clock,2,2,11.5,0.58,-14.993,180,Public school landmark
+Speaker,0,12,20.5,0.58,-15.007,0,Local narrow elongated passage
+Noticeboard,0,24,17.5,0.58,-26.993,180,Public school landmark
+Clock,1,22,25.5,0.58,-22.993,180,Local narrow elongated passage
+Speaker,0,13,8.993,0.58,-16.5,90,Public school landmark
+Clock,2,28,32.5,0.58,-29.993,180,Public school landmark
+Speaker,1,7,23.993,0.58,-11.5,90,Local narrow elongated passage
+Speaker,2,1,25.007,0.58,-5.5,-90,Public school landmark
+Noticeboard,1,4,18.5,0.58,-8.993,180,Local narrow elongated passage
+Clock,0,13,5.5,0.58,-16.007,0,Public school landmark
+Clock,0,2,18.5,0.58,-18.007,0,Public school landmark
+Clock,1,2,18.5,0.58,-23.993,180,Public school landmark
+Noticeboard,1,26,9.5,0.58,-25.007,0,Public school landmark
+Clock,1,15,23.993,0.58,-17.5,90,Local narrow elongated passage
+Clock,0,6,29.993,0.58,-8.5,90,Public school landmark
+Clock,2,31,12.5,0.58,-28.993,180,Local narrow elongated passage
+Noticeboard,2,6,33.993,0.58,-11.5,90,Public school landmark
+Noticeboard,0,28,29.007,0.58,-26.5,-90,Public school landmark
+Noticeboard,0,6,28.5,0.58,-15.993,180,Public school landmark
+Noticeboard,2,1,28.5,0.58,-2.007,0,Public school landmark
+Noticeboard,0,13,5.5,0.58,-18.993,180,Public school landmark

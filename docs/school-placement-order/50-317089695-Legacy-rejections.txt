@@ -1,0 +1,5 @@
+Continuous wall/corner clearance: 13
+Architecture occupied: 34
+Density/category cap: 476
+Prop spacing: 30
+Global budget: 1004

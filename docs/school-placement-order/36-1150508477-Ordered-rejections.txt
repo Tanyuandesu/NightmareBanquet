@@ -1,0 +1,3 @@
+Architecture occupied: 13
+Prop spacing: 1
+No compatible wall: 1

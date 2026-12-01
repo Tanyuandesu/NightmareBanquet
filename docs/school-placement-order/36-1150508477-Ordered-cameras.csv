@@ -1,0 +1,5 @@
+x,y,z,yaw,pitch,targetKind
+32.5,0.7,-28.207,0,0,Blackboard
+28.207,0.7,-7.5,-90,0,Clock
+15.793,0.7,-24.5,90,0,Clock
+21.5,0.7,-20.207,0,0,Noticeboard

@@ -16,6 +16,7 @@ namespace TaninSokuJigoku
     /// </summary>
     public sealed class HellRusherVisual : MonoBehaviour
     {
+        private HellEnemyScaleAnchor proportion;
         private const int TextureWidth = 45;
         private const int TextureHeight = 100;
         private const float HtmlHeight = .86f;
@@ -93,10 +94,11 @@ namespace TaninSokuJigoku
             };
             pixels = new Color32[TextureWidth * TextureHeight];
 
-            Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
+            Shader shader = HellNightmareEnemyLook.FindShader() ?? Shader.Find("Universal Render Pipeline/Unlit");
             if (shader == null) shader = Shader.Find("Unlit/Transparent");
             if (shader == null) shader = Shader.Find("Unlit/Color");
             spriteMaterial = new Material(shader) { name = "HTML Rusher pixel cutout" };
+            HellNightmareEnemyLook.Configure(spriteMaterial, HellNightmareEnemyLook.Style.Rusher);
             if (spriteMaterial.HasProperty("_BaseMap"))
                 spriteMaterial.SetTexture("_BaseMap", spriteTexture);
             if (spriteMaterial.HasProperty("_MainTex"))
@@ -116,6 +118,9 @@ namespace TaninSokuJigoku
             }
 
             image.AddComponent<MeshRenderer>().sharedMaterial = spriteMaterial;
+            shadowSource = image.GetComponent<MeshRenderer>();
+            shadowSource.shadowCastingMode = ShadowCastingMode.Off;
+            HellSchoolActorLighting.Bind(shadowSource,transform,false);
 
             // These two INVISIBLE triggers reproduce the preceding Phase 4
             // hitboxes exactly. The sprite mesh has no collider of its own.
@@ -125,6 +130,9 @@ namespace TaninSokuJigoku
                     new Vector3(.30f, .22f, .15f), true);
 
             Redraw(0, 0);
+            proportion=HellEnemyScaleAnchor.For(gameObject);
+            proportion.ConfigureFallback(pixels,TextureWidth, TextureHeight,HtmlHeight,HtmlCenterY);
+            proportion.ApplyVisual(sprite);
         }
 
         private void HitArea(string name, Vector3 center, Vector3 size, bool head)
@@ -190,9 +198,12 @@ namespace TaninSokuJigoku
             Rect(.40f, .11f, .06f, .032f, Eyes);
             Rect(.56f, .11f, .06f, .032f, Eyes);
 
+            HellNightmareEnemyLook.SetReaction(spriteMaterial, tint == 1);
             spriteTexture.SetPixels32(pixels);
             spriteTexture.Apply(false, false);
         }
+
+        private MeshRenderer shadowSource;
 
         private void LateUpdate()
         {
@@ -207,7 +218,7 @@ namespace TaninSokuJigoku
                     pivot.rotation = Quaternion.LookRotation(direction, Vector3.up);
             }
 
-            int pose = combat != null && combat.Swinging ? 9 :
+            int pose = combat != null && combat.VisualSwing ? 9 :
                 combat != null && combat.WindingUp
                     ? Mathf.Clamp(Mathf.CeilToInt(combat.WarningProgress * 8f), 1, 8)
                     : 0;
@@ -235,12 +246,15 @@ namespace TaninSokuJigoku
                     if (projectedHeight > maximum)
                         factor = maximum / projectedHeight;
                 }
+                if (HellRuntimeProportions.AdjustActors) factor=1f;
                 sprite.localScale = new Vector3(HtmlWidth * factor,
                                                 HtmlHeight * factor, 1f);
                 // The HTML top edge is horizon - .52*h, not exactly
                 // center-anchored; keep that 2% vertical bias when clamped.
                 sprite.localPosition = new Vector3(
                     0f, .5f + HtmlHeight * .02f * factor, 0f);
+                if (proportion!=null) proportion.ApplyVisual(sprite);
+                HellSchoolActorShadowCaster.SubmitFallback(this, shadowSource, spriteTexture, health != null && health.Alive, HtmlWidth, HtmlHeight);
             }
         }
 
@@ -249,7 +263,7 @@ namespace TaninSokuJigoku
             if (Event.current.type != EventType.Repaint || view == null ||
                 health == null || !health.Alive || sprite == null) return;
             bool attack = combat != null && combat.WindingUp;
-            bool swing = combat != null && combat.Swinging;
+            bool swing = combat != null && combat.VisualSwing;
             bool hurt = health.Hp < health.MaxHp;
             if (!attack && !hurt && !swing) return;
 
@@ -349,6 +363,11 @@ namespace TaninSokuJigoku
                 Collider collider = box.GetComponent<Collider>();
                 if (collider != null) collider.enabled = false;
             }
+        }
+
+        private void OnDisable()
+        {
+            HellSchoolActorShadowCaster.Forget(shadowSource);
         }
 
         private void OnDestroy()

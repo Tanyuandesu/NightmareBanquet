@@ -1,0 +1,28 @@
+kind,variant,region,x,y,z,yaw,reason,zone,zoneRole,anchor,anchorRole
+Blackboard,0,22,23.5,0.58,-14.007,0,TeachingBoard: One teaching front per reliable classroom,19,Classroom,1,TeachingBoard
+RoomPlate,0,22,27.993,0.58,-15.5,90,DoorIdentity: One identity beside a verified classroom door,19,Classroom,2,DoorIdentity
+Blackboard,1,49,35.007,0.58,-31.5,-90,TeachingBoard: One teaching front per reliable classroom,39,Classroom,3,TeachingBoard
+Blackboard,2,82,23.5,0.58,-50.993,180,TeachingBoard: One teaching front per reliable classroom,62,Classroom,4,TeachingBoard
+Clock,1,88,48.993,0.58,-53.5,90,PublicLandmark: Shared public time landmark,65,Common,5,PublicLandmark
+Clock,0,20,60.5,0.58,-14.993,180,PublicLandmark: Shared public time landmark,18,Common,6,PublicLandmark
+Clock,2,23,33.5,0.58,-14.007,0,PublicLandmark: Shared public time landmark,20,Common,7,PublicLandmark
+Clock,0,52,46.007,0.58,-30.5,-90,PublicLandmark: Shared public time landmark,41,Common,8,PublicLandmark
+Noticeboard,0,63,15.993,0.58,-43.5,90,CorridorInformation: Single information station for a continuous directional passage,48,CorridorSegment,13,CorridorInformation
+Speaker,0,63,15.993,0.58,-48.5,90,Broadcast: Long-passage broadcast support with network coverage spacing,48,CorridorSegment,14,Broadcast
+Noticeboard,2,13,15.993,0.58,-15.5,90,CorridorInformation: Single information station for a continuous directional passage,16,CorridorSegment,15,CorridorInformation
+Speaker,1,13,15.993,0.58,-24.5,90,Broadcast: Long-passage broadcast support with network coverage spacing,16,CorridorSegment,16,Broadcast
+Noticeboard,1,66,47.993,0.58,-39.5,90,CorridorInformation: Single information station for a continuous directional passage,50,CorridorSegment,17,CorridorInformation
+Speaker,0,66,47.993,0.58,-45.5,90,Broadcast: Long-passage broadcast support with network coverage spacing,50,CorridorSegment,18,Broadcast
+Noticeboard,1,121,22.5,0.58,-65.007,0,CorridorInformation: Single information station for a continuous directional passage,87,CorridorSegment,19,CorridorInformation
+Speaker,1,121,28.5,0.58,-65.007,0,Broadcast: Long-passage broadcast support with network coverage spacing,87,CorridorSegment,20,Broadcast
+Noticeboard,0,110,51.5,0.58,-57.007,0,CorridorInformation: Single information station for a continuous directional passage,79,CorridorSegment,21,CorridorInformation
+Speaker,2,110,54.5,0.58,-57.007,0,Broadcast: Long-passage broadcast support with network coverage spacing,79,CorridorSegment,22,Broadcast
+Noticeboard,1,36,52.5,0.58,-16.007,0,CorridorInformation: Single information station for a continuous directional passage,30,CorridorSegment,23,CorridorInformation
+Speaker,1,36,56.5,0.58,-16.007,0,Broadcast: Long-passage broadcast support with network coverage spacing,30,CorridorSegment,24,Broadcast
+Noticeboard,2,93,56.5,0.58,-54.007,0,CorridorInformation: Single information station for a continuous directional passage,68,CorridorSegment,25,CorridorInformation
+Noticeboard,1,13,18.5,0.58,-10.007,0,CorridorInformation: Single information station for a continuous directional passage,13,CorridorSegment,26,CorridorInformation
+Noticeboard,1,25,54.5,0.58,-14.007,0,CorridorInformation: Single information station for a continuous directional passage,22,CorridorSegment,27,CorridorInformation
+Noticeboard,2,34,39.5,0.58,-16.007,0,CorridorInformation: Single information station for a continuous directional passage,28,CorridorSegment,28,CorridorInformation
+Noticeboard,0,45,41.5,0.58,-22.007,0,CorridorInformation: Single information station for a continuous directional passage,36,CorridorSegment,29,CorridorInformation
+Noticeboard,2,64,24.993,0.58,-35.5,90,CorridorInformation: Single information station for a continuous directional passage,49,CorridorSegment,30,CorridorInformation
+FireCabinet,1,63,15.993,0.58,-39.5,90,FireService: One shared fire-service station for this school network,48,CorridorSegment,39,FireService

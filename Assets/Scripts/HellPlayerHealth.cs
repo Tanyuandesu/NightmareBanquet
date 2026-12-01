@@ -6,7 +6,7 @@ namespace TaninSokuJigoku
     /// <summary>Player HP lifecycle, kept separate from movement and future combat.</summary>
     public sealed class HellPlayerHealth : MonoBehaviour
     {
-        public float MaxHp { get; private set; } = 220f;
+        public float MaxHp { get; private set; } = 440f;
         public float CurrentHp { get; private set; } = 220f;
         public bool IsDead => CurrentHp <= 0;
 
@@ -15,10 +15,10 @@ namespace TaninSokuJigoku
 
         private HellPlayerDash dash;
 
-        public void ResetHealth(float maxHp)
+        public void ResetHealth(float maxHp, float? startingHp = null)
         {
             MaxHp = Mathf.Max(1, maxHp);
-            CurrentHp = MaxHp;
+            CurrentHp = Mathf.Clamp(startingHp ?? MaxHp * .5f, 1f, MaxHp);
             if (dash == null) dash = GetComponent<HellPlayerDash>();
         }
 

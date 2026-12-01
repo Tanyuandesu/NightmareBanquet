@@ -30,6 +30,7 @@ namespace TaninSokuJigoku
         private System.Random random;
         private int kills;
         private int summons;
+        private string selectedSkinId = HellStudentSkinCatalog.DefaultSkinId;
         private string notice;
         private float noticeUntil;
         public const int MaxAlive = 24;
@@ -38,6 +39,7 @@ namespace TaninSokuJigoku
         public HellRunDifficulty Difficulty => profile.Difficulty;
         public int Kills => kills;
         public int Summons => summons;
+        public string SelectedSkinId => selectedSkinId;
         public int AliveCount
         {
             get
@@ -64,6 +66,10 @@ namespace TaninSokuJigoku
             profile = difficultyProfile;
             random = new System.Random(unchecked((int)(map.Seed ^ 0x62EF7A31u)));
             kills = summons = 0;
+            List<string> skins = HellStudentSkinCatalog.AvailableSkinIds();
+            selectedSkinId = skins.Contains(HellStudentSkinCatalog.DefaultSkinId)
+                ? HellStudentSkinCatalog.DefaultSkinId
+                : (skins.Count > 0 ? skins[0] : HellStudentSkinCatalog.DefaultSkinId);
             Active = IsActive = true;
             Announce("PRESS 1-5 TO SUMMON ENEMIES");
         }
@@ -77,6 +83,11 @@ namespace TaninSokuJigoku
             actors.RemoveAll(a => a.Root == null);
             Keyboard k = Keyboard.current;
             if (k == null) return;
+            if (k.f6Key.wasPressedThisFrame)
+            {
+                CycleSkin();
+                return;
+            }
             if (k.digit1Key.wasPressedThisFrame || k.numpad1Key.wasPressedThisFrame)
                 Summon(Kind.Rusher);
             else if (k.digit2Key.wasPressedThisFrame || k.numpad2Key.wasPressedThisFrame)
@@ -89,6 +100,20 @@ namespace TaninSokuJigoku
                 Summon(Kind.Boss);
         }
 
+        private void CycleSkin()
+        {
+            List<string> available = HellStudentSkinCatalog.AvailableSkinIds();
+            if (available.Count == 0)
+            {
+                selectedSkinId = HellStudentSkinCatalog.DefaultSkinId;
+                Announce("NO PIXELLAB BODY; LEGACY VISUAL ONLY");
+                return;
+            }
+            int next = (available.IndexOf(selectedSkinId) + 1) % available.Count;
+            selectedSkinId = available[next];
+            Announce("LOOK " + DisplayLook(selectedSkinId) + " (NEXT SUMMON)");
+        }
+
         private void Summon(Kind kind)
         {
             if (AliveCount >= MaxAlive)
@@ -99,7 +124,7 @@ namespace TaninSokuJigoku
             if (Spawn(kind))
             {
                 summons++;
-                Announce("SUMMONED: " + kind.ToString().ToUpperInvariant());
+                Announce("SUMMONED: " + DisplayKind(kind) + " / " + DisplayLook(selectedSkinId));
             }
             else Announce("NO SAFE REACHABLE SPAWN POINT");
         }
@@ -171,12 +196,21 @@ namespace TaninSokuJigoku
             return nav.HasCompletePath(hero,projected);
         }
 
-        private bool Spawn(Kind kind, Vector3? preferred = null)
+        private bool Spawn(Kind kind, Vector3? preferred = null, bool substitute = false)
         {
             if (!Active || AliveCount >= MaxAlive || random == null) return false;
-            if (!TryPosition(out Vector3 position, preferred)) return false;
+            Vector3 position;
+            if(substitute)
+            {
+                if(!preferred.HasValue || !nav.TryProject(preferred.Value,out position) ||
+                   (position-preferred.Value).sqrMagnitude>.55f*.55f)return false;
+            }
+            else if (!TryPosition(out position, preferred)) return false;
             var root = new GameObject("TRAINING - " + kind);
             root.transform.position = position;
+            // Assign independent art identity BEFORE the enemy brain creates
+            // the PixelLab adapter; no effect on combat or navigation.
+            root.AddComponent<HellStudentSkinTag>().Assign(selectedSkinId);
             var agent = root.AddComponent<NavMeshAgent>();
             agent.radius = kind == Kind.Boss ? .207f :
                            kind == Kind.Warden ? .31f : .23f;
@@ -223,6 +257,7 @@ namespace TaninSokuJigoku
             actor.OnDeath = () => OnEnemyDied(actor);
             health.Died += actor.OnDeath;
             actors.Add(actor);
+            if(substitute)root.AddComponent<HellBossSubstitute>().Initialize();
             return true;
         }
 
@@ -230,7 +265,7 @@ namespace TaninSokuJigoku
         {
             if(!Active || playerHealth == null || playerHealth.IsDead)return;
             Kind[] pool = {Kind.Rusher,Kind.Shooter,Kind.Prefect,Kind.Warden};
-            Spawn(pool[random.Next(pool.Length)],origin);
+            Spawn(pool[random.Next(pool.Length)],origin,true);
         }
 
         private void OnEnemyDied(Actor actor)
@@ -239,6 +274,28 @@ namespace TaninSokuJigoku
             kills++;
             // No kill-based healing: TRAINING and formal runs both
             // use HellWeaponController's close-range damage lifesteal.
+        }
+
+        // These are player-facing aliases only. Keep internal enum and resource
+        // skin IDs unchanged so every existing atlas, animation and prefab works.
+        private static string DisplayKind(Kind kind)
+        {
+            switch (kind)
+            {
+                case Kind.Prefect: return "SNIPER";
+                case Kind.Warden: return "BARRAGE";
+                default: return kind.ToString().ToUpperInvariant();
+            }
+        }
+
+        private static string DisplayLook(string skinId)
+        {
+            if (!string.IsNullOrEmpty(skinId) &&
+                skinId.Length == 8 &&
+                skinId.StartsWith("Student", System.StringComparison.Ordinal) &&
+                skinId[7] >= 'A' && skinId[7] <= 'Z')
+                return "SHADOW " + skinId[7];
+            return "SHADOW";
         }
 
         private void OnGUI()
@@ -266,14 +323,14 @@ namespace TaninSokuJigoku
             GUI.Label(new Rect(x+12f,y+8f,300f,23f),
                       "FOUR-ROOM TRAINING  /  "+profile.Name,head);
             GUI.Label(new Rect(x+12f,y+31f,310f,20f),
-                      "1 RUSHER   2 SHOOTER   3 PREFECT",small);
+                      "1 RUSHER   2 SHOOTER   3 SNIPER",small);
             GUI.Label(new Rect(x+12f,y+51f,310f,20f),
-                      "4 WARDEN   5 BOSS",small);
+                      "4 BARRAGE   5 BOSS",small);
             GUI.Label(new Rect(x+12f,y+74f,310f,20f),
                       "ALIVE "+AliveCount+"/"+MaxAlive+"    KILLS "+kills+
                       "    SUMMONED "+summons,small);
             GUI.Label(new Rect(x+12f,y+95f,310f,19f),
-                      "R RESET   ESC PAUSE   RMB/WHEEL SWITCH",small);
+                      "F6 LOOK: "+DisplayLook(selectedSkinId)+"  R RESET  ESC PAUSE",small);
             if(Time.time<noticeUntil && !string.IsNullOrEmpty(notice))
             {
                 // On a 360p prototype window, display spawn notices inside
@@ -308,3 +365,4 @@ namespace TaninSokuJigoku
         private void OnDestroy() { Clear(); }
     }
 }
+

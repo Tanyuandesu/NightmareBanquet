@@ -9,12 +9,13 @@ namespace TaninSokuJigoku
     /// </summary>
     public sealed class HellTuneSettings
     {
-        public float EasyHp=220f, NormalHp=150f, HardHp=150f;
+        public float EasyHp=440f, NormalHp=400f, HardHp=300f;
         public float MoveSpeed=3.8f, MouseSensitivity=1f;
         public float RevolverDamage=44f, RevolverSpreadStart=8f;
         public float RevolverSpreadPerUnit=.10f, RevolverMaxSpreadDeg=2.4f;
         public float ShotgunDamage=16f;
         public int ShotgunCapacity=3, EnemyCountEasy=30, EnemyCountNormal=36;
+        public int MaxActiveEnemies = 10;
         public int EnemyCountHard => 36;
         public float EnemySpeedMul=1f, EnemyDamageMul=1f;
         public float RegenDelay=18f, RegenRate=.04f;
@@ -35,6 +36,7 @@ namespace TaninSokuJigoku
             RevolverMaxSpreadDeg=Mathf.Clamp(RevolverMaxSpreadDeg,0f,12f);
             ShotgunDamage=Mathf.Clamp(ShotgunDamage,1f,100f);
             ShotgunCapacity=Mathf.Clamp(ShotgunCapacity,1,8);
+            MaxActiveEnemies=Mathf.Clamp(MaxActiveEnemies,6,20);
             EnemyCountEasy=Mathf.Clamp(EnemyCountEasy,4,80);
             EnemyCountNormal=Mathf.Clamp(EnemyCountNormal,4,80);
             EnemySpeedMul=Mathf.Clamp(EnemySpeedMul,.3f,3f);

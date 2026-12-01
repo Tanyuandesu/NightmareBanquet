@@ -1,0 +1,20 @@
+# Student C first-pass shared-weapon attachment settings. Art only.
+# Role,Direction (0..7),Frame (0..8),OffsetX(right+),OffsetY(down+)
+# Shared Student A walk overlays already contain baked walk positions.
+# Start walk adjustments at zero to avoid fabricated per-frame movement.
+Bat,*,*,0,0
+Megaphone,*,*,0,0
+# Conservative South idle alignment against Student A baseline (47,74).
+Bat,0,*,2,2
+Megaphone,0,*,2,2
+# Actual right-hand target in each real South attack BODY pose.
+# Baseline idle pixel point is (49,76); source bat pivot is (47,74).
+BatAttack,0,0,0,0
+BatAttack,0,1,-3,-1
+BatAttack,0,2,-9,-6
+BatAttack,0,3,-12,-20
+BatAttack,0,4,-8,-28
+BatAttack,0,5,-9,-28
+BatAttack,0,6,-10,-27
+BatAttack,0,7,30,-7
+BatAttack,0,8,30,-6
