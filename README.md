@@ -1,8 +1,24 @@
-# 他人即地獄 / Hell Is Other People
+# 破魘 / Break the Nightmare
 
-This is the Unity migration of the verified HTML prototype **tanin_fps_work_v7_4_revolver_restart_crashfix.html**. The HTML file remains the authoritative behavioral reference. Avoid importing mechanics from the V7.5 pathfinding experiment.
+**日本語展示名:** 悪夢を撃ち抜け　|　**简体中文:** 破魇　|　**宣傳語:** 向心魔開火。
 
-## Current milestone: Phase 12 — title, difficulty, pause and return flow (pending Unity playtest)
+A retro first-person shooter set in a procedurally generated, abnormal school. The figures encountered inside are **shadow apparitions and embodied nightmares**, not identifiable students. The player confronts the shapes of their own fears. Part of **Far East Madhouse / 遠東瘋人院**.
+
+> **Brand transition:** Previously titled *他人即地獄 / Hell Is Other People*. This visual and title rebrand is being developed on `feat/nightmare-shadow-enemies-v1`, which preserves existing AI, combat rules, collision, procedural maps and animated silhouettes. Historical identifiers such as `TaninSokuJigoku` C# namespaces, asset names and old technical documents remain intact to avoid breaking Unity references. The Nightmare shader and new title need final native Unity visual verification.
+
+## Quick start
+
+- Unity **6000.0.61f1** / URP **17.0.4** / Windows D3D11.
+- Open `Assets/Scenes/SampleScene.unity`, press Play and select **BEGIN**. The runtime builds the school automatically.
+- The title screen uses **破魘 / BREAK THE NIGHTMARE**; a Windows build uses the `BreakTheNightmare` product name.
+- Preview the nightmare-enemy visuals against the **Lighting C Dramatic** environment. Bosses retain their established violet outlines. No student-uniform colors should be recognisable in formal combat.
+- See [branding and trailer guide](docs/BREAK_THE_NIGHTMARE_BRANDING.md) for the official names, portfolio description and video-editing plan.
+
+## Development history and technical reference
+
+The project originated as the Unity migration of the verified HTML prototype **tanin_fps_work_v7_4_revolver_restart_crashfix.html**. That HTML file remains the authoritative historical behavioral reference; do not import mechanics from the V7.5 pathfinding experiment. The following sections preserve implementation and QA details from that period.
+
+## Historical milestone: Phase 12 — title, difficulty, pause and return flow (superseded by later revisions)
 
 - Unity **6000.0.61f1**, URP 17.0.4, Input System 1.14.2, AI Navigation 2.0.9.
 - **Open Assets/Scenes/SampleScene.unity and press Play.** The bootstrap creates the whole temporary world at runtime. No scene setup, prefabs, imported art, or Inspector wiring is required.
