@@ -186,8 +186,8 @@ namespace TaninSokuJigoku
             Fill(new Rect(296,49,1,255),new Color(.52f,.17f,.20f,.83f));
             GUI.color = Color.white;
             GUI.Label(new Rect(26,34,256,20),"FAR EAST MADHOUSE // 03",caption);
-            GUI.Label(new Rect(26,85,270,52),"破魘",brandTitle);
-            GUI.Label(new Rect(26,141,267,40),"BREAK THE NIGHTMARE",subtitle);
+            GUI.Label(new Rect(26,85,270,52),"退魔盛宴",brandTitle);
+            GUI.Label(new Rect(26,141,267,40),"NIGHTMARE BANQUET",subtitle);
             Fill(new Rect(26,191,45,2),new Color(.80f,.19f,.24f));
             GUI.Label(new Rect(26,206,252,28),"向心魔開火。",subtitle);
             GUI.Label(new Rect(26,243,252,70),
@@ -314,7 +314,7 @@ namespace TaninSokuJigoku
                 alignment=TextAnchor.MiddleLeft
             };
             heading.normal.textColor=new Color32(240,230,223,255);
-            brandTitle=new GUIStyle(heading) { fontSize=43 };
+            brandTitle=new GUIStyle(heading) { fontSize=37 };
             subtitle=new GUIStyle(GUI.skin.label)
             {
                 fontSize=16,fontStyle=FontStyle.Bold,
