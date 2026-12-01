@@ -11,7 +11,7 @@
 | 艺术计划归属 | **遠東瘋人院 / Far East Madhouse** |
 | 宣傳語 | **向心魔開火。** |
 | English trailer line | **FACE YOUR NIGHTMARE.** |
-| Japanese trailer line | **心の悪夢に立ち向かえ。** |
+| Japanese trailer line / in-game slogan | **心の闇を撃ち抜け。** |
 
 在正式宣傳、新影片與作品集封面中，統一使用 `退魔盛宴` / `Nightmare Banquet`。`他人即地獄` / `Hell Is Other People` 是原型舊名；`破魘` / `Break the Nightmare` 是短暫使用過的過渡名稱，僅保留於開發歷史。C# 命名空间 `TaninSokuJigoku`、源码文件名和 Unity GUID 不需要为了视觉品牌改动。
 
@@ -31,10 +31,10 @@
 
 ## 游戏 UI 和技术边界
 
-- 標題畫面正式展示：`退魔盛宴` + `NIGHTMARE BANQUET`。
+- 日本語標題畫面正式展示：`退魔の饗宴` + `NIGHTMARE BANQUET`；口號：`心の闇を撃ち抜け。`。繁體中文正式名稱仍為 `退魔盛宴`。
 - 保留角色当前 alpha 轮廓、动作 UV、独立武器叠层和身体/武器真实动态阴影。Boss 保留现有紫色轮廓。
 - 不重做地图、AI、命中框、武器数值、子弹、菜单流程和任何角色动画状态机。
-- 中文標題中的 `退魔盛宴` 必須在 Unity Windows/D3D11 GameView 實測字形、排版及可讀性；若 Unity 默認字體缺字，暫以英文標題作可讀回退，再處理字體資源。
+- 日語標題含有 `饗`、口號含有 `闇`、`撃` 等漢字：Unity UI 優先使用作業系統的日語字體，逐字確認字形支持；如找不到合適字體，使用英文回退而非顯示方塊。仍需在 Unity Windows/D3D11 GameView 驗收。
 - Unity 项目目录和 namespace 可以继续使用旧技术标识。**仓库更名应保留 Git 历史及所有分支，不要重建或强制推送。**
 
 ## 宣传片（适合近期日本求职作品集）
@@ -43,12 +43,12 @@
 
 | 时间点 | 视频内容 | 屏幕文字 |
 | --- | --- | --- |
-| 0–4 秒 | 新標題 / 暗校舍 | `退魔盛宴 / NIGHTMARE BANQUET` |
+| 0–4 秒 | 日語新標題 / 暗校舍 | `退魔の饗宴 / NIGHTMARE BANQUET` |
 | 4–12 秒 | 校舍走廊/门洞/程序生成布局，呈现空间氛围 | `A SCHOOL WITH NO CERTAIN RULES` |
 | 12–25 秒 | 普通黑影敌人的走路、攻击和玩家回击，重点避开人类制服外观 | `FACE THE SHADOWS` |
 | 25–38 秒 | 左轮、霰弹枪、闪避与敌人弹幕，快节奏但每段镜头应可读 | `RETRO FPS / DYNAMIC COMBAT` |
 | 38–50 秒 | 紫色轮廓 Boss、魔炮与异常灯光/墙影，表现特色 | `CONFRONT THE NIGHTMARE` |
-| 50–60 秒 | 新標題 / `Far East Madhouse` / GitHub or portfolio URL | `NIGHTMARE BANQUET` |
+| 50–60 秒 | 新標題 / `Far East Madhouse` / GitHub or portfolio URL | `退魔の饗宴 / NIGHTMARE BANQUET` |
 
 **录制建议：** 最好提供一段无解说、无第三方音乐版权问题的完整录屏或数段命名清楚的原始片段；场景切换间保留 2 秒左右余量。优先录到黑影敌人轮廓清楚、紫色 Boss、两种武器与正常游戏中的校舍灯影；尽量收起 F3/Profiler/Scene/Game 工具 UI。录屏里出现旧标题则把片段用于玩法镜头，不用作开场 Logo。正式剪辑素材以上传文件实际内容为准，不能用测试展示片段冒充正常游玩成果。
 
