@@ -1,18 +1,18 @@
-# 破魘 / Break the Nightmare
+# 退魔盛宴 / Nightmare Banquet
 
-**日本語展示名:** 悪夢を撃ち抜け　|　**简体中文:** 破魇　|　**宣傳語:** 向心魔開火。
+**日本語展示名:** 退魔の饗宴（たいまのきょうえん）　|　**简体中文:** 退魔盛宴　|　**宣傳語:** 向心魔開火。
 
-A retro first-person shooter set in a procedurally generated, abnormal school. The figures encountered inside are **shadow apparitions and embodied nightmares**, not identifiable students. The player confronts the shapes of their own fears. Part of **Far East Madhouse / 遠東瘋人院**.
+A retro first-person shooter set in a procedurally generated, anomalous school. The player confronts **faceless shadow apparitions and embodied nightmares**, not identifiable students. Every encounter becomes a grotesque banquet of fear, resistance and survival. Part of **Far East Madhouse / 遠東瘋人院**.
 
-> **Brand transition:** Previously titled *他人即地獄 / Hell Is Other People*. This visual and title rebrand is being developed on `feat/nightmare-shadow-enemies-v1`, which preserves existing AI, combat rules, collision, procedural maps and animated silhouettes. Historical identifiers such as `TaninSokuJigoku` C# namespaces, asset names and old technical documents remain intact to avoid breaking Unity references. The Nightmare shader and new title need final native Unity visual verification.
+> **Brand transition:** Previously titled *他人即地獄 / Hell Is Other People*, briefly rebranded as *破魘 / Break the Nightmare*. This visual and title rebrand is being developed on `feat/nightmare-shadow-enemies-v1`, which preserves existing AI, combat rules, collision, procedural maps and animated silhouettes. Historical identifiers such as `TaninSokuJigoku` C# namespaces, asset names and old technical documents remain intact to avoid breaking Unity references. The Nightmare shader and new title need final native Unity visual verification.
 
 ## Quick start
 
 - Unity **6000.0.61f1** / URP **17.0.4** / Windows D3D11.
 - Open `Assets/Scenes/SampleScene.unity`, press Play and select **BEGIN**. The runtime builds the school automatically.
-- The title screen uses **破魘 / BREAK THE NIGHTMARE**; a Windows build uses the `BreakTheNightmare` product name.
+- The title screen uses **退魔盛宴 / NIGHTMARE BANQUET**; the Windows product name is `NightmareBanquet`.
 - Preview the nightmare-enemy visuals against the **Lighting C Dramatic** environment. Bosses retain their established violet outlines. No student-uniform colors should be recognisable in formal combat.
-- See [branding and trailer guide](docs/BREAK_THE_NIGHTMARE_BRANDING.md) for the official names, portfolio description and video-editing plan.
+- See [branding and trailer guide](docs/NIGHTMARE_BANQUET_BRANDING.md) for the official names, portfolio description and video-editing plan.
 
 ## Development history and technical reference
 
