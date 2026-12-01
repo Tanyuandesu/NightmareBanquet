@@ -10,7 +10,7 @@ A retro first-person shooter set in a procedurally generated, anomalous school. 
 
 - Unity **6000.0.61f1** / URP **17.0.4** / Windows D3D11.
 - Open `Assets/Scenes/SampleScene.unity`, press Play and select **BEGIN**. The runtime builds the school automatically.
-- The title screen uses **退魔盛宴 / NIGHTMARE BANQUET**; the Windows product name is `NightmareBanquet`.
+- The Japanese title screen uses **退魔の饗宴** with the slogan **心の闇を撃ち抜け。** and the English subtitle **NIGHTMARE BANQUET**; the Windows product name remains `NightmareBanquet`. The menu loads a Japanese-capable installed font or falls back to English rather than rendering missing-glyph squares.
 - Preview the nightmare-enemy visuals against the **Lighting C Dramatic** environment. Bosses retain their established violet outlines. No student-uniform colors should be recognisable in formal combat.
 - See [branding and trailer guide](docs/NIGHTMARE_BANQUET_BRANDING.md) for the official names, portfolio description and video-editing plan.
 
