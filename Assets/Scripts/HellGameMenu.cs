@@ -36,7 +36,7 @@ namespace TaninSokuJigoku
         private HellRunDirector run;
         private HellTunePanel tune;
         private Texture2D backdrop;
-        private GUIStyle heading, subtitle, caption, body, action, footer, result;
+        private GUIStyle heading, brandTitle, subtitle, caption, body, action, footer, result;
         private HellRunDifficulty selected = HellRunDifficulty.Normal;
         private bool debugSession;
         private bool trainingSession;
@@ -185,13 +185,14 @@ namespace TaninSokuJigoku
             Fill(new Rect(0,0,285,360),new Color(.016f,.015f,.021f,.78f));
             Fill(new Rect(296,49,1,255),new Color(.52f,.17f,.20f,.83f));
             GUI.color = Color.white;
-            GUI.Label(new Rect(26,34,256,20),"FAR EAST ASYLUM // 03",caption);
-            GUI.Label(new Rect(26,85,270,52),"他人即地獄",heading);
-            GUI.Label(new Rect(26,141,267,40),"OTHERS ARE HELL",subtitle);
+            GUI.Label(new Rect(26,34,256,20),"FAR EAST MADHOUSE // 03",caption);
+            GUI.Label(new Rect(26,85,270,52),"破魘",brandTitle);
+            GUI.Label(new Rect(26,141,267,40),"BREAK THE NIGHTMARE",subtitle);
             Fill(new Rect(26,191,45,2),new Color(.80f,.19f,.24f));
-            GUI.Label(new Rect(26,209,252,86),
-                "NO HANDCRAFTED ROOMS.\nNO SAFE CORRIDORS.\nONLY RULES AND CONSEQUENCES.",body);
-            GUI.Label(new Rect(26,329,260,18),"PROCEDURAL SCHOOL · FPS PROTOTYPE",footer);
+            GUI.Label(new Rect(26,206,252,28),"向心魔開火。",subtitle);
+            GUI.Label(new Rect(26,243,252,70),
+                "NO SAFE CORRIDORS.\nNO CERTAIN ENEMIES.\nONLY SHADOWS TO FACE.",body);
+            GUI.Label(new Rect(26,329,260,18),"PROCEDURAL NIGHTMARE · RETRO FPS",footer);
 
             GUI.Label(new Rect(324,36,278,24),"CHOOSE YOUR CONDITION",subtitle);
             GUI.Label(new Rect(328,66,280,18),"DIFFICULTY / PATIENT FILE",caption);
@@ -313,6 +314,7 @@ namespace TaninSokuJigoku
                 alignment=TextAnchor.MiddleLeft
             };
             heading.normal.textColor=new Color32(240,230,223,255);
+            brandTitle=new GUIStyle(heading) { fontSize=43 };
             subtitle=new GUIStyle(GUI.skin.label)
             {
                 fontSize=16,fontStyle=FontStyle.Bold,
