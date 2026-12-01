@@ -283,9 +283,10 @@ namespace TaninSokuJigoku
             var root = new GameObject("PixelLab " + skinId + " - visual only");
             root.transform.SetParent(transform, false);
             billboard = root.transform;
-            CreateLayer("Student body", bodyAtlas,
+            CreateLayer("Student body", bodyAtlas, BodyLook(),
                         out bodyQuad, out bodyMesh, out bodyRenderer, out bodyMaterial);
             CreateLayer("Independent held weapon", weaponAtlas != null ? weaponAtlas : bodyAtlas,
+                        HellNightmareEnemyLook.Style.Weapon,
                         out weaponQuad, out weaponMesh, out weaponRenderer, out weaponMaterial);
 
             // Character and weapon use separate transparent quads and atlases.
@@ -397,7 +398,19 @@ namespace TaninSokuJigoku
                     pixels[(47 - row) * 48 + col] = color;
         }
 
-        private void CreateLayer(string name, Texture2D atlas,
+        private HellNightmareEnemyLook.Style BodyLook()
+        {
+            if (boss != null || held == HeldWeapon.Boss) return HellNightmareEnemyLook.Style.Boss;
+            switch (held)
+            {
+                case HeldWeapon.Megaphone: return HellNightmareEnemyLook.Style.Shooter;
+                case HeldWeapon.RedPen: return HellNightmareEnemyLook.Style.Prefect;
+                case HeldWeapon.Grimoire: return HellNightmareEnemyLook.Style.Warden;
+                default: return HellNightmareEnemyLook.Style.Rusher;
+            }
+        }
+
+        private void CreateLayer(string name, Texture2D atlas, HellNightmareEnemyLook.Style look,
                                  out Transform layer, out Mesh mesh,
                                  out MeshRenderer renderer, out Material material)
         {
@@ -417,10 +430,11 @@ namespace TaninSokuJigoku
             mesh.RecalculateNormals();
             child.AddComponent<MeshFilter>().sharedMesh = mesh;
 
-            Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
+            Shader shader = HellNightmareEnemyLook.FindShader() ?? Shader.Find("Universal Render Pipeline/Unlit");
             if (shader == null) shader = Shader.Find("Unlit/Transparent");
             if (shader == null) shader = Shader.Find("Sprites/Default");
             material = new Material(shader) { name = name + " point-filtered cutout" };
+            HellNightmareEnemyLook.Configure(material, look, look != HellNightmareEnemyLook.Style.Weapon);
             if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", atlas);
             if (material.HasProperty("_MainTex")) material.SetTexture("_MainTex", atlas);
             if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", Color.white);
@@ -439,11 +453,12 @@ namespace TaninSokuJigoku
             HellSchoolActorLighting.Bind(renderer,transform,boss!=null);
         }
 
-        private static void ShowCell(Mesh mesh, int row, int col, int rows)
+        private static void ShowCell(Mesh mesh, Material material, int row, int col, int rows)
         {
             float u0 = (float)col / Columns, u1 = (float)(col + 1) / Columns;
             float v0 = 1f - (float)(row + 1) / rows;
             float v1 = 1f - (float)row / rows;
+            HellNightmareEnemyLook.SetFrame(material, new Vector4(u0, v0, u1, v1));
             // The front side of a camera-facing quad has its local X axis
             // opposite the viewing camera's screen-right axis. Flip UV X
             // so the user's right hand remains on the correct screen side.
@@ -931,7 +946,8 @@ namespace TaninSokuJigoku
                 : frame == 0 ? direction : frame;
             if (lastBodyRow != bodyRow || lastBodyCol != bodyCol)
             {
-                ShowCell(bodyMesh, bodyRow, bodyCol, useAttackArt ? 1 : BodyRows);
+                ShowCell(bodyMesh, bodyMaterial, bodyRow, bodyCol, useAttackArt ? 1 : BodyRows);
+                HellNightmareEnemyLook.SetFacing(bodyMaterial, useAttackArt ? 0 : direction);
                 lastBodyRow = bodyRow;
                 lastBodyCol = bodyCol;
             }
@@ -940,7 +956,7 @@ namespace TaninSokuJigoku
             if (held != HeldWeapon.Grimoire && held != HeldWeapon.Fists &&
                 (lastWeaponRow != weaponDirection || lastWeaponCol != weaponFrame))
             {
-                ShowCell(weaponMesh, weaponDirection, weaponFrame,
+                ShowCell(weaponMesh, weaponMaterial, weaponDirection, weaponFrame,
                          useAttackWeapon ? 1 : WeaponRows);
                 lastWeaponRow = weaponDirection;
                 lastWeaponCol = weaponFrame;

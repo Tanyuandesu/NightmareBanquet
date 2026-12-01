@@ -88,10 +88,12 @@ namespace TaninSokuJigoku
                 wrapMode = TextureWrapMode.Clamp
             };
             pixels = new Color32[TextureWidth * TextureHeight];
-            Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
+            Shader shader = HellNightmareEnemyLook.FindShader() ?? Shader.Find("Universal Render Pipeline/Unlit");
             if (shader == null) shader = Shader.Find("Unlit/Transparent");
             if (shader == null) shader = Shader.Find("Unlit/Color");
             material = new Material(shader) { name = kind + " HTML cutout" };
+            HellNightmareEnemyLook.Configure(material, kind == HellEnemyKind.Shooter ? HellNightmareEnemyLook.Style.Shooter :
+                kind == HellEnemyKind.Prefect ? HellNightmareEnemyLook.Style.Prefect : HellNightmareEnemyLook.Style.Warden);
             if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", texture);
             if (material.HasProperty("_MainTex")) material.SetTexture("_MainTex", texture);
             if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", Color.white);
@@ -207,6 +209,7 @@ namespace TaninSokuJigoku
             }
             R(.40f,.11f,.06f,.032f,C(17,17,17));
             R(.56f,.11f,.06f,.032f,C(17,17,17));
+            HellNightmareEnemyLook.SetReaction(material, tint == 1, kind == HellEnemyKind.Prefect && lastShotFlash);
             texture.SetPixels32(pixels);
             texture.Apply(false, false);
         }

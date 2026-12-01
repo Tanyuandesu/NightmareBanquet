@@ -52,10 +52,11 @@ namespace TaninSokuJigoku
             {name="HTML Boss generated 45x100",filterMode=FilterMode.Point,
                 wrapMode=TextureWrapMode.Clamp};
             pixels=new Color32[W*H];
-            Shader shader=Shader.Find("Universal Render Pipeline/Unlit");
+            Shader shader = HellNightmareEnemyLook.FindShader() ?? Shader.Find("Universal Render Pipeline/Unlit");
             if(shader==null) shader=Shader.Find("Unlit/Transparent");
             if(shader==null) shader=Shader.Find("Sprites/Default");
             material=new Material(shader){name="HTML Boss pixel cutout"};
+            HellNightmareEnemyLook.Configure(material, HellNightmareEnemyLook.Style.Boss);
             if(material.HasProperty("_BaseMap"))material.SetTexture("_BaseMap",texture);
             if(material.HasProperty("_MainTex"))material.SetTexture("_MainTex",texture);
             if(material.HasProperty("_BaseColor"))material.SetColor("_BaseColor",Color.white);
@@ -122,6 +123,7 @@ namespace TaninSokuJigoku
             if(retreat)R(.26f,.08f,.48f,.05f,C(224,164,255));
             R(.40f,.11f,.06f,.032f,C(17,17,17));
             R(.56f,.11f,.06f,.032f,C(17,17,17));
+            HellNightmareEnemyLook.SetReaction(material, tint == 1, blink: tint == 3);
             texture.SetPixels32(pixels);texture.Apply(false,false);
         }
         private MeshRenderer shadowSource;

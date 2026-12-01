@@ -153,7 +153,8 @@ namespace TaninSokuJigoku
                     report.AppendLine($"Stand-in {preview.SkinId} / {weapon} at {actor:F4} → {next:F4}. South attack atlas {preview.HasShadowPreviewAttack}.");
                 int expectedLayers = weapon == HellStudentSpriteVisual.HeldWeapon.Fists ? 1 : 2;
                 string[] shaders = weapon.HasValue
-                    ? new[] { HellSchoolShadowPilot.ReceiverResource, HellSchoolShadowPilot.CasterResource, "HellSchoolActorShadowCaster" }
+                    ? new[] { HellSchoolShadowPilot.ReceiverResource, HellSchoolShadowPilot.CasterResource,
+                        "HellSchoolActorShadowCaster", "HellNightmareEnemy" }
                     : new[] { HellSchoolShadowPilot.ReceiverResource, HellSchoolShadowPilot.CasterResource };
 
                 foreach (var mode in new[] { HellSchoolShadowMode.Off, HellSchoolShadowMode.Hard, HellSchoolShadowMode.Soft })

@@ -38,7 +38,7 @@ namespace TaninSokuJigoku
                     {
                         if(materials[i]==null)continue;
                         var layer=new Layer { Renderer=renderer, Source=materials[i], Index=i,
-                            Ghost=new Material(shader), Block=new MaterialPropertyBlock() };
+                            Ghost=HellNightmareEnemyLook.CreateSubstitute(materials[i],shader), Block=new MaterialPropertyBlock() };
                         materials[i]=layer.Ghost;layers.Add(layer);
                     }
                     renderer.sharedMaterials=materials;
@@ -95,7 +95,9 @@ namespace TaninSokuJigoku
                     layer.Source.HasProperty("_Color") ? layer.Source.GetColor("_Color") : Color.white;
                 color.a=.5f;
                 layer.Block.Clear();
-                layer.Block.SetTexture("_MainTex",texture);
+                if (HellNightmareEnemyLook.UsesNightmare(layer.Ghost))
+                    HellNightmareEnemyLook.CopySubstituteFrame(layer.Source, layer.Block, texture);
+                else layer.Block.SetTexture("_MainTex",texture);
                 layer.Block.SetColor("_BaseColor",color);
                 layer.Renderer.SetPropertyBlock(layer.Block,layer.Index);
             }

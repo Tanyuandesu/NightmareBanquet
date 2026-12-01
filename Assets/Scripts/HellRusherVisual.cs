@@ -94,10 +94,11 @@ namespace TaninSokuJigoku
             };
             pixels = new Color32[TextureWidth * TextureHeight];
 
-            Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
+            Shader shader = HellNightmareEnemyLook.FindShader() ?? Shader.Find("Universal Render Pipeline/Unlit");
             if (shader == null) shader = Shader.Find("Unlit/Transparent");
             if (shader == null) shader = Shader.Find("Unlit/Color");
             spriteMaterial = new Material(shader) { name = "HTML Rusher pixel cutout" };
+            HellNightmareEnemyLook.Configure(spriteMaterial, HellNightmareEnemyLook.Style.Rusher);
             if (spriteMaterial.HasProperty("_BaseMap"))
                 spriteMaterial.SetTexture("_BaseMap", spriteTexture);
             if (spriteMaterial.HasProperty("_MainTex"))
@@ -197,6 +198,7 @@ namespace TaninSokuJigoku
             Rect(.40f, .11f, .06f, .032f, Eyes);
             Rect(.56f, .11f, .06f, .032f, Eyes);
 
+            HellNightmareEnemyLook.SetReaction(spriteMaterial, tint == 1);
             spriteTexture.SetPixels32(pixels);
             spriteTexture.Apply(false, false);
         }
