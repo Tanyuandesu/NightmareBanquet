@@ -111,7 +111,7 @@ namespace TaninSokuJigoku
             }
             int next = (available.IndexOf(selectedSkinId) + 1) % available.Count;
             selectedSkinId = available[next];
-            Announce("SKIN " + selectedSkinId + " (NEXT SUMMON)");
+            Announce("LOOK " + DisplayLook(selectedSkinId) + " (NEXT SUMMON)");
         }
 
         private void Summon(Kind kind)
@@ -124,7 +124,7 @@ namespace TaninSokuJigoku
             if (Spawn(kind))
             {
                 summons++;
-                Announce("SUMMONED: " + kind.ToString().ToUpperInvariant() + " / " + selectedSkinId);
+                Announce("SUMMONED: " + DisplayKind(kind) + " / " + DisplayLook(selectedSkinId));
             }
             else Announce("NO SAFE REACHABLE SPAWN POINT");
         }
@@ -276,6 +276,28 @@ namespace TaninSokuJigoku
             // use HellWeaponController's close-range damage lifesteal.
         }
 
+        // These are player-facing aliases only. Keep internal enum and resource
+        // skin IDs unchanged so every existing atlas, animation and prefab works.
+        private static string DisplayKind(Kind kind)
+        {
+            switch (kind)
+            {
+                case Kind.Prefect: return "SNIPER";
+                case Kind.Warden: return "BARRAGE";
+                default: return kind.ToString().ToUpperInvariant();
+            }
+        }
+
+        private static string DisplayLook(string skinId)
+        {
+            if (!string.IsNullOrEmpty(skinId) &&
+                skinId.Length == 8 &&
+                skinId.StartsWith("Student", System.StringComparison.Ordinal) &&
+                skinId[7] >= 'A' && skinId[7] <= 'Z')
+                return "SHADOW " + skinId[7];
+            return "SHADOW";
+        }
+
         private void OnGUI()
         {
             if(!Active || !HellGameFlow.IsPlaying || HellTunePanel.IsOpen)return;
@@ -301,14 +323,14 @@ namespace TaninSokuJigoku
             GUI.Label(new Rect(x+12f,y+8f,300f,23f),
                       "FOUR-ROOM TRAINING  /  "+profile.Name,head);
             GUI.Label(new Rect(x+12f,y+31f,310f,20f),
-                      "1 RUSHER   2 SHOOTER   3 PREFECT",small);
+                      "1 RUSHER   2 SHOOTER   3 SNIPER",small);
             GUI.Label(new Rect(x+12f,y+51f,310f,20f),
-                      "4 WARDEN   5 BOSS",small);
+                      "4 BARRAGE   5 BOSS",small);
             GUI.Label(new Rect(x+12f,y+74f,310f,20f),
                       "ALIVE "+AliveCount+"/"+MaxAlive+"    KILLS "+kills+
                       "    SUMMONED "+summons,small);
             GUI.Label(new Rect(x+12f,y+95f,310f,19f),
-                      "F6 SKIN: "+selectedSkinId+"  R RESET  ESC PAUSE",small);
+                      "F6 LOOK: "+DisplayLook(selectedSkinId)+"  R RESET  ESC PAUSE",small);
             if(Time.time<noticeUntil && !string.IsNullOrEmpty(notice))
             {
                 // On a 360p prototype window, display spawn notices inside
