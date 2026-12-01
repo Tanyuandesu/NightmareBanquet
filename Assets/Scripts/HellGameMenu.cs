@@ -323,17 +323,17 @@ namespace TaninSokuJigoku
                 fontSize=japaneseFont != null ? 32 : 17,
                 clipping=TextClipping.Clip
             };
-            japaneseTagline=new GUIStyle(subtitle)
-            {
-                font=japaneseFont,
-                fontSize=japaneseFont != null ? 15 : 13
-            };
             subtitle=new GUIStyle(GUI.skin.label)
             {
                 fontSize=16,fontStyle=FontStyle.Bold,
                 alignment=TextAnchor.MiddleLeft
             };
             subtitle.normal.textColor=new Color32(208,153,153,255);
+            japaneseTagline=new GUIStyle(subtitle)
+            {
+                font=japaneseFont,
+                fontSize=japaneseFont != null ? 15 : 13
+            };
             caption=new GUIStyle(GUI.skin.label)
             {
                 fontSize=10,alignment=TextAnchor.MiddleLeft
